@@ -1,0 +1,656 @@
+1	81	10	99	Đế long	Tăng 300 sát thương của vũ khí.; Ra đòn chí mạng tăng 1500/10000; Tăng 500 sinh mệnh tối đa.; Tăng 300 nội công tối đa.
+2	81	10	99	Thiên long	Tăng 250 sát thương của vũ khí.; Ra đòn chí mạng tăng 1200/10000; Tăng 400 sinh mệnh tối đa.; Tăng 250 nội công tối đa.
+3	81	10	99	Quân long	Tăng 200 sát thương của vũ khí.; Ra đòn chí mạng tăng 1000/10000; Tăng 300 sinh mệnh tối đa.; Tăng 200 nội công tối đa.
+4	81	10	99	Thần Long	Tăng 150 sát thương của vũ khí.; Ra đòn chí mạng tăng 800/10000; Tăng 200 sinh mệnh tối đa.; Tăng 150 nội công tối đa.
+5	81	10	99	Ma long	Tăng 100 sát thương của vũ khí.; Ra đòn chí mạng tăng 500/10000; Tăng 100 sinh mệnh tối đa.; Tăng 100 nội công tối đa.
+51	1	10	99	Thiên hạ thần kiếm	
+52	1	10	99	Kiếm đế	
+53	1	10	99	Kiếm hoàng	
+54	1	10	99	Võ lâm chí tôn	
+55	1	10	99	Ngạo thị thiên hạ	
+56	1	10	99	Tung hoành giang hồ	
+101	11	10	1	Cái Bang danh vọng đệ nhất nhân	
+102	11	10	1	Cái Bang danh vọng đệ nhị nhân	
+103	11	10	1	Cái Bang danh vọng đệ tam nhân	
+111	11	10	1	Cái Bang thành tựu đệ nhất nhân	Sinh mệnh tối đa tăng 10%.; Nội công tối đa tăng 8%; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ngược lại đối thủ.; Tăng 7% tốc độ di chuyển
+112	11	10	1	Cái Bang thành tựu đệ nhị nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+113	11	10	1	Cái Bang thành tựu đệ tam nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 3% sát thương ngược lại đối thủ.; Phản hồi 3% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+114	11	10	1	Cái Bang thành tựu đệ tứ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+115	11	10	1	Cái Bang thành tựu đệ ngũ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+116	11	10	1	Cái Bang thành tựu đệ lục nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+117	11	10	1	Cái Bang thành tựu đệ thất nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+118	11	10	1	Cái Bang thành tựu đệ bát nhân	Sinh mệnh tối đa tăng 6%.; Nội công tối đa tăng 4%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+119	11	10	1	Cái Bang thành tựu đệ cửu nhân	Sinh mệnh tối đa tăng 5%.; Nội công tối đa tăng 3%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+121	11	10	2	Bí Cung danh vọng đệ nhất nhân	
+122	11	10	2	Bí Cung danh vọng đệ nhị nhân	
+123	11	10	2	Bí Cung danh vọng đệ tam nhân	
+131	11	10	2	Bí Cung thành tựu đệ nhất nhân	Sinh mệnh tối đa tăng 10%.; Nội công tối đa tăng 8%; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ngược lại đối thủ.; Tăng 7% tốc độ di chuyển
+132	11	10	2	Bí Cung thành tựu đệ nhị nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+133	11	10	2	Bí Cung thành tựu đệ tam nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 3% sát thương ngược lại đối thủ.; Phản hồi 3% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+134	11	10	2	Bí Cung thành tựu đệ tứ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+135	11	10	2	Bí Cung thành tựu đệ ngũ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+136	11	10	2	Bí Cung thành tựu đệ lục nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+137	11	10	2	Bí Cung thành tựu đệ thất nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+138	11	10	2	Bí Cung thành tựu đệ bát nhân	Sinh mệnh tối đa tăng 6%.; Nội công tối đa tăng 4%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+139	11	10	2	Bí Cung thành tựu đệ cửu nhân	Sinh mệnh tối đa tăng 5%.; Nội công tối đa tăng 3%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+141	11	10	3	Thiếu Lâm danh vọng đệ nhất nhân	
+142	11	10	3	Thiếu Lâm danh vọng đệ nhị nhân	
+143	11	10	3	Thiếu Lâm danh vọng đệ tam nhân	
+151	11	10	3	Thiếu Lâm thành tựu đệ nhất nhân	Sinh mệnh tối đa tăng 10%.; Nội công tối đa tăng 8%; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ngược lại đối thủ.; Tăng 7% tốc độ di chuyển
+152	11	10	3	Thiếu Lâm thành tựu đệ nhị nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+153	11	10	3	Thiếu Lâm thành tựu đệ tam nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 3% sát thương ngược lại đối thủ.; Phản hồi 3% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+154	11	10	3	Thiếu Lâm thành tựu đệ tứ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+155	11	10	3	Thiếu Lâm thành tựu đệ ngũ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+156	11	10	3	Thiếu Lâm thành tựu đệ lục nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+157	11	10	3	Thiếu Lâm thành tựu đệ thất nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+158	11	10	3	Thiếu Lâm thành tựu đệ bát nhân	Sinh mệnh tối đa tăng 6%.; Nội công tối đa tăng 4%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+159	11	10	3	Thiếu Lâm thành tựu đệ cửu nhân	Sinh mệnh tối đa tăng 5%.; Nội công tối đa tăng 3%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+161	11	10	4	Lục Lâm danh vọng đệ nhất nhân	
+162	11	10	4	Lục Lâm danh vọng đệ nhị nhân	
+163	11	10	4	Lục Lâm danh vọng đệ tam nhân	
+171	11	10	4	Lục Lâm thành tựu đệ nhất nhân	Sinh mệnh tối đa tăng 10%.; Nội công tối đa tăng 8%; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ngược lại đối thủ.; Tăng 7% tốc độ di chuyển
+172	11	10	4	Lục Lâm thành tựu đệ nhị nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+173	11	10	4	Lục Lâm thành tựu đệ tam nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 3% sát thương ngược lại đối thủ.; Phản hồi 3% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+174	11	10	4	Lục Lâm thành tựu đệ tứ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+175	11	10	4	Lục Lâm thành tựu đệ ngũ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+176	11	10	4	Lục Lâm thành tựu đệ lục nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+177	11	10	4	Lục Lâm thành tựu đệ thất nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+178	11	10	4	Lục Lâm thành tựu đệ bát nhân	Sinh mệnh tối đa tăng 6%.; Nội công tối đa tăng 4%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+179	11	10	4	Lục Lâm thành tựu đệ cửu nhân	Sinh mệnh tối đa tăng 5%.; Nội công tối đa tăng 3%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+181	11	10	5	Võ Đang danh vọng đệ nhất nhân	
+182	11	10	5	Võ Đang danh vọng đệ nhị nhân	
+183	11	10	5	Võ Đang danh vọng đệ tam nhân	
+191	11	10	5	Võ Đang thành tựu đệ nhất nhân	Sinh mệnh tối đa tăng 10%.; Nội công tối đa tăng 8%; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ngược lại đối thủ.; Tăng 7% tốc độ di chuyển
+192	11	10	5	Võ Đang thành tựu đệ nhị nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+193	11	10	5	Võ Đang thành tựu đệ tam nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 3% sát thương ngược lại đối thủ.; Phản hồi 3% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+194	11	10	5	Võ Đang thành tựu đệ tứ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+195	11	10	5	Võ Đang thành tựu đệ ngũ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+196	11	10	5	Võ Đang thành tựu đệ lục nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+197	11	10	5	Võ Đang thành tựu đệ thất nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+198	11	10	5	Võ Đang thành tựu đệ bát nhân	Sinh mệnh tối đa tăng 6%.; Nội công tối đa tăng 4%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+199	11	10	5	Võ Đang thành tựu đệ cửu nhân	Sinh mệnh tối đa tăng 5%.; Nội công tối đa tăng 3%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+201	11	10	6	Ma Giáo danh vọng đệ nhất nhân	
+202	11	10	6	Ma Giáo danh vọng đệ nhị nhân	
+203	11	10	6	Ma Giáo danh vọng đệ tam nhân	
+211	11	10	6	Ma Giáo thành tựu đệ nhất nhân	Sinh mệnh tối đa tăng 10%.; Nội công tối đa tăng 8%; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ngược lại đối thủ.; Tăng 7% tốc độ di chuyển
+212	11	10	6	Ma Giáo thành tựu đệ nhị nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+213	11	10	6	Ma Giáo thành tựu đệ tam nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 3% sát thương ngược lại đối thủ.; Phản hồi 3% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+214	11	10	6	Ma Giáo thành tựu đệ tứ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+215	11	10	6	Ma Giáo thành tựu đệ ngũ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+216	11	10	6	Ma Giáo thành tựu đệ lục nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+217	11	10	6	Ma Giáo thành tựu đệ thất nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+218	11	10	6	Ma Giáo thành tựu đệ bát nhân	Sinh mệnh tối đa tăng 6%.; Nội công tối đa tăng 4%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+219	11	10	6	Ma Giáo thành tựu đệ cửu nhân	Sinh mệnh tối đa tăng 5%.; Nội công tối đa tăng 3%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+221	11	10	7	Thế Gia Liên Hợp danh vọng đệ nhất nhân	
+222	11	10	7	Thế Gia Liên Hợp danh vọng đệ nhị nhân	
+223	11	10	7	Thế Gia Liên Hợp danh vọng đệ tam nhân	
+231	11	10	7	Thế Gia Liên Hợp thành tựu đệ nhất nhân	Sinh mệnh tối đa tăng 10%.; Nội công tối đa tăng 8%; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ngược lại đối thủ.; Tăng 7% tốc độ di chuyển
+232	11	10	7	Thế Gia Liên Hợp thành tựu đệ nhị nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+233	11	10	7	Thế Gia Liên Hợp thành tựu đệ tam nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 3% sát thương ngược lại đối thủ.; Phản hồi 3% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+234	11	10	7	Thế Gia Liên Hợp thành tựu đệ tứ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+235	11	10	7	Thế Gia Liên Hợp thành tựu đệ ngũ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+236	11	10	7	Thế Gia Liên Hợp thành tựu đệ lục nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+237	11	10	7	Thế Gia Liên Hợp thành tựu đệ thất nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+238	11	10	7	Thế Gia Liên Hợp thành tựu đệ bát nhân	Sinh mệnh tối đa tăng 6%.; Nội công tối đa tăng 4%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+239	11	10	7	Thế Gia Liên Hợp thành tựu đệ cửu nhân	Sinh mệnh tối đa tăng 5%.; Nội công tối đa tăng 3%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+241	11	10	8	Lãng nhân danh vọng đệ nhất nhân	
+242	11	10	8	Lãng nhân danh vọng đệ nhị nhân	
+243	11	10	8	Lãng nhân danh vọng đệ tam nhân	
+251	11	10	8	Lãng nhân môn phái thành tựu đệ nhất nhân	Sinh mệnh tối đa tăng 10%.; Nội công tối đa tăng 8%; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ngược lại đối thủ.; Tăng 7% tốc độ di chuyển
+252	11	10	8	Lãng nhân môn phái thành tựu đệ nhị nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+253	11	10	8	Lãng nhân môn phái thành tựu đệ tam nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 3% sát thương ngược lại đối thủ.; Phản hồi 3% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+254	11	10	8	Lãng nhân môn phái thành tựu đệ tứ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+255	11	10	8	Lãng nhân môn phái thành tựu đệ ngũ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+256	11	10	8	Lãng nhân môn phái thành tựu đệ lục nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+257	11	10	8	Lãng nhân môn phái thành tựu đệ thất nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+258	11	10	8	Lãng nhân môn phái thành tựu đệ bát nhân	Sinh mệnh tối đa tăng 6%.; Nội công tối đa tăng 4%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+259	11	10	8	Lãng nhân môn phái thành tựu đệ cửu nhân	Sinh mệnh tối đa tăng 5%.; Nội công tối đa tăng 3%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+261	11	10	9	Hắc Long Bang danh vọng đệ nhất nhân	
+262	11	10	9	Hắc Long Bang danh vọng đệ nhị nhân	
+263	11	10	9	Hắc Long Bang danh vọng đệ tam nhân	
+271	11	10	9	Hắc Long Bang thành tựu đệ nhất nhân	Sinh mệnh tối đa tăng 10%.; Nội công tối đa tăng 8%; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ngược lại đối thủ.; Tăng 7% tốc độ di chuyển
+272	11	10	9	Hắc Long Bang thành tựu đệ nhị nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+273	11	10	9	Hắc Long Bang thành tựu đệ tam nhân	Sinh mệnh tối đa tăng 9%.; Nội công tối đa tăng 7%; Phản hồi 3% sát thương ngược lại đối thủ.; Phản hồi 3% sát thương khí công ngược lại đối thủ.; Tăng 5% tốc độ di chuyển
+274	11	10	9	Hắc Long Bang thành tựu đệ tứ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+275	11	10	9	Hắc Long Bang thành tựu đệ ngũ nhân	Sinh mệnh tối đa tăng 8%.; Nội công tối đa tăng 6%; Khả năng né tăng 20%.; Tăng 20% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+276	11	10	9	Hắc Long Bang thành tựu đệ lục nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+277	11	10	9	Hắc Long Bang thành tựu đệ thất nhân	Sinh mệnh tối đa tăng 7%.; Nội công tối đa tăng 5%; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+278	11	10	9	Hắc Long Bang thành tựu đệ bát nhân	Sinh mệnh tối đa tăng 6%.; Nội công tối đa tăng 4%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+279	11	10	9	Hắc Long Bang thành tựu đệ cửu nhân	Sinh mệnh tối đa tăng 5%.; Nội công tối đa tăng 3%; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.; Tăng 5% tốc độ di chuyển
+301	21	10	99	Võ lâm danh vọng đệ nhất nhân	
+302	21	10	99	Võ lâm danh vọng đệ nhị nhân	
+303	21	10	99	Võ lâm danh vọng đệ tam nhân	
+311	21	10	99	Giang hồ Quân long	Sinh mệnh tối đa tăng 30%.; Nội công tối đa tăng 25%; Phòng thủ tăng 300.; Phòng thủ khí công tăng 300.; Tăng 15% tốc độ di chuyển
+312	21	10	99	Giang hồ Thương long	Sinh mệnh tối đa tăng 20%.; Nội công tối đa tăng 18%; Phòng thủ tăng 260.; Phòng thủ khí công tăng 260.; Tăng 12% tốc độ di chuyển
+313	21	10	99	Giang hồ Lôi long	Sinh mệnh tối đa tăng 20%.; Nội công tối đa tăng 18%; Phòng thủ tăng 260.; Phòng thủ khí công tăng 260.; Tăng 12% tốc độ di chuyển
+314	21	10	99	Giang hồ Vân long	Sinh mệnh tối đa tăng 18%.; Nội công tối đa tăng 15%; Phòng thủ tăng 240.; Phòng thủ khí công tăng 240.; Tăng 10% tốc độ di chuyển
+315	21	10	99	Giang hồ Thăng long	Sinh mệnh tối đa tăng 18%.; Nội công tối đa tăng 15%; Phòng thủ tăng 240.; Phòng thủ khí công tăng 240.; Tăng 10% tốc độ di chuyển
+316	21	10	99	Giang hồ Du long	Sinh mệnh tối đa tăng 15%.; Nội công tối đa tăng 12%; Phòng thủ tăng 220.; Phòng thủ khí công tăng 220.; Tăng 8% tốc độ di chuyển
+317	21	10	99	Giang hồ Vụ long	Sinh mệnh tối đa tăng 15%.; Nội công tối đa tăng 12%; Phòng thủ tăng 220.; Phòng thủ khí công tăng 220.; Tăng 8% tốc độ di chuyển
+318	21	10	99	Giang hồ Ngoạ long	Sinh mệnh tối đa tăng 12%.; Nội công tối đa tăng 10%; Phòng thủ tăng 200.; Phòng thủ khí công tăng 200.; Tăng 7% tốc độ di chuyển
+319	21	10	99	Giang hồ Tiềm long	Sinh mệnh tối đa tăng 12%.; Nội công tối đa tăng 10%; Phòng thủ tăng 200.; Phòng thủ khí công tăng 200.; Tăng 7% tốc độ di chuyển
+401	31	50	99	Thiên hạ võ công hậu kế giả	
+322	21	10	99	Giang hồ Tuấn kiệt	Ra đòn chí mạng tăng 500/10000; Tăng 5% sát thương khi ra đòn chí mạng thành công; Sinh mệnh tối đa tăng 50%.; Nội công tối đa tăng 30%; Tăng 5% sức phòng thủ.
+323	21	10	99	Võ lâm đệ nhất nhân	Ra đòn chí mạng tăng 700/10000; Tăng 10% sát thương khi ra đòn chí mạng thành công; Sinh mệnh tối đa tăng 100%.; Nội công tối đa tăng 50%; Hấp thu 3/1000 sát thương thành sinh m...
+1001	81	10	99	Người chiến thắng đại hội anh hùng - Đế long	Tăng 300 sát thương của vũ khí.; Ra đòn chí mạng tăng 1500/10000; Tăng 500 sinh mệnh tối đa.; Tăng 300 nội công tối đa.
+1002	81	10	99	Người chiến thắng đại hội anh hùng - Thiên long	Tăng 250 sát thương của vũ khí.; Ra đòn chí mạng tăng 1200/10000; Tăng 400 sinh mệnh tối đa.; Tăng 250 nội công tối đa.
+1003	81	10	99	Người chiến thắng đại hội anh hùng - Quân long	Tăng 200 sát thương của vũ khí.; Ra đòn chí mạng tăng 1000/10000; Tăng 300 sinh mệnh tối đa.; Tăng 200 nội công tối đa.
+1004	81	10	99	Người chiến thắng đại hội anh hùng - Đấu long	Tăng 150 sát thương của vũ khí.; Ra đòn chí mạng tăng 800/10000; Tăng 200 sinh mệnh tối đa.; Tăng 150 nội công tối đa.
+1005	81	10	99	Người chiến thắng đại hội anh hùng - Ma long	Tăng 100 sát thương của vũ khí.; Ra đòn chí mạng tăng 500/10000; Tăng 100 sinh mệnh tối đa.; Tăng 100 nội công tối đa.
+1011	81	10	99	Tỷ võ đa thắng tối cao	Khả năng né tăng 100.; Tăng 100 khả năng né khí công.; Phòng thủ tăng 100.; Phòng thủ khí công tăng 100.
+1012	81	10	99	Tỷ võ đa thắng thượng thượng cấp	Khả năng né tăng 90.; Tăng 90 khả năng né khí công.; Phòng thủ tăng 50.; Phòng thủ khí công tăng 50.
+1013	81	10	99	Tỷ võ đa thắng thượng cấp	Khả năng né tăng 80.; Tăng 80 khả năng né khí công.
+1014	81	10	99	Tỷ võ đa thắng trung cấp	Khả năng né tăng 60.; Tăng 60 khả năng né khí công.
+1015	81	10	99	Tỷ võ đa thắng trung hạ cấp	Khả năng né tăng 40.; Tăng 40 khả năng né khí công.
+1016	81	10	99	Tỷ võ đa thắng hạ cấp	Khả năng né tăng 20.; Tăng 20 khả năng né khí công.
+1017	81	10	99	Tỷ võ đa thắng tối thiểu	Khả năng né tăng 10.; Tăng 10 khả năng né khí công.
+1101	141	1	1	Cái Bang	Tăng 500 sinh mệnh tối đa.; Tăng 400 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 1000/10000.; Sức sát thương tăng 300.; Sát thương khí công tăng 250.
+1102	141	1	1	Cái bang	Tăng 400 sinh mệnh tối đa.; Tăng 300 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 950/10000.; Sức sát thương tăng 200.; Sát thương khí công tăng 160.
+1103	141	1	1	Cái Bang đường chủ	Tăng 350 sinh mệnh tối đa.; Tăng 250 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 900/10000.; Sức sát thương tăng 150.; Sát thương khí công tăng 120.
+1104	141	1	1	Cái Bang hương chủ	Tăng 300 sinh mệnh tối đa.; Tăng 200 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 850/10000.; Sức sát thương tăng 100.; Sát thương khí công tăng 80.
+1105	141	1	1	Cái Bang ngũ kết đệ tử	Tăng 250 sinh mệnh tối đa.; Tăng 150 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 800/10000.; Sức sát thương tăng 60.; Sát thương khí công tăng 50.
+1106	141	1	1	Cái Bang tứ kết đệ tử	Tăng 200 sinh mệnh tối đa.; Tăng 100 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 700/10000.; Sức sát thương tăng 50.; Sát thương khí công tăng 40.
+1107	141	1	1	Cái Bang tam kết đệ tử	Tăng 150 sinh mệnh tối đa.; Tăng 70 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 600/10000.; Sức sát thương tăng 40.; Sát thương khí công tăng 30.
+1108	141	1	1	Cái Bang nhị kết đệ tử	Tăng 100 sinh mệnh tối đa.; Tăng 50 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 500/10000.; Sức sát thương tăng 30.; Sát thương khí công tăng 20.
+1109	141	1	1	Cái Bang nhất kết đệ tử	Tăng 50 sinh mệnh tối đa.; Tăng 30 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 400/10000.; Sức sát thương tăng 20.; Sát thương khí công tăng 10.
+1110	141	1	1	Cái Bang tu luyện đệ tử	Tăng 30 sinh mệnh tối đa.; Tăng 10 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 300/10000.; Sức sát thương tăng 10.
+1121	141	1	2	Bí Cung	Tăng 500 sinh mệnh tối đa.; Tăng 400 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 1000/10000.; Sức sát thương tăng 300.; Sát thương khí công tăng 250.
+1122	141	1	2	Bí Cung	Tăng 400 sinh mệnh tối đa.; Tăng 300 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 950/10000.; Sức sát thương tăng 200.; Sát thương khí công tăng 160.
+1123	141	1	2	Bí Cung Thiếu cung chủ	Tăng 350 sinh mệnh tối đa.; Tăng 250 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 900/10000.; Sức sát thương tăng 150.; Sát thương khí công tăng 120.
+1124	141	1	2	Bí Cung thần nữ	Tăng 300 sinh mệnh tối đa.; Tăng 200 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 850/10000.; Sức sát thương tăng 100.; Sát thương khí công tăng 80.
+1125	141	1	2	Bí Cung cung nữ	Tăng 250 sinh mệnh tối đa.; Tăng 150 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 800/10000.; Sức sát thương tăng 60.; Sát thương khí công tăng 50.
+1126	141	1	2	Bí Cung quỷ nữ	Tăng 200 sinh mệnh tối đa.; Tăng 100 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 700/10000.; Sức sát thương tăng 50.; Sát thương khí công tăng 40.
+1127	141	1	2	Bí Cung huyền nữ	Tăng 150 sinh mệnh tối đa.; Tăng 70 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 600/10000.; Sức sát thương tăng 40.; Sát thương khí công tăng 30.
+1128	141	1	2	Bí Cung ngọc nữ	Tăng 100 sinh mệnh tối đa.; Tăng 50 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 500/10000.; Sức sát thương tăng 30.; Sát thương khí công tăng 20.
+1129	141	1	2	Bí Cung tỳ nữ	Tăng 50 sinh mệnh tối đa.; Tăng 30 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 400/10000.; Sức sát thương tăng 20.; Sát thương khí công tăng 10.
+1130	141	1	2	Bí Cung tu luyện đệ tử	Tăng 30 sinh mệnh tối đa.; Tăng 10 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 300/10000.; Sức sát thương tăng 10.
+1141	141	1	3	Thiếu Lâm	Tăng 500 sinh mệnh tối đa.; Tăng 400 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 1000/10000.; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công n...
+1142	141	1	3	Thiếu Lâm	Tăng 400 sinh mệnh tối đa.; Tăng 300 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 950/10000.; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ng...
+1143	141	1	3	Thiếu Lâm viện chủ	Tăng 350 sinh mệnh tối đa.; Tăng 250 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 900/10000.; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ng...
+1144	141	1	3	Thiếu Lâm đường chủ	Tăng 300 sinh mệnh tối đa.; Tăng 200 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 850/10000.; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ng...
+1145	141	1	3	Thiếu Lâm đạt ma tăng	Tăng 250 sinh mệnh tối đa.; Tăng 150 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 800/10000.; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ng...
+1146	141	1	3	Thiếu Lâm giới luật tăng	Tăng 200 sinh mệnh tối đa.; Tăng 100 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 700/10000.; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ng...
+1147	141	1	3	Thiếu Lâm tu hành tăng	Tăng 150 sinh mệnh tối đa.; Tăng 70 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 600/10000.; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ngư...
+1148	141	1	3	Thiếu Lâm hành giả	Tăng 100 sinh mệnh tối đa.; Tăng 50 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 500/10000.; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ngư...
+1149	141	1	3	Thiếu Lâm sa di	Tăng 50 sinh mệnh tối đa.; Tăng 30 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 400/10000.; Phản hồi 3% sát thương ngược lại đối thủ.; Phản hồi 3% sát thương khí công ngượ...
+1150	141	1	3	Thiếu Lâm tu luyện đệ tử	Tăng 30 sinh mệnh tối đa.; Tăng 10 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 300/10000.; Phản hồi 2% sát thương ngược lại đối thủ.; Phản hồi 2% sát thương khí công ngượ...
+1161	141	1	4	Lục Lâm	Tăng 500 sinh mệnh tối đa.; Tăng 400 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 1000/10000.; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công n...
+1162	141	1	4	Lục Lâm	Tăng 400 sinh mệnh tối đa.; Tăng 300 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 950/10000.; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ng...
+1163	141	1	4	Lục Lâm đầu lĩnh	Tăng 350 sinh mệnh tối đa.; Tăng 250 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 900/10000.; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ng...
+1164	141	1	4	Lục Lâm tiểu đầu lĩnh	Tăng 300 sinh mệnh tối đa.; Tăng 200 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 850/10000.; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ng...
+1165	141	1	4	Lục Lâm huyết cân nha	Tăng 250 sinh mệnh tối đa.; Tăng 150 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 800/10000.; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ng...
+1166	141	1	4	Lục Lâm hồng cân nha	Tăng 200 sinh mệnh tối đa.; Tăng 100 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 700/10000.; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ng...
+1167	141	1	4	Lục Lâm hắc cân nha	Tăng 150 sinh mệnh tối đa.; Tăng 70 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 600/10000.; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ngư...
+1168	141	1	4	Lục Lâm bạch cân nha	Tăng 100 sinh mệnh tối đa.; Tăng 50 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 500/10000.; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ngư...
+1169	141	1	4	Lục Lâm vô căn nha	Tăng 50 sinh mệnh tối đa.; Tăng 30 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 400/10000.; Phản hồi 3% sát thương ngược lại đối thủ.; Phản hồi 3% sát thương khí công ngượ...
+1170	141	1	4	Lục Lâm tu luyện đệ tử	Tăng 30 sinh mệnh tối đa.; Tăng 10 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 300/10000.; Phản hồi 2% sát thương ngược lại đối thủ.; Phản hồi 2% sát thương khí công ngượ...
+1181	141	1	5	Võ Đang	Tăng 500 sinh mệnh tối đa.; Tăng 400 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 1000/10000.; Phòng thủ tăng 600.; Phòng thủ khí công tăng 600.
+1182	141	1	5	Võ Đang	Tăng 400 sinh mệnh tối đa.; Tăng 300 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 950/10000.; Phòng thủ tăng 500.; Phòng thủ khí công tăng 500.
+1183	141	1	5	Võ Đang thái cực chân nhân	Tăng 350 sinh mệnh tối đa.; Tăng 250 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 900/10000.; Phòng thủ tăng 400.; Phòng thủ khí công tăng 400.
+1184	141	1	5	Võ Đang âm dương chân nhân	Tăng 300 sinh mệnh tối đa.; Tăng 200 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 850/10000.; Phòng thủ tăng 200.; Phòng thủ khí công tăng 200.
+1185	141	1	5	Võ Đang tam tài chân nhân	Tăng 250 sinh mệnh tối đa.; Tăng 150 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 800/10000.; Phòng thủ tăng 120.; Phòng thủ khí công tăng 120.
+1186	141	1	5	Võ Đang ngũ hành chân nhân	Tăng 200 sinh mệnh tối đa.; Tăng 100 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 700/10000.; Phòng thủ tăng 100.; Phòng thủ khí công tăng 100.
+1187	141	1	5	Võ Đang đạo sĩ	Tăng 150 sinh mệnh tối đa.; Tăng 70 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 600/10000.; Phòng thủ tăng 80.; Phòng thủ khí công tăng 80.
+1188	141	1	5	Võ Đang đạo nhân	Tăng 100 sinh mệnh tối đa.; Tăng 50 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 500/10000.; Phòng thủ tăng 60.; Phòng thủ khí công tăng 60.
+1189	141	1	5	Võ Đang đạo phiên	Tăng 50 sinh mệnh tối đa.; Tăng 30 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 400/10000.; Phòng thủ tăng 40.; Phòng thủ khí công tăng 40.
+1190	141	1	5	Võ Đang Tu hành đạo sĩ	Tăng 30 sinh mệnh tối đa.; Tăng 10 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 300/10000.; Phòng thủ tăng 20.; Phòng thủ khí công tăng 20.
+1201	141	1	6	Ma Giáo	Tăng 500 sinh mệnh tối đa.; Tăng 400 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 1000/10000.; Phòng thủ tăng 600.; Phòng thủ khí công tăng 600.
+1202	141	1	6	Ma Giáo	Tăng 400 sinh mệnh tối đa.; Tăng 300 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 950/10000.; Phòng thủ tăng 500.; Phòng thủ khí công tăng 500.
+1203	141	1	6	Ma Giáo quang minh sứ giả	Tăng 350 sinh mệnh tối đa.; Tăng 250 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 900/10000.; Phòng thủ tăng 400.; Phòng thủ khí công tăng 400.
+1204	141	1	6	Ma Giáo hộ kiệu pháp vương	Tăng 300 sinh mệnh tối đa.; Tăng 200 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 850/10000.; Phòng thủ tăng 200.; Phòng thủ khí công tăng 200.
+1205	141	1	6	Ma Giáo ngũ hành kỵ sĩ	Tăng 250 sinh mệnh tối đa.; Tăng 150 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 800/10000.; Phòng thủ tăng 120.; Phòng thủ khí công tăng 120.
+1206	141	1	6	Ma Giáo hộ kiệu sử lệnh	Tăng 200 sinh mệnh tối đa.; Tăng 100 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 700/10000.; Phòng thủ tăng 100.; Phòng thủ khí công tăng 100.
+1207	141	1	6	Ma Giáo sử lệnh	Tăng 150 sinh mệnh tối đa.; Tăng 70 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 600/10000.; Phòng thủ tăng 80.; Phòng thủ khí công tăng 80.
+1208	141	1	6	Ma Giáo sứ giả	Tăng 100 sinh mệnh tối đa.; Tăng 50 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 500/10000.; Phòng thủ tăng 60.; Phòng thủ khí công tăng 60.
+1209	141	1	6	Ma Giáo ma tông	Tăng 50 sinh mệnh tối đa.; Tăng 30 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 400/10000.; Phòng thủ tăng 40.; Phòng thủ khí công tăng 40.
+1210	141	1	6	Ma Giáo ma tốt	Tăng 30 sinh mệnh tối đa.; Tăng 10 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 300/10000.; Phòng thủ tăng 20.; Phòng thủ khí công tăng 20.
+1221	141	1	7	Halloween 10 ngày	Tốc độ hồi phục sinh mệnh tăng 55; Tốc độ hồi phục nội công tăng 10; Tăng 500 sinh mệnh tối đa.; Tăng 400 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 1000/10000.
+1222	141	1	7	Halloween vĩnh viễn	Tốc độ hồi phục sinh mệnh tăng 50; Tốc độ hồi phục nội công tăng 9; Tăng 400 sinh mệnh tối đa.; Tăng 300 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 950/10000.
+1223	141	1	7	Thượng cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 45; Tốc độ hồi phục nội công tăng 8; Tăng 350 sinh mệnh tối đa.; Tăng 250 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 900/10000.
+1224	141	1	7	Thượng cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 40; Tốc độ hồi phục nội công tăng 7; Tăng 300 sinh mệnh tối đa.; Tăng 200 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 850/10000.
+1225	141	1	7	Trung cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 35; Tốc độ hồi phục nội công tăng 6; Tăng 250 sinh mệnh tối đa.; Tăng 150 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 800/10000.
+1226	141	1	7	Trung cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 30; Tốc độ hồi phục nội công tăng 5; Tăng 200 sinh mệnh tối đa.; Tăng 100 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 700/10000.
+1227	141	1	7	Hạ cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 25; Tốc độ hồi phục nội công tăng 4; Tăng 150 sinh mệnh tối đa.; Tăng 70 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 550/10000.
+1228	141	1	7	Hạ cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 20; Tốc độ hồi phục nội công tăng 3; Tăng 100 sinh mệnh tối đa.; Tăng 50 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 500/10000.
+1229	141	1	7	Hạ cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 15; Tốc độ hồi phục nội công tăng 2; Tăng 50 sinh mệnh tối đa.; Tăng 30 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 400/10000.
+1230	141	1	7	Tân thủ	Tốc độ hồi phục sinh mệnh tăng 10; Tốc độ hồi phục nội công tăng 1; Tăng 30 sinh mệnh tối đa.; Tăng 10 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 300/10000.
+1241	141	1	8	Thượng cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 55; Tốc độ hồi phục nội công tăng 10; Tăng 500 sinh mệnh tối đa.; Tăng 400 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 1000/10000.
+1242	141	1	8	Thượng cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 50; Tốc độ hồi phục nội công tăng 9; Tăng 400 sinh mệnh tối đa.; Tăng 300 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 950/10000.
+1243	141	1	8	Thượng cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 45; Tốc độ hồi phục nội công tăng 8; Tăng 350 sinh mệnh tối đa.; Tăng 250 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 900/10000.
+1244	141	1	8	Thượng cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 40; Tốc độ hồi phục nội công tăng 7; Tăng 300 sinh mệnh tối đa.; Tăng 200 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 850/10000.
+1245	141	1	8	Trung cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 35; Tốc độ hồi phục nội công tăng 6; Tăng 250 sinh mệnh tối đa.; Tăng 150 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 800/10000.
+1246	141	1	8	Trung cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 30; Tốc độ hồi phục nội công tăng 5; Tăng 200 sinh mệnh tối đa.; Tăng 100 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 700/10000.
+1247	141	1	8	Hạ cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 25; Tốc độ hồi phục nội công tăng 4; Tăng 150 sinh mệnh tối đa.; Tăng 70 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 550/10000.
+1248	141	1	8	Hạ cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 20; Tốc độ hồi phục nội công tăng 3; Tăng 100 sinh mệnh tối đa.; Tăng 50 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 500/10000.
+1249	141	1	8	Hạ cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 15; Tốc độ hồi phục nội công tăng 2; Tăng 50 sinh mệnh tối đa.; Tăng 30 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 400/10000.
+1250	141	1	8	Tân thủ	Tốc độ hồi phục sinh mệnh tăng 10; Tốc độ hồi phục nội công tăng 1; Tăng 30 sinh mệnh tối đa.; Tăng 10 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 300/10000.
+1261	141	1	9	Thượng cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 55; Tốc độ hồi phục nội công tăng 10; Tăng 500 sinh mệnh tối đa.; Tăng 400 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 1000/10000.
+1262	141	1	9	Thượng cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 50; Tốc độ hồi phục nội công tăng 9; Tăng 400 sinh mệnh tối đa.; Tăng 300 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 950/10000.
+1263	141	1	9	Thượng cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 45; Tốc độ hồi phục nội công tăng 8; Tăng 350 sinh mệnh tối đa.; Tăng 250 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 900/10000.
+1264	141	1	9	Thượng cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 40; Tốc độ hồi phục nội công tăng 7; Tăng 300 sinh mệnh tối đa.; Tăng 200 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 850/10000.
+1265	141	1	9	Trung cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 35; Tốc độ hồi phục nội công tăng 6; Tăng 250 sinh mệnh tối đa.; Tăng 150 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 800/10000.
+1266	141	1	9	Trung cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 30; Tốc độ hồi phục nội công tăng 5; Tăng 200 sinh mệnh tối đa.; Tăng 100 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 700/10000.
+1267	141	1	9	Hạ cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 25; Tốc độ hồi phục nội công tăng 4; Tăng 150 sinh mệnh tối đa.; Tăng 70 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 550/10000.
+1268	141	1	9	Hạ cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 20; Tốc độ hồi phục nội công tăng 3; Tăng 100 sinh mệnh tối đa.; Tăng 50 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 500/10000.
+1269	141	1	9	Hạ cấp đệ tử	Tốc độ hồi phục sinh mệnh tăng 15; Tốc độ hồi phục nội công tăng 2; Tăng 50 sinh mệnh tối đa.; Tăng 30 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 400/10000.
+1270	141	1	9	Tân thủ	Tốc độ hồi phục sinh mệnh tăng 10; Tốc độ hồi phục nội công tăng 1; Tăng 30 sinh mệnh tối đa.; Tăng 10 nội công tối đa.; Khả năng tránh đòn chí mạng tăng 300/10000.
+1301	142	10	99	[Danh tượng] Người chuyên làm binh khí	
+1302	142	10	99	[Danh nhân] Người chuyên làm binh khí	
+1303	142	10	99	[Kỳ nhân] Người chuyên làm binh khí	
+1304	142	10	99	[Đạt nhân] Người chuyên làm binh khí	
+1305	142	10	99	[Thục luyện] Người chuyên làm binh khí	
+1311	142	10	99	[Danh tượng] Người chuyên nấu ăn	
+1312	142	10	99	[Danh nhân] Người chuyên nấu ăn	
+1313	142	10	99	[Kỳ nhân] Người chuyên nấu ăn	
+1314	142	10	99	[Đạt nhân] Người chuyên nấu ăn	
+1315	142	10	99	[Thục luyện] Người chuyên nấu ăn	
+1321	142	10	99	[Danh tượng] Người chuyên chế dược thảo	
+1322	142	10	99	[Danh nhân] Người chuyên chế dược thảo	
+1323	142	10	99	[Kỳ nhân] Người chuyên chế dược thảo	
+1324	142	10	99	[Đạt nhân] Người chuyên chế dược thảo	
+1325	142	10	99	[Thục luyện] Người chuyên chế dược thảo	
+1331	142	10	99	[Danh tượng] Người chuyên may quần áo	
+1332	142	10	99	Người chuyên may quần áo	
+1333	142	10	99	[Kỳ nhân] Người chuyên may quần áo	
+1334	142	10	99	[Đạt nhân] Người chuyên may quần áo	
+1335	142	10	99	[Thục luyện] Người chuyên may quần áo	
+1341	142	10	99	[Danh tượng] Thợ thủ công	
+1342	142	10	99	[Danh nhân] Thợ thủ công	
+1343	142	10	99	[Kỳ nhân] Thợ thủ công	
+1344	142	10	99	[Đạt nhân] Thợ thủ công	
+1345	142	10	99	[Thục luyện] Thợ thủ công	
+1401	152	10	99	Thông hiểu câu cá	
+1402	152	10	99	Liễu giải điếu ngư vi hà	
+1403	152	10	99	Say mê câu cá	
+1404	152	10	99	Câu cá độ nhật	
+1405	152	10	99	Câu cá độc đáo	
+1411	152	10	99	Thông hiểu thu thập	
+1412	152	10	99	Liễu giải thái tập vi hà	
+1413	152	10	99	Say mê thu thập	
+1414	152	10	99	Thu thập chuyên nghiệp	
+1415	152	10	99	Thu thập có nghề	
+1421	152	10	99	Thông hiểu khai thác	
+1422	152	10	99	Biết khai thác gì	
+1423	152	10	99	Say mê khai thác	
+1424	152	10	99	Khai thác chuyên nghiệp	
+1425	152	10	99	Khai thác có nghề	
+1431	152	10	99	Thông hiểu thuộc da	
+1432	152	10	99	Biết thuộc da gì	
+1433	152	10	99	Say mê thuộc da	
+1434	152	10	99	Thuộc da chuyên nghiệp	
+1435	152	10	99	Thuộc da khéo léo	
+1501	162	20	99	Tử vong hiệp	Tăng 100 tỉ lệ đỡ đòn.; Tăng 3% sát thương khi ra đòn chí mạng thành công; Khả năng tránh đòn chí mạng tăng 100/10000.
+1502	162	20	99	Diêm Vương hiệp	Tăng 200 tỉ lệ đỡ đòn.; Tăng 5% sát thương khi ra đòn chí mạng thành công; Khả năng tránh đòn chí mạng tăng 200/10000.
+1503	162	20	99	Mãnh Thú hiệp	Phản hồi 3% sát thương ngược lại đối thủ.; Phản hồi 3% sát thương khí công ngược lại đối thủ.; Khả năng né tăng 5%.; Tăng 5% khả năng né khí công.
+1504	162	20	99	Thiên ngân hiệp	Phản hồi 3% sát thương ngược lại đối thủ.; Phản hồi 3% sát thương khí công ngược lại đối thủ.; Khả năng né tăng 5%.; Tăng 5% khả năng né khí công.
+1505	162	20	99	Chú rể hạnh phúc	
+1506	162	20	99	Cô dâu xinh đẹp	
+1507	162	20	5	Võ Đang chưởng môn	Sức sát thương tăng 200.; Sát thương khí công tăng 200.; Sinh mệnh tối đa tăng 10%.; Ra đòn chí mạng tăng 1000/10000; Tăng 15% tốc độ di chuyển
+1508	162	20	6	Giáo chủ Ma Giáo	Sức sát thương tăng 200.; Sát thương khí công tăng 200.; Sinh mệnh tối đa tăng 10%.; Ra đòn chí mạng tăng 1000/10000; Tăng 15% tốc độ di chuyển
+1509	162	20	2	Cung chủ Bí Cung	Sức sát thương tăng 200.; Sát thương khí công tăng 200.; Sinh mệnh tối đa tăng 10%.; Ra đòn chí mạng tăng 1000/10000; Tăng 15% tốc độ di chuyển
+1510	162	20	1	Bang chủ Cái Bang	Sức sát thương tăng 200.; Sát thương khí công tăng 200.; Sinh mệnh tối đa tăng 10%.; Ra đòn chí mạng tăng 1000/10000; Tăng 15% tốc độ di chuyển
+1511	162	20	3	Thiếu Lâm phương trượng	Sức sát thương tăng 200.; Sát thương khí công tăng 200.; Sinh mệnh tối đa tăng 10%.; Ra đòn chí mạng tăng 1000/10000; Tăng 15% tốc độ di chuyển
+1512	162	20	4	Lục Lâm minh chủ	Sức sát thương tăng 200.; Sát thương khí công tăng 200.; Sinh mệnh tối đa tăng 10%.; Ra đòn chí mạng tăng 1000/10000; Tăng 15% tốc độ di chuyển
+1513	162	20	99	Dã thú phong môn	Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ngược lại đối thủ.; Khả năng né tăng 7%.; Tăng 7% khả năng né khí công.
+1514	162	20	99	Kim tiền phong môn	Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ngược lại đối thủ.; Khả năng né tăng 7%.; Tăng 7% khả năng né khí công.
+1701	182	30	99	Đoạt hồn thập ảnh	Độ chính xác tăng 20%.; Tăng 20% chính xác khí công.; Tăng 5% tốc độ di chuyển
+1702	182	30	99	Nhất đại cao thủ	Ra đòn chí mạng tăng 1000/10000; Tăng 7% sát thương khi ra đòn chí mạng thành công; Sức sát thương tăng 3%.; Sức sát thương khí công tăng 3%; Tăng 200 sinh mệnh tối đa.
+1703	182	30	99	Nhất đại cao thủ Thiên Hạ	Ra đòn chí mạng tăng 1100/10000; Tăng 8% sát thương khi ra đòn chí mạng thành công; Sức sát thương tăng 4%.; Sức sát thương khí công tăng 4%; Tăng 300 sinh mệnh tối đa.
+1704	182	30	99	Nhất đại cao thủ Thiên Thượng	Ra đòn chí mạng tăng 1200/10000; Tăng 9% sát thương khi ra đòn chí mạng thành công; Sức sát thương tăng 5%.; Sức sát thương khí công tăng 5%; Tăng 500 sinh mệnh tối đa.
+1705	182	30	99	Nhất đại cao thủ Vô Song	Ra đòn chí mạng tăng 1300/10000; Tăng 10% sát thương khi ra đòn chí mạng thành công; Sức sát thương tăng 6%.; Sức sát thương khí công tăng 6%; Tăng 800 sinh mệnh tối đa.
+1706	182	30	99	Nhất đại cao thủ Chí Tôn	Ra đòn chí mạng tăng 1500/10000; Tăng 12% sát thương khi ra đòn chí mạng thành công; Sức sát thương tăng 7%.; Sức sát thương khí công tăng 7%; Tăng 1000 sinh mệnh tối đa.
+1801	182	30	99	Lạc mông thần khách	Phòng thủ tăng 50.; Phòng thủ khí công tăng 50.; Độ chính xác tăng 2%.; Tăng 2% chính xác khí công.; Ra đòn chí mạng tăng 300/10000
+1802	182	30	99	Phá diện thánh thủ	Phòng thủ tăng 50.; Phòng thủ khí công tăng 50.; Độ chính xác tăng 2%.; Tăng 2% chính xác khí công.; Ra đòn chí mạng tăng 300/10000
+1803	182	30	99	Đoạn nương chi khách	Phòng thủ tăng 70.; Phòng thủ khí công tăng 70.; Độ chính xác tăng 3%.; Tăng 3% chính xác khí công.; Ra đòn chí mạng tăng 400/10000
+1804	182	30	99	Hàng sơn tân quý	Phòng thủ tăng 70.; Phòng thủ khí công tăng 70.; Độ chính xác tăng 3%.; Tăng 3% chính xác khí công.; Ra đòn chí mạng tăng 400/10000
+1805	182	30	99	Tử thần ma khách	Sức sát thương tăng 100.; Sát thương khí công tăng 100.; Độ chính xác tăng 5%.; Tăng 5% chính xác khí công.; Ra đòn chí mạng tăng 500/10000
+1806	182	30	99	Tử thần thần khách	Sức sát thương tăng 100.; Sát thương khí công tăng 100.; Độ chính xác tăng 5%.; Tăng 5% chính xác khí công.; Ra đòn chí mạng tăng 500/10000
+1807	182	30	99	Hắc long toái bộ	Sức sát thương tăng 150.; Sát thương khí công tăng 150.; Độ chính xác tăng 6%.; Tăng 6% chính xác khí công.; Ra đòn chí mạng tăng 600/10000
+1808	182	30	99	Hoàng long diệt kiếm	Sức sát thương tăng 150.; Sát thương khí công tăng 150.; Độ chính xác tăng 6%.; Tăng 6% chính xác khí công.; Ra đòn chí mạng tăng 600/10000
+2001	-1	0	99	Bằng hữu tự nhập vào	
+10001	91	50	99	Trịnh Châu hiệp	Khả năng né tăng 30.; Tăng 20 khả năng né khí công.
+10002	91	50	99	Tế Nam hiệp	Khả năng né tăng 30.; Tăng 20 khả năng né khí công.
+10003	91	50	99	Tế Nam hiệp	Khả năng né tăng 35.; Tăng 25 khả năng né khí công.
+10004	91	50	99	Đại Đồng hiệp	Khả năng né tăng 35.; Tăng 25 khả năng né khí công.
+10005	91	50	99	Thiết đảm hổ tâm	Phòng thủ tăng 5.; Phòng thủ khí công tăng 5.
+10006	91	50	99	Thiết đảm hổ tâm	Phòng thủ tăng 5.; Phòng thủ khí công tăng 5.
+10007	91	50	99	Bao Dương thánh thủ	Độ chính xác tăng 10.; Tăng 10 chính xác khí công.
+10008	91	50	99	Thượng Hoa thánh thủ	Độ chính xác tăng 10.; Tăng 10 chính xác khí công.
+10009	91	50	99	Nam Xương thần khách	Tăng 150 sinh mệnh tối đa.; Tăng 100 nội công tối đa.
+10010	91	50	99	Hàng Châu thần khách	Tăng 150 sinh mệnh tối đa.; Tăng 100 nội công tối đa.
+10011	91	50	99	Võ lâm nhất tý	Độ chính xác tăng 30.; Tăng 30 chính xác khí công.
+10012	91	50	99	Võ lâm nhất tý	Độ chính xác tăng 30.; Tăng 30 chính xác khí công.
+10013	91	50	99	Ân huệ của Nam Hải Kim Tiên	Tốc độ hồi phục sinh mệnh tăng 10; Tốc độ hồi phục nội công tăng 10; Ngũ khí +3.
+10014	91	50	99	Công Tôn chi ngộ	Tăng 200 sinh mệnh tối đa.; Tăng 100 tỉ lệ đỡ đòn.
+10015	91	50	99	Võ lâm thần tiên	Ra đòn chí mạng tăng 700/10000; Tăng 5% sát thương khi ra đòn chí mạng thành công; Tăng 5% tốc độ di chuyển; Sức sát thương tăng 5%.; Sức sát thương khí công tăng 5%
+10016	91	50	99	Tam mục thần nhãn	Tăng 150 nội công tối đa.; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.
+10017	91	50	99	Phân lôi thủ	Tăng 5% tốc độ di chuyển; Sức sát thương tăng 5%.; Sức sát thương khí công tăng 5%; Phản hồi 3% sát thương ngược lại đối thủ.; Phòng thủ tăng 50.
+10018	91	50	99	Nho lâm thần khách	Tăng 120 sinh mệnh tối đa.; Tăng 80 nội công tối đa.; Phòng thủ tăng 10.
+10019	91	50	99	Phong vân khách	Ra đòn chí mạng tăng 600/10000; Khả năng tránh đòn chí mạng tăng 500/10000.; Tăng 3% sát thương khi ra đòn chí mạng thành công
+10020	91	50	99	Giang hồ tân tinh	Khả năng tránh đòn chí mạng tăng 500/10000.; Tăng 5% sát thương khi ra đòn chí mạng thành công; Tăng 5% tốc độ di chuyển; Tăng 150 sinh mệnh tối đa.; Tăng 100 nội công tối đa.
+10021	91	50	99	Thiểm điện thủ	Tăng 7% tốc độ di chuyển; Tăng 250 sinh mệnh tối đa.; Tăng 150 nội công tối đa.; Phản hồi 2% sát thương ngược lại đối thủ.; Phòng thủ tăng 50.
+10022	91	50	99	Phá vân Võ đang	Sinh mệnh tối đa tăng 10%.; Tăng 10% sát thương khi ra đòn chí mạng thành công; Tăng 50% tốc độ di chuyển; Tăng 100 tỉ lệ đỡ đòn.
+10023	91	50	99	Phá thiên Ma giáo	Sinh mệnh tối đa tăng 10%.; Tăng 10% sát thương khi ra đòn chí mạng thành công; Tăng 50% tốc độ di chuyển; Tăng 100 tỉ lệ đỡ đòn.
+10024	91	50	99	Lư Sơn thánh thủ	Độ chính xác tăng 10.; Tăng 10 chính xác khí công.
+10025	91	50	99	Thiên Đàn thánh thủ	Độ chính xác tăng 10.; Tăng 10 chính xác khí công.
+10026	91	50	99	Vén màn bí mật Tứ phương thần môn	Tăng 10% tốc độ di chuyển; Phòng thủ tăng 20.; Tốc độ hồi phục sinh mệnh tăng 5; Tốc độ hồi phục nội công tăng 5
+10027	91	50	99	Nguyệt hạ giai nhân	Phòng thủ tăng 50.; Phòng thủ khí công tăng 50.; Phản hồi 1% sát thương ngược lại đối thủ.
+10028	91	50	99	Nguyệt hạ giai nhân	Phòng thủ tăng 50.; Phòng thủ khí công tăng 50.; Phản hồi 1% sát thương ngược lại đối thủ.
+10029	91	50	99	Phong vân nhi	Tăng 5% sát thương khi ra đòn chí mạng thành công; Sức sát thương tăng 75.; Sát thương khí công tăng 70.
+10030	91	50	99	Phong vân nhi	Tăng 5% sát thương khi ra đòn chí mạng thành công; Sức sát thương tăng 75.; Sát thương khí công tăng 70.
+10031	91	50	10	Giữ tinh thần tượng nhân	Khả năng né tăng 30.; Tăng 20 khả năng né khí công.
+10032	91	50	12	Giữ tinh thần tượng nhân	Khả năng né tăng 30.; Tăng 20 khả năng né khí công.
+10033	91	50	10	Giúp đỡ Hà Bắc tiêu cục	Phòng thủ tăng 35.; Phòng thủ khí công tăng 30.
+10034	91	50	12	Giúp đỡ Sơn Đông tiêu cục	Phòng thủ tăng 35.; Phòng thủ khí công tăng 30.
+10035	91	50	10	An ủi oan hồn	Sức sát thương tăng 50.; Sát thương khí công tăng 60.
+10036	91	50	12	An ủi oan hồn	Sức sát thương tăng 50.; Sát thương khí công tăng 60.
+10037	91	50	10	Tăng vị thế Bạch Đạo	Sức sát thương tăng 70.; Sát thương khí công tăng 65.; Phòng thủ tăng 50.; Phòng thủ khí công tăng 40.
+10038	91	50	12	Tăng vị thế Hắc Đạo	Sức sát thương tăng 70.; Sát thương khí công tăng 65.; Phòng thủ tăng 50.; Phòng thủ khí công tăng 40.
+10039	91	50	10	Trả mối hận của người đàn ông	Sức sát thương tăng 55.; Sát thương khí công tăng 60.; Khả năng né tăng 15.; Tăng 10 khả năng né khí công.
+10040	91	50	12	Trả mối hận của người đàn ông	Sức sát thương tăng 55.; Sát thương khí công tăng 60.; Khả năng né tăng 15.; Tăng 10 khả năng né khí công.
+10041	91	50	10	Giúp đỡ Hổ Mục Thiết Đảm	Sức sát thương tăng 80.; Sát thương khí công tăng 75.; Độ chính xác tăng 30.; Tăng 20 chính xác khí công.
+10042	91	50	12	Giúp đỡ Thiên Thủ Kiếm Hổ	Sức sát thương tăng 80.; Sát thương khí công tăng 75.; Độ chính xác tăng 30.; Tăng 20 chính xác khí công.
+10043	91	50	10	Nhận sự dạy bảo của lão tiền bối	Phòng thủ tăng 60.; Phòng thủ khí công tăng 50.; Tăng 150 sinh mệnh tối đa.; Tăng 150 nội công tối đa.
+10044	91	50	12	Nhận sự dạy bảo của lão tiền bối	Phòng thủ tăng 60.; Phòng thủ khí công tăng 50.; Tăng 150 sinh mệnh tối đa.; Tăng 150 nội công tối đa.
+10045	91	50	10	Đuổi Mãnh Thú	Phản hồi 2% sát thương ngược lại đối thủ.; Phản hồi 3% sát thương khí công ngược lại đối thủ.; Tăng 100 tỉ lệ đỡ đòn.
+10046	91	50	12	Đuổi mãnh thú	Phản hồi 2% sát thương ngược lại đối thủ.; Phản hồi 3% sát thương khí công ngược lại đối thủ.; Tăng 100 tỉ lệ đỡ đòn.
+10047	91	50	10	Tìm Kim ngân hoa	Phản hồi 3% sát thương ngược lại đối thủ.; Phản hồi 2% sát thương khí công ngược lại đối thủ.; Tăng 200 sinh mệnh tối đa.; Tăng 150 nội công tối đa.
+10048	91	50	12	Tìm Kim ngân hoa	Phản hồi 3% sát thương ngược lại đối thủ.; Phản hồi 2% sát thương khí công ngược lại đối thủ.; Tăng 200 sinh mệnh tối đa.; Tăng 150 nội công tối đa.
+10049	91	50	10	Giết Giang Tây Nhị hung	Tăng 7% sát thương khi ra đòn chí mạng thành công; Tăng 100 tỉ lệ đỡ đòn.; Sức sát thương tăng 85.; Sát thương khí công tăng 80.
+10050	91	50	12	Giết Chiết Giang Song ma	Tăng 7% sát thương khi ra đòn chí mạng thành công; Tăng 100 tỉ lệ đỡ đòn.; Sức sát thương tăng 85.; Sát thương khí công tăng 80.
+10051	182	30	99	Nhất kích lạc nhật	Sức sát thương tăng 200.; Sát thương khí công tăng 200.; Độ chính xác tăng 7%.; Tăng 7% chính xác khí công.; Ra đòn chí mạng tăng 700/10000
+10052	162	20	99	Thăng thiên long	Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ngược lại đối thủ.; Khả năng né tăng 10%.; Tăng 10% khả năng né khí công.
+10053	182	30	99	Chúc Mừng Năm Mới - Tân Sửu (10 ngày)	Tăng 5% sát thương khi ra đòn chí mạng thành công; Độ chính xác tăng 15%.; Tăng 15% chính xác khí công.; Ra đòn chí mạng tăng 700/10000; Tăng 5% sát thương của vũ khí.
+10054	182	30	99	Chúc Mừng Năm Mới - Tân Sửu	Tăng 5% sát thương khi ra đòn chí mạng thành công; Sức sát thương tăng 5%.; Sức sát thương khí công tăng 5%; Độ chính xác tăng 5%.; Tăng 5% chính xác khí công.
+10055	182	30	99	[Phong ấn] Hàng phục Tuyết lệnh chủ	Tăng 10% sức phòng thủ.; Sức sát thương tăng 170.
+10056	182	30	99	[Phong ấn] Hàng phục Băng lệnh chủ	Tăng 5% tốc độ di chuyển; Sát thương khí công tăng 170.
+10057	182	30	99	[Phong ấn] Hàng phục Ngân lệnh chủ	Nội công tối đa tăng 10%; Độ chính xác tăng 6%.; Tăng 6% chính xác khí công.
+10058	182	30	99	[Phong ấn] Hàng phục Kim lệnh chủ	Khả năng né tăng 5%.; Ra đòn chí mạng tăng 600/10000
+10059	182	30	99	[Phong ấn] Chinh phục Bắc Hải	Tăng 10% sức phòng thủ.; Tăng 5% tốc độ di chuyển; Tăng 6% chính xác khí công.; Độ chính xác tăng 6%.; Ra đòn chí mạng tăng 600/10000
+10060	182	30	99	Nhất kị đương thiên	Phòng thủ vật lý/khí công + 250; Tăng 7% tốc độ di chuyển; Sức sát thương tăng 200.; Ra đòn chí mạng tăng 700/10000; Tăng 7% chính xác khí công.
+10061	182	30	99	Đao trảm lạc hoa	Phòng thủ vật lý/khí công + 300; Tăng 8% tốc độ di chuyển; Sức sát thương tăng 250.; Ra đòn chí mạng tăng 800/10000; Tăng 8% chính xác khí công.
+10062	182	30	99	Phá cường tân hiệp	Phòng thủ vật lý/khí công + 350; Tăng 9% tốc độ di chuyển; Sức sát thương tăng 280.; Ra đòn chí mạng tăng 900/10000; Tăng 9% chính xác khí công.
+10063	182	30	99	Cầm tặc cầm vương	Phòng thủ vật lý/khí công + 400; Tăng 10% tốc độ di chuyển; Sức sát thương tăng 300.; Ra đòn chí mạng tăng 1000/10000; Tăng 10% chính xác khí công.
+10064	182	30	99	[Khai ấn] Hàng phục Tuyết lệnh chủ	Tăng 10% sức phòng thủ.; Sức sát thương tăng 170.; Phản hồi 5% sát thương ngược lại đối thủ.
+10065	182	30	99	[Khai ấn] Hàng phục Băng lệnh chủ	Tăng 5% tốc độ di chuyển; Sát thương khí công tăng 170.; Phản hồi 5% sát thương khí công ngược lại đối thủ.
+10066	182	30	99	[Khai ấn] Hàng phục Ngân lệnh chủ	Nội công tối đa tăng 10%; Độ chính xác tăng 6%.; Tăng 6% chính xác khí công.; Hấp thu 3/1000 sát thương thành sinh mệnh.
+10067	182	30	99	[Khai ấn] Hàng phục Kim lệnh chủ	Khả năng né tăng 5%.; Ra đòn chí mạng tăng 600/10000; Hấp thu 3/1000 sát thương thành nội công.
+10068	182	30	99	[Khai ấn] Chinh phục Bắc Hải	Phản hồi 8% sát thương ngược lại đối thủ.; Phản hồi 8% sát thương khí công ngược lại đối thủ.; Hấp thu 4/1000 sát thương thành sinh mệnh.; Ra đòn chí mạng tăng 1000/10000; Tăng ...
+10069	91	50	99	Vô danh tiểu tốt	Tăng 150 sinh mệnh tối đa.; Tăng 5 cân lực; Độ chính xác tăng 5%.; Ra đòn chí mạng tăng 500/10000; Tăng 5% tốc độ di chuyển
+10070	91	50	99		Tăng 150 nội công tối đa.; Tăng 5 trí tuệ; Tăng 5% chính xác khí công.; Ra đòn chí mạng tăng 500/10000; Tăng 5% tốc độ di chuyển
+10071	91	50	99	Tiêu diệt Gấu ăn trộm	Tăng 25 sinh mệnh tối đa.; Tăng 2 cân lực; Tăng 2 sinh lực; Tăng 1 mẫn tiệp
+10072	91	50	99	Con đường hiệp nghĩa	Tăng 25 nội công tối đa.; Tăng 2 cân lực; Tăng 2 chân khí; Tăng 1 mẫn tiệp
+10073	91	50	99		Phòng thủ vật lý/khí công + 65; Ra đòn chí mạng tăng 400/10000; Ngũ khí +1.; Tăng 3% sát thương khi ra đòn chí mạng thành công
+10074	91	50	99		Sức sát thương tăng 80.; Sát thương khí công tăng 80.; Ra đòn chí mạng tăng 500/10000; Tăng 5% sát thương khi ra đòn chí mạng thành công; Tăng 2 mẫn tiệp
+10075	91	50	99		Sức sát thương tăng 120.; Sát thương khí công tăng 120.; Ra đòn chí mạng tăng 600/10000; Phản hồi 4% sát thương ngược lại đối thủ.; Phản hồi 4% sát thương khí công ngược lại đối...
+10076	91	50	99		Sức sát thương tăng 180.; Sát thương khí công tăng 180.; Ra đòn chí mạng tăng 700/10000; Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ngược lại đối...
+10077	91	50	99		Sức sát thương tăng 210.; Sát thương khí công tăng 210.; Ra đòn chí mạng tăng 800/10000; Phản hồi 6% sát thương ngược lại đối thủ.; Phản hồi 6% sát thương khí công ngược lại đối...
+10078	162	20	99	Thần hầu đại hiệp (Nhân hạ)	Phòng thủ vật lý/khí công + 400; Khả năng né tăng 200.; Tăng 200 khả năng né khí công.; Khả năng tránh đòn chí mạng tăng 1200/10000.; Tăng 10% tốc độ di chuyển
+10079	162	20	99	Thần hầu đại hiệp (Nhân trung)	Phòng thủ vật lý/khí công + 425; Khả năng né tăng 225.; Tăng 225 khả năng né khí công.; Khả năng tránh đòn chí mạng tăng 1200/10000.; Tăng 13% tốc độ di chuyển
+10080	162	20	99	Thần hầu đại hiệp (Nhân thượng)	Phòng thủ vật lý/khí công + 450; Khả năng né tăng 250.; Tăng 250 khả năng né khí công.; Khả năng tránh đòn chí mạng tăng 1200/10000.; Tăng 15% tốc độ di chuyển
+10081	162	20	99	Thần hầu đại hiệp (Địa hạ)	Phòng thủ vật lý/khí công + 500; Khả năng né tăng 300.; Tăng 300 khả năng né khí công.; Khả năng tránh đòn chí mạng tăng 1400/10000.; Tăng 20% tốc độ di chuyển
+10082	162	20	99	Thần hầu đại hiệp (Địa trung)	Phòng thủ vật lý/khí công + 525; Khả năng né tăng 325.; Tăng 325 khả năng né khí công.; Khả năng tránh đòn chí mạng tăng 1400/10000.; Tăng 23% tốc độ di chuyển
+10083	162	20	99	Thần hầu đại hiệp (Địa thượng)	Phòng thủ vật lý/khí công + 550; Khả năng né tăng 350.; Tăng 350 khả năng né khí công.; Khả năng tránh đòn chí mạng tăng 1400/10000.; Tăng 25% tốc độ di chuyển
+10084	162	20	99	Thần hầu đại hiệp (Thiên hạ)	Phòng thủ vật lý/khí công + 600; Khả năng né tăng 400.; Tăng 400 khả năng né khí công.; Khả năng tránh đòn chí mạng tăng 1600/10000.; Tăng 30% tốc độ di chuyển
+10085	162	20	99	Thần hầu đại hiệp (Thiên trung)	Phòng thủ vật lý/khí công + 625; Khả năng né tăng 425.; Tăng 425 khả năng né khí công.; Khả năng tránh đòn chí mạng tăng 1600/10000.; Tăng 33% tốc độ di chuyển
+10086	162	20	99	Thần hầu đại hiệp (Thiên Thượng)	Phòng thủ vật lý/khí công + 650; Khả năng né tăng 450.; Tăng 450 khả năng né khí công.; Khả năng tránh đòn chí mạng tăng 1600/10000.; Tăng 35% tốc độ di chuyển
+10087	182	30	99	Cố nhân chi vũ	Tăng 400 tỉ lệ đỡ đòn.; Hấp thu 1/1000 sát thương thành sinh mệnh.; Hấp thu 1/1000 sát thương thành nội công.; Tăng 700 sinh mệnh tối đa.; Tăng 700 nội công tối đa.
+10088	91	50	99	Quỷ khóc thần sầu	Sức sát thương tăng 600.; Sát thương khí công tăng 600.; Độ chính xác tăng 1000.; Tăng 1000 chính xác khí công.; Ra đòn chí mạng tăng 1500/10000
+10089	162	20	99	Tích huyết hầu vương	Phản hồi 9% sát thương ngược lại đối thủ.; Phản hồi 9% sát thương khí công ngược lại đối thủ.; Tăng 30% tốc độ di chuyển; Tăng 12% sát thương khi ra đòn chí mạng thành công; Ra ...
+10090	162	20	99	Huyết trảm hầu vương	Phản hồi 8% sát thương ngược lại đối thủ.; Phản hồi 8% sát thương khí công ngược lại đối thủ.; Tăng 25% tốc độ di chuyển; Tăng 11% sát thương khi ra đòn chí mạng thành công; Ra ...
+10091	162	20	99	Chiếm hữu vĩnh cửu	Phản hồi 7% sát thương ngược lại đối thủ.; Phản hồi 7% sát thương khí công ngược lại đối thủ.; Tăng 20% tốc độ di chuyển; Tăng 10% sát thương khi ra đòn chí mạng thành công; Ra ...
+10092	162	20	99	Quý tộc Tây Tạng	Phản hồi 6% sát thương ngược lại đối thủ.; Phản hồi 6% sát thương khí công ngược lại đối thủ.; Tăng 15% tốc độ di chuyển; Tăng 9% sát thương khi ra đòn chí mạng thành công; Ra đ...
+10093	162	20	99	Bạch tộc tri giao	Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ngược lại đối thủ.; Tăng 12% tốc độ di chuyển; Tăng 8% sát thương khi ra đòn chí mạng thành công; Ra đ...
+10094	162	20	99		Sát thương vật lý/khí công +800; Chính xác vật lý/khí công +10%; Ra đòn chí mạng tăng 1000/10000; Tăng 30% tốc độ di chuyển
+10095	162	20	99		Phòng thủ vật lý/khí công + 800; Life/Vital Energy 1200 increase; Physical/Chi Kung Damage reflection 8% increase; Physical/Chi Kung Dodge 10% increase
+10096	162	20	99		Sát thương vật lý/khí công +700; Chính xác vật lý/khí công +8%; Ra đòn chí mạng tăng 800/10000; Tăng 30% tốc độ di chuyển
+10097	162	20	99		Phòng thủ vật lý/khí công + 700; Life/Vital Energy 1000 increase; Physical/Chi Kung Damage reflection 7% increase; Physical/Chi Kung Dodge 8% increase
+10098	162	20	99		Sát thương vật lý/khí công +600; Chính xác vật lý/khí công +6%; Ra đòn chí mạng tăng 600/10000; Tăng 20% tốc độ di chuyển
+10099	162	20	99		Phòng thủ vật lý/khí công + 600; Life/Vital Energy 800 increase; Physical/Chi Kung Damage reflection 6% increase; Physical/Chi Kung Dodge 6% increase
+10100	162	20	99		Sát thương vật lý/khí công +500; Chính xác vật lý/khí công +5%; Ra đòn chí mạng tăng 500/10000; Tăng 20% tốc độ di chuyển
+10101	162	20	99		Phòng thủ vật lý/khí công + 500; Life/Vital Energy 600 increase; Physical/Chi Kung Damage reflection 5% increase; Physical/Chi Kung Dodge 5% increase
+10102	162	20	99		Sát thương vật lý/khí công +400; Chính xác vật lý/khí công +4%; Ra đòn chí mạng tăng 500/10000; Tăng 15% tốc độ di chuyển
+10103	162	20	99		Phòng thủ vật lý/khí công + 400; Life/Vital Energy 500 increase; Physical/Chi Kung Damage reflection 4% increase; Physical/Chi Kung Dodge 5% increase
+10104	162	20	99		Sức sát thương tăng 600.; Sát thương khí công tăng 600.; Độ chính xác tăng 1000.; Tăng 1000 chính xác khí công.; Ra đòn chí mạng tăng 1500/10000
+10105	162	20	99		Phản hồi 9% sát thương ngược lại đối thủ.; Phản hồi 9% sát thương khí công ngược lại đối thủ.; Tăng 20% tốc độ di chuyển; Tăng 7% sát thương khi ra đòn chí mạng thành công; Ra đ...
+10106	162	20	99		Phản hồi 8% sát thương ngược lại đối thủ.; Phản hồi 8% sát thương khí công ngược lại đối thủ.; Tăng 18% tốc độ di chuyển; Tăng 6% sát thương khi ra đòn chí mạng thành công; Ra đ...
+10107	162	20	99		Phản hồi 7% sát thương ngược lại đối thủ.; Phản hồi 7% sát thương khí công ngược lại đối thủ.; Tăng 16% tốc độ di chuyển; Tăng 5% sát thương khi ra đòn chí mạng thành công; Ra đ...
+10108	162	20	99		Phản hồi 6% sát thương ngược lại đối thủ.; Phản hồi 6% sát thương khí công ngược lại đối thủ.; Tăng 14% tốc độ di chuyển; Tăng 4% sát thương khi ra đòn chí mạng thành công; Ra đ...
+10109	162	20	99		Phản hồi 5% sát thương ngược lại đối thủ.; Phản hồi 5% sát thương khí công ngược lại đối thủ.; Tăng 12% tốc độ di chuyển; Tăng 3% sát thương khi ra đòn chí mạng thành công; Ra đ...
+10110	182	30	99	Cố nhân chi vũ (tinh anh)	Tăng 500 tỉ lệ đỡ đòn.; Hấp thu 2/1000 sát thương thành sinh mệnh.; Hấp thu 2/1000 sát thương thành nội công.; Tăng 800 sinh mệnh tối đa.; Tăng 800 nội công tối đa.
+10111	182	30	99	Cố nhân chi vũ (siêu phàm)	Tăng 600 tỉ lệ đỡ đòn.; Hấp thu 3/1000 sát thương thành sinh mệnh.; Hấp thu 3/1000 sát thương thành nội công.; Tăng 900 sinh mệnh tối đa.; Tăng 900 nội công tối đa.
+10112	182	30	99		
+10113	182	30	99		Tăng 200 sinh mệnh tối đa.; Tăng 200 nội công tối đa.; Ra đòn chí mạng tăng 300/10000; Độ chính xác tăng 5%.; Tăng 5% chính xác khí công.
+10114	162	20	99	Lai hiệp phá băng	Phản hồi 7% sát thương ngược lại đối thủ.; Phản hồi 7% sát thương khí công ngược lại đối thủ.; Khả năng né tăng 15%.; Tăng 15% khả năng né khí công.
+10115	182	30	99	Bắc thiên bạt quần	Sức sát thương tăng 700.; Sát thương khí công tăng 700.; Độ chính xác tăng 10%.; Tăng 10% chính xác khí công.; Ra đòn chí mạng tăng 1200/10000
+10116	91	50	99	Phù thủy thiểu năng	Phòng thủ vật lý/khí công + 10%; Tăng 500 tỉ lệ đỡ đòn.; Life/Vital Energy 5% increase; Ngũ khí +10.
+10117	182	30	99	Phù thủy thiểu năng (US)	Phòng thủ vật lý/khí công + 10%; Tăng 500 tỉ lệ đỡ đòn.; Life/Vital Energy 5% increase; Ngũ khí +5.
+10118	162	20	99	Nam Xương Thành Chủ	Life/Vital Energy 10% increase; Tăng 500 tỉ lệ đỡ đòn.; Tăng 5% tỷ lệ tinh luyện thành công
+10119	162	20	99	Hàng Châu Thành Chủ	Life/Vital Energy 10% increase; Tăng 1000 tỉ lệ đỡ đòn.; Tăng 10% tỷ lệ tinh luyện thành công
+10120	162	20	99		Life/Vital Energy 10% increase; Tăng 1500 tỉ lệ đỡ đòn.; Tăng 15% tỷ lệ tinh luyện thành công
+10121	162	20	99		Life/Vital Energy 10% increase; Tăng 2000 tỉ lệ đỡ đòn.; Tăng 20% tỷ lệ tinh luyện thành công
+10122	162	20	99		Ngũ khí +15.; Điểm kinh nghiệm + 5%
+10123	162	20	99		Ngũ khí +15.; Tỷ lệ rớt vật phẩm + 10%
+10124	162	20	99		Sức sát thương tăng 100.; Sát thương khí công tăng 100.; Phòng thủ vật lý/khí công + 100; Tăng 10 mẫn tiệp
+10125	182	30	99		Tăng 200 sinh mệnh tối đa.; Tăng 200 nội công tối đa.; Ra đòn chí mạng tăng 300/10000; Độ chính xác tăng 5%.; Tăng 5 chính xác khí công.
+10126	182	30	99		Sức sát thương tăng 100.; Sát thương khí công tăng 100.; Tăng 200 sinh mệnh tối đa.; Tăng 10% tốc độ di chuyển; Phòng thủ vật lý/khí công + 50
+10127	162	20	99	Người mang thiên mệnh	Ra đòn chí mạng tăng 500/10000; Chính xác vật lý/khí công +150; Tăng 10% tốc độ di chuyển
+10128	31	50	99	[Lâu Lan] Kẻ chinh phục	Sát thương vật lý/khí công +200; Tăng 200 sát thương của vũ khí.; Life/Vital Energy 1000 increase
+10129	31	50	99	[Lâu Lan] Đội trưởng Đội đao phủ	Ngũ khí +15.; Sức sát thương tăng 150.; Khả năng tránh đòn chí mạng tăng 1000/10000.; Life/Vital Energy 500 increase
+10130	31	50	99	[Lâu Lan] Huyết ảnh chủ	Ngũ khí +15.; Sát thương khí công tăng 150.; Khả năng tránh đòn chí mạng tăng 1000/10000.; Life/Vital Energy 500 increase
+10131	31	50	99	[Lâu Lan] Thanh song sát	Phản hồi 8% sát thương ngược lại đối thủ.; Hấp thu 3/1000 sát thương thành sinh mệnh.; Hấp thu 1/1000 sát thương thành nội công.; Tăng 1500 sinh mệnh tối đa.
+10132	31	50	99	[Lâu Lan] Chiến giả thú hồn	Physical/Chi Kung Damage reflection 5% increase; Hấp thu 2/1000 sát thương thành sinh mệnh.; Hấp thu 2/1000 sát thương thành nội công.; Tăng 1500 sinh mệnh tối đa.
+10133	31	50	99	[Lâu Lan] Bạch ảnh diệt	Sức sát thương tăng 500.; Tăng 300 sát thương của vũ khí.; Tăng 1000 sinh mệnh tối đa.; Tăng 2000 nội công tối đa.; Hấp thu 5/1000 sát thương thành sinh mệnh.
+10134	31	50	99	[Lâu Lan] Thanh ma diệt	Sát thương khí công tăng 500.; Tăng 300 sát thương của vũ khí.; Tăng 2000 sinh mệnh tối đa.; Tăng 1000 nội công tối đa.; Hấp thu 3/1000 sát thương thành nội công.
+10135	31	50	99	[Lâu Lan] Bậc thầy săn bắt	Tăng 30% tỷ lệ tinh luyện thành công; Sát thương vật lý/khí công +15%
+10136	31	50	99	[Lâu Lan] Kẻ hủy diệt	Sát thương vật lý/khí công +15%; Phòng thủ vật lý/khí công + 15%; Hấp thu 5/1000 sát thương thành sinh mệnh.; Hấp thu 5/1000 sát thương thành nội công.; Life/Vital Energy 2000 i...
+10137	31	50	99	Bậc thầy chế tạo	Tăng 50% tỷ lệ tinh luyện thành công
+10138	31	50	99	[Lâu Lan] Tư Mã đao	Phản hồi 8% sát thương khí công ngược lại đối thủ.; Hấp thu 1/1000 sát thương thành sinh mệnh.; Hấp thu 3/1000 sát thương thành nội công.; Tăng 1500 sinh mệnh tối đa.
+10139	182	30	99	Hiệp khách giang hồ	Sức sát thương tăng 500.; Sát thương khí công tăng 500.; Độ chính xác tăng 500.; Tăng 500 chính xác khí công.; Ra đòn chí mạng tăng 1500/10000
+10140	182	30	99	Trảm kim khắc nghiệp	Sức sát thương tăng 700.; Sát thương khí công tăng 700.; Tăng 10% sát thương của vũ khí.; Tăng 3% sát thương khi ra đòn chí mạng thành công; Ra đòn chí mạng tăng 1200/10000
+10141	182	30	99	Huyết vấn nhất kiếp	Sức sát thương tăng 700.; Sát thương khí công tăng 700.; Tăng 15% sát thương của vũ khí.; Tăng 5% sát thương khi ra đòn chí mạng thành công; Ra đòn chí mạng tăng 1500/10000
+10142	91	50	99	Ngân hà thước kiều [Thể]	Sức sát thương tăng 200.; Độ chính xác tăng 5%.; Tăng 200 sinh mệnh tối đa.; Tăng 10 cân lực
+10143	91	50	99	Ngân hà thước kiều [Khí]	Sát thương khí công tăng 200.; Tăng 5 chính xác khí công.; Tăng 200 nội công tối đa.; Tăng 10 trí tuệ
+10144	91	50	99	Co Nhan Chi Vũ	Tăng 15% tốc độ di chuyển; Độ chính xác tăng 10%.; Ra đòn chí mạng tăng 1000/10000; Tăng 300 sinh mệnh tối đa.
+10145	91	50	99	Lợi môn danh lộ [Khí]	Tăng 15% tốc độ di chuyển; Tăng 10% chính xác khí công.; Ra đòn chí mạng tăng 1000/10000; Tăng 300 sinh mệnh tối đa.
+10146	91	50	99	Lợi môn danh lộ [Thể]	Tăng 10% tốc độ di chuyển; Độ chính xác tăng 8%.; Ra đòn chí mạng tăng 700/10000; Tăng 200 sinh mệnh tối đa.
+10147	91	50	99	Lợi môn danh lộ [Khí]	Tăng 10% tốc độ di chuyển; Tăng 8% chính xác khí công.; Ra đòn chí mạng tăng 700/10000; Tăng 200 sinh mệnh tối đa.
+10148	31	50	99	Thiên Y Vô Phùng	Tăng 50% tỷ lệ tinh luyện thành công
+10149	162	20	99	.	Tăng 15% tỷ lệ tinh luyện thành công
+10150	91	50	99	.	Sức sát thương tăng 30.; Sát thương khí công tăng 30.; Phòng thủ vật lý/khí công + 30; Độ chính xác tăng 1%.; Ngũ khí +2.
+10151	91	50	99		Sức sát thương tăng 40.; Sát thương khí công tăng 40.; Phòng thủ vật lý/khí công + 40; Độ chính xác tăng 2%.; Ngũ khí +3.
+10152	91	50	99		Sức sát thương tăng 50.; Sát thương khí công tăng 50.; Phòng thủ vật lý/khí công + 50; Độ chính xác tăng 3%.; Ngũ khí +5.
+10153	91	50	99		Tăng 50% tốc độ di chuyển; Ngũ khí +2.
+10154	31	50	99	Game Master	Tăng 30000 sinh mệnh tối đa.; Tăng 30000 nội công tối đa.; Phòng thủ vật lý/khí công + 30000; Tăng 300% tốc độ di chuyển
+10155	91	50	99	Thiên y vô phùng (kích sát thủ)	Life/Vital Energy 500 increase; Ra đòn chí mạng tăng 300/10000; Tăng 10% tốc độ di chuyển
+10156	91	50	99	Thiên y vô phùng (huyền hỏa công)	Life/Vital Energy 800 increase; Ra đòn chí mạng tăng 500/10000; Tăng 10% tốc độ di chuyển
+10157	91	50	99	Tam mục thần nhãn	Ngũ khí +20; Ra đòn chí mạng tăng 700/10000; Tăng 10% tốc độ di chuyển
+10158	91	50	99		Ngũ khí +25; Ra đòn chí mạng tăng 1200/10000; Tăng 15% tốc độ di chuyển; Tăng 10% sát thương của vũ khí.; Tăng 5% sát thương khi ra đòn chí mạng thành công
+10159	91	50	99		Ngũ khí +35; Ra đòn chí mạng tăng 1500/10000; Tăng 20% tốc độ di chuyển; Tăng 15% sát thương của vũ khí.; Tăng 10% sát thương khi ra đòn chí mạng thành công
+10160	91	50	99		Ngũ khí +10; Sức sát thương tăng 200.; Sát thương khí công tăng 200.
+10161	91	50	99		Ngũ khí +30.; Tỷ lệ rớt vật phẩm + 15%; Phòng thủ vật lý/khí công + 10%; Sát thương vật lý/khí công +10%; Ra đòn chí mạng tăng 1500/10000
+10162	91	50	99		Phòng thủ vật lý/khí công + 700; Physical/CK Dodge increases by 500; Khả năng tránh đòn chí mạng tăng 1600/10000.; Tăng 40% tốc độ di chuyển; Sinh mệnh tối đa tăng 20%.
+10163	91	50	99		Phòng thủ vật lý/khí công + 647; Physical/CK Dodge increases by 475; Khả năng tránh đòn chí mạng tăng 1600/10000.; Tăng 37% tốc độ di chuyển; Sinh mệnh tối đa tăng 15%.
+10164	91	50	99		Phòng thủ vật lý/khí công + 650; Physical/CK Dodge increases by 450; Khả năng tránh đòn chí mạng tăng 1600/10000.; Tăng 35% tốc độ di chuyển; Sinh mệnh tối đa tăng 10%.
+10165	182	30	99		Tăng 35 sức đề kháng Âm; Sức tấn công dương tăng 20%.; Ra đòn chí mạng tăng 1500/10000; Tăng 10% sát thương khi ra đòn chí mạng thành công; Tăng 20% tốc độ di chuyển
+10166	162	20	99	Đế Long	Tăng 35 sức đề kháng Âm; Sức tấn công dương tăng 20%.; Ra đòn chí mạng tăng 1500/10000; Tăng 10% sát thương khi ra đòn chí mạng thành công; Tăng 20% tốc độ di chuyển
+10167	91	50	99	.	Tăng 20% tốc độ di chuyển
+10168	91	50	99		Tỷ lệ rớt vật phẩm + 50%; Điểm kinh nghiệm + 50%; Tăng 50% tỷ lệ tinh luyện thành công; Ra đòn chí mạng tăng 1500/10000; Tăng 20% sát thương khi ra đòn chí mạng thành công
+10169	91	50	99		Ngũ khí +25.; Sức sát thương tăng 1000.; Sát thương khí công tăng 1000.; Ra đòn chí mạng tăng 2500/10000; Tăng 30% sát thương khi ra đòn chí mạng thành công
+10170	91	50	99		Ngũ khí +20.; Sức sát thương tăng 1000.; Sát thương khí công tăng 1000.; Ra đòn chí mạng tăng 2000/10000; Tăng 25% sát thương khi ra đòn chí mạng thành công
+10171	91	50	99		Ngũ khí +15.; Sức sát thương tăng 700.; Sát thương khí công tăng 700.; Ra đòn chí mạng tăng 1500/10000; Tăng 20% sát thương khi ra đòn chí mạng thành công
+10172	91	50	99		Ngũ khí +10.; Phòng thủ vật lý/khí công + 10%; Tăng 500 tỉ lệ đỡ đòn.; Life/Vital Energy 5% increase
+10173	91	50	99		Ngũ khí +10.; Điểm kinh nghiệm + 50%; Tăng 50% tỷ lệ drop tiền
+10174	182	30	99		Tăng 35 sức đề kháng Dương; Sát thương Âm tăng 20%.; Ra đòn chí mạng tăng 1500/10000; Tăng 10% sát thương khi ra đòn chí mạng thành công; Tăng 20% tốc độ di chuyển
+10175	162	20	99		Tăng 35 sức đề kháng Dương; Sát thương Âm tăng 20%.; Ra đòn chí mạng tăng 1500/10000; Tăng 10% sát thương khi ra đòn chí mạng thành công; Tăng 20% tốc độ di chuyển
+10176	91	50	99		Sức sát thương tăng 500.; Sát thương khí công tăng 500.; Độ chính xác tăng 500.; Tăng 500 chính xác khí công.; Ra đòn chí mạng tăng 1500/10000
+10177	162	20	99		Sức sát thương tăng 900.; Sát thương khí công tăng 900.; Độ chính xác tăng 13%.; Tăng 13% chính xác khí công.; Ra đòn chí mạng tăng 1500/10000
+10178	162	20	99	.	Sức sát thương tăng 900.; Sát thương khí công tăng 900.; Độ chính xác tăng 13%.; Tăng 13% chính xác khí công.; Ra đòn chí mạng tăng 1500/10000
+10179	162	20	99		Phòng thủ vật lý/khí công + 50; Tăng 150 sinh mệnh tối đa.; Tăng 70 nội công tối đa.; Ngũ khí +5.
+10180	162	20	99		Phòng thủ vật lý/khí công + 100; Tăng 200 sinh mệnh tối đa.; Tăng 120 nội công tối đa.; Ngũ khí +10.
+10181	162	20	99	Hoa Nhan hiep khach ( 3 ngay)	Phòng thủ vật lý/khí công + 10%; Ra đòn chí mạng tăng 1200/10000; Tăng 10% sát thương khi ra đòn chí mạng thành công; Ngũ khí +20.
+10182	162	20	99	Giang Hồ Ngọa Long [III]	Sinh mệnh tối đa tăng 40%.; Tăng 20% sát thương khi ra đòn chí mạng thành công; Ra đòn chí mạng tăng 1500/10000; Phòng thủ vật lý/khí công + 650
+10183	162	20	99	Giang Hồ Vân Long [III]	Sinh mệnh tối đa tăng 35%.; Tăng 20% sát thương khi ra đòn chí mạng thành công; Ra đòn chí mạng tăng 1500/10000; Tăng 30% tốc độ di chuyển
+10184	162	20	99	Giang ho Loi long [III]	Sinh mệnh tối đa tăng 30%.; Tăng 15% sát thương khi ra đòn chí mạng thành công; Ra đòn chí mạng tăng 1500/10000; Tăng 25% tốc độ di chuyển
+10185	162	20	99	Giang Ho Thang Long [III]	Sinh mệnh tối đa tăng 35%.; Phòng thủ vật lý/khí công + 500; Physical/Chi Kung Dodge 20% increase; Sát thương vật lý/khí công +20%
+10186	162	20	99	Giang Hồ Ngọa Long [III]	Sinh mệnh tối đa tăng 30%.; Phòng thủ vật lý/khí công + 450; Physical/Chi Kung Dodge 15% increase; Sát thương vật lý/khí công +15%
+10187	162	20	99	Giang Hồ Vân Long [III]	Sinh mệnh tối đa tăng 35%.; Physical/Chi Kung Dodge 20% increase; Chính xác vật lý/khí công +20%; Tăng 30% tốc độ di chuyển
+10188	162	20	99	Giang Hồ Vụ Long [III]	Sinh mệnh tối đa tăng 30%.; Chính xác vật lý/khí công +15%; Physical/Chi Kung Dodge 15% increase; Tăng 25% tốc độ di chuyển
+10189	162	20	99	Giang Hồ Du Long [III]	Sinh mệnh tối đa tăng 30%.; Physical/Chi Kung Damage reflection 10% increase; Physical/Chi Kung Dodge 20% increase; Tăng 30% tốc độ di chuyển
+10190	162	20	99	Giang hồ Tiềm long [III]	Sinh mệnh tối đa tăng 25%.; Physical/Chi Kung Damage reflection 8% increase; Physical/Chi Kung Dodge 15% increase; Tăng 25% tốc độ di chuyển
+10191	162	20	99	Giang hồ Quân long [II]	Sinh mệnh tối đa tăng 35%.; Tăng 15% sát thương khi ra đòn chí mạng thành công; Phòng thủ vật lý/khí công + 600; Ra đòn chí mạng tăng 1300/10000
+10192	162	20	99	Giang hồ Thương long [II]	Sinh mệnh tối đa tăng 30%.; Tăng 15% sát thương khi ra đòn chí mạng thành công; Ra đòn chí mạng tăng 1300/10000; Tăng 25% tốc độ di chuyển
+10193	162	20	99	Giang ho Loi long [II]	Sinh mệnh tối đa tăng 27%.; Tăng 12% sát thương khi ra đòn chí mạng thành công; Ra đòn chí mạng tăng 1300/10000; Tăng 22% tốc độ di chuyển
+10194	162	20	99	Giang Ho Thang Long [II]	Sinh mệnh tối đa tăng 30%.; Physical/Chi Kung Dodge 15% increase; Phòng thủ vật lý/khí công + 450; Sát thương vật lý/khí công +15%
+10195	162	20	99	Giang Ho Ngoa Long [II]	Sinh mệnh tối đa tăng 27%.; Physical/Chi Kung Dodge 12% increase; Phòng thủ vật lý/khí công + 420; Sát thương vật lý/khí công +12%
+10196	162	20	99	Giang Ho Van Long [II]	Sinh mệnh tối đa tăng 30%.; Chính xác vật lý/khí công +15%; Physical/Chi Kung Dodge 15% increase; Tăng 25% tốc độ di chuyển
+10197	162	20	99	Giang Ho Vu Long [II]	Sinh mệnh tối đa tăng 27%.; Chính xác vật lý/khí công +12%; Physical/Chi Kung Dodge 12% increase; Tăng 22% tốc độ di chuyển
+10198	162	20	99	Giang Ho Du Long [II]	Sinh mệnh tối đa tăng 25%.; Physical/Chi Kung Damage reflection 8% increase; Physical/Chi Kung Dodge 15% increase; Tăng 25% tốc độ di chuyển
+10199	162	20	99	Giang ho Tiem long [II]	Sinh mệnh tối đa tăng 22%.; Physical/Chi Kung Damage reflection 6% increase; Physical/Chi Kung Dodge 12% increase; Tăng 22% tốc độ di chuyển
+10200	162	20	99	Giang ho Quan long [I]	Sinh mệnh tối đa tăng 30%.; Tăng 10% sát thương khi ra đòn chí mạng thành công; Phòng thủ vật lý/khí công + 500; Ra đòn chí mạng tăng 1000/10000
+10201	162	20	99	Giang ho Thuong long [I]	Sinh mệnh tối đa tăng 25%.; Tăng 10% sát thương khi ra đòn chí mạng thành công; Ra đòn chí mạng tăng 1000/10000; Tăng 20% tốc độ di chuyển
+10202	162	20	99	Giang ho Loi long [I]	Sinh mệnh tối đa tăng 20%.; Tăng 10% sát thương khi ra đòn chí mạng thành công; Ra đòn chí mạng tăng 1000/10000; Tăng 15% tốc độ di chuyển
+10203	162	20	99	Giang Ho Thang Long [I]	Sinh mệnh tối đa tăng 25%.; Physical/Chi Kung Dodge 10% increase; Phòng thủ vật lý/khí công + 400; Sát thương vật lý/khí công +10%
+10204	162	20	99	Giang Ho Ngoa Long [I]	Sinh mệnh tối đa tăng 20%.; Physical/Chi Kung Dodge 10% increase; Phòng thủ vật lý/khí công + 150; Sát thương vật lý/khí công +10%
+10205	162	20	99	Giang Ho Van Long [I]	Sinh mệnh tối đa tăng 25%.; Chính xác vật lý/khí công +10%; Physical/Chi Kung Dodge 10% increase; Tăng 20% tốc độ di chuyển
+10206	162	20	99	Giang Ho Vu Long [I]	Sinh mệnh tối đa tăng 20%.; Chính xác vật lý/khí công +10%; Physical/Chi Kung Dodge 10% increase; Tăng 15% tốc độ di chuyển
+10207	162	20	99	Giang Ho Du Long [I]	Sinh mệnh tối đa tăng 25%.; Physical/Chi Kung Damage reflection 8% increase; Physical/Chi Kung Dodge 15% increase; Tăng 25% tốc độ di chuyển
+10208	162	20	99	Giang ho Tiem long [I] .	Sinh mệnh tối đa tăng 20%.; Physical/Chi Kung Damage reflection 6% increase; Physical/Chi Kung Dodge 15% increase; Tăng 20% tốc độ di chuyển
+10209	162	20	99		Ngũ khí +20.; Phòng thủ vật lý/khí công + 15%; Sức sát thương tăng 15%.; Sức sát thương khí công tăng 15%; Tăng 15% sát thương khi ra đòn chí mạng thành công
+10210	162	20	99		Ngũ khí +10.; Chính xác vật lý/khí công +5%; Ra đòn chí mạng tăng 500/10000
+10211	162	20	99	Trung Thu 2023	Ra đòn chí mạng tăng 2000/10000; Tăng 10% sát thương khi ra đòn chí mạng thành công; Hấp thu 13/1000 sát thương thành sinh mệnh.; Hấp thu 13/1000 sát thương thành nội công.
+10212	162	20	99	Vạn Kiếm Sầu	Ra đòn chí mạng tăng 1000/10000; Tăng 25% sát thương khi ra đòn chí mạng thành công; Tăng 10% sát thương của vũ khí.; Hấp thu 20/1000 sát thương thành sinh mệnh.
+10213	162	20	99		Ngũ khí +40.; Ra đòn chí mạng tăng 2000/10000; Tăng 25% sát thương khi ra đòn chí mạng thành công; Hấp thu 20/1000 sát thương thành sinh mệnh.; Hấp thu 20/1000 sát thương thành ...
+10214	162	20	99		Tăng +100 tất cả sức đề kháng.; Sinh mệnh tối đa tăng 15%.; Ra đòn chí mạng tăng 1500/10000; Tăng 10% sát thương khi ra đòn chí mạng thành công; Hấp thu 15/1000 sát thương thành...
+10215	162	20	99	Tân Thủ Thiên Mệnh	Ngũ khí +50.; Tăng 50% tỷ lệ tinh luyện thành công
+10216	162	20	99	Tân Thủ Thiên Mệnh	Ngũ khí +50.; Tỷ lệ rớt vật phẩm + 30%; Tăng 20% tỷ lệ tinh luyện thành công
+10217	91	50	99	.	Ngũ khí +20.; Tăng 20% tốc độ di chuyển; Sát thương vật lý/khí công +15%; Tăng 15% sát thương khi ra đòn chí mạng thành công
+10218	162	20	99		Tăng 30% tốc độ di chuyển; Tăng 600 tỉ lệ đỡ đòn.; Tăng 800 sinh mệnh tối đa.; Tăng 800 nội công tối đa.; Hấp thu 3/1000 sát thương thành sinh mệnh.
+10219	162	20	99		Điểm kinh nghiệm + 100%; Tăng 50% tốc độ di chuyển; Ngũ khí +20.
+10220	162	20	99		Điểm kinh nghiệm + 100%; Tăng 50% tốc độ di chuyển; Ngũ khí +20.
+10221	162	20	99		Điểm kinh nghiệm + 100%; Tăng 50% tốc độ di chuyển; Ngũ khí +20.
+10222	162	20	99		Điểm kinh nghiệm + 100%; Tăng 50% tốc độ di chuyển; Ngũ khí +20.
+10223	162	20	99		Điểm kinh nghiệm + 100%; Tăng 50% tốc độ di chuyển; Ngũ khí +20.
+10224	162	20	99	Đệ Tam	Phòng thủ tăng 30.; Phòng thủ khí công tăng 30.; Tăng 5% tốc độ di chuyển
+10225	162	20	99	Đệ Tứ	Phòng thủ tăng 100.; Phòng thủ khí công tăng 100.; Sức sát thương tăng 100.; Sát thương khí công tăng 100.; Tăng 10% tốc độ di chuyển
+10226	162	20	99	Đệ Nhị	Phòng thủ tăng 100.; Phòng thủ khí công tăng 100.; Sức sát thương tăng 100.; Sát thương khí công tăng 100.; Tăng 10% tốc độ di chuyển
+10227	162	20	99	Duy Ngã Độc Tôn	Phòng thủ tăng 100.; Phòng thủ khí công tăng 100.; Sức sát thương tăng 100.; Sát thương khí công tăng 100.; Tăng 10% tốc độ di chuyển
+10228	162	20	99	.	Phòng thủ tăng 100.; Phòng thủ khí công tăng 100.; Sức sát thương tăng 100.; Sát thương khí công tăng 100.; Tăng 10% tốc độ di chuyển
+10229	162	20	99	Bậc Thầy Chế Tạo ( 3 Ngày )	Phòng thủ tăng 100.; Phòng thủ khí công tăng 100.; Sức sát thương tăng 100.; Sát thương khí công tăng 100.; Tăng 10% tốc độ di chuyển
+10230	162	20	99	Merry Christmas ( 15 Ngày )	Phòng thủ tăng 100.; Phòng thủ khí công tăng 100.; Sức sát thương tăng 100.; Sát thương khí công tăng 100.; Tăng 10% tốc độ di chuyển
+10231	31	50	99	Refinement Master...	Tăng 30% tỷ lệ tinh luyện thành công
+10232	162	20	99	Terrapin Hunter	Ngũ khí +55.; Tăng 32% sát thương khi ra đòn chí mạng thành công; Tăng 17% sát thương của vũ khí.; Phản hồi 10% sát thương ngược lại đối thủ.; Phản hồi 8% sát thương khí công ng...
+10233	162	20	99	Golden Fish King	Ra đòn chí mạng tăng 2500/10000; Tăng 23% sát thương khi ra đòn chí mạng thành công; Hấp thu 23/1000 sát thương thành sinh mệnh.; Sinh mệnh tối đa tăng 15%.; Tăng 800 tỉ lệ đỡ đòn.
+10234	162	20	99		Ngũ khí +8.; Physical/CK Dodge increases by 8
+10235	162	20	99		Sát thương vật lý/khí công +50; Phòng thủ vật lý/khí công + 50; Chính xác vật lý/khí công +3%; Ra đòn chí mạng tăng 100/10000; Tăng 10% tốc độ di chuyển
+10236	162	20	99		Ngũ khí +15.; Sức sát thương tăng 80.; Sát thương khí công tăng 80.
+10237	162	20	99		Ngũ khí +25.; Sức sát thương tăng 300.; Sát thương khí công tăng 300.
+10238	162	20	99		Tăng 40% tốc độ di chuyển; Tỷ lệ rớt vật phẩm + 15%
+10239	162	20	99		Ngũ khí +25.; Phòng thủ vật lý/khí công + 20%; Sức sát thương tăng 20%.; Sức sát thương khí công tăng 20%; Tăng 20% sát thương khi ra đòn chí mạng thành công
+10240	162	20	99		Ngũ khí +20.; Tăng 40% tốc độ di chuyển; Tăng 15% sát thương khi ra đòn chí mạng thành công; Ra đòn chí mạng tăng 1500/10000
+10241	162	20	99	Returning Heroes	Điểm kinh nghiệm + 10%; Tăng 10% tốc độ di chuyển
+10242	162	20	99		Tăng 40% tỷ lệ tinh luyện thành công; Tỷ lệ rớt vật phẩm + 20%
+10243	162	20	99		Ngũ khí +15.; Tăng 15% tốc độ di chuyển; Ra đòn chí mạng tăng 1000/10000; Sát thương vật lý/khí công +50; Phòng thủ vật lý/khí công + 50
+10244	162	20	99		Ngũ khí +15.; Tăng 15% tốc độ di chuyển; Ra đòn chí mạng tăng 1000/10000; Sát thương vật lý/khí công +50; Phòng thủ vật lý/khí công + 50
+10245	162	20	99		Tăng +120 tất cả sức đề kháng.; Sinh mệnh tối đa tăng 17%.; Ra đòn chí mạng tăng 1700/10000; Tăng 12% sát thương khi ra đòn chí mạng thành công
+10246	162	20	99		Tăng +150 tất cả sức đề kháng.; Sinh mệnh tối đa tăng 20%.; Ra đòn chí mạng tăng 2000/10000; Tăng 15% sát thương khi ra đòn chí mạng thành công
+10247	162	20	99		Tăng +200 tất cả sức đề kháng.; Sinh mệnh tối đa tăng 25%.; Ra đòn chí mạng tăng 2500/10000; Tăng 20% sát thương khi ra đòn chí mạng thành công
+10248	162	20	99	Snow in Summer (30 Days)	Ra đòn chí mạng tăng 1000/10000; Tăng 5% sát thương khi ra đòn chí mạng thành công; Tăng 2000 sinh mệnh tối đa.; Tăng 1000 nội công tối đa.; Ngũ khí +10.
+10249	162	20	99	Evergreen (3 Days)	Ra đòn chí mạng tăng 1000/10000; Tăng 10% sát thương khi ra đòn chí mạng thành công; Ngũ khí +10.
+10250	162	20	99		Tăng 15% tốc độ di chuyển; Chính xác vật lý/khí công +5%; Ra đòn chí mạng tăng 100/10000; Phòng thủ vật lý/khí công + 100; Sát thương vật lý/khí công +100
+10251	162	20	99		Ngũ khí +40.; Tỷ lệ rớt vật phẩm + 10%; Tăng 30% sát thương của vũ khí.; Sinh mệnh tối đa tăng 10%.
+10252	162	20	99		Ngũ khí +40.; Tăng 15% sát thương tối đa; Tăng 30% sát thương của vũ khí.; Sinh mệnh tối đa tăng 10%.
+10253	162	20	99		Tăng 20% tốc độ di chuyển; Ra đòn chí mạng tăng 150/10000; Phòng thủ vật lý/khí công + 150; Sát thương vật lý/khí công +150
+10254	162	20	99		Tăng 15% tốc độ di chuyển; Chính xác vật lý/khí công +5%; Ra đòn chí mạng tăng 100/10000; Phòng thủ vật lý/khí công + 100; Sát thương vật lý/khí công +100
+10255	162	20	99	Dragon Decurion	Ra đòn chí mạng tăng 800/10000; Tăng 5% sát thương khi ra đòn chí mạng thành công; Tăng 2% sát thương của vũ khí.
+10256	162	20	99	Dragon Centurion	Ra đòn chí mạng tăng 1000/10000; Tăng 8% sát thương khi ra đòn chí mạng thành công; Tăng 5% sát thương của vũ khí.
+10257	162	20	99	Dragon Captain	Ra đòn chí mạng tăng 1200/10000; Tăng 10% sát thương khi ra đòn chí mạng thành công; Tăng 8% sát thương của vũ khí.
+10258	162	20	99	Dragon Warrior	Ra đòn chí mạng tăng 1500/10000; Tăng 10% sát thương khi ra đòn chí mạng thành công; Tăng 12% sát thương của vũ khí.; Hấp thu 2/1000 sát thương thành sinh mệnh.
+10259	162	20	99	Dragon General	Ra đòn chí mạng tăng 1800/10000; Tăng 15% sát thương khi ra đòn chí mạng thành công; Tăng 15% sát thương của vũ khí.; Hấp thu 3/1000 sát thương thành sinh mệnh.
+10260	162	20	99		Sức sát thương Âm tăng 400.; Sức sát thương Dương tăng 400.; Sức tấn công hồn tăng 400.; Sức tấn công thần tăng 400.
+10261	162	20	99	Dragon Decurion(15 Days)	Ra đòn chí mạng tăng 800/10000; Tăng 5% sát thương khi ra đòn chí mạng thành công; Tăng 2% sát thương của vũ khí.
+10262	162	20	99	Dragon Centurion(15 Days)	Ra đòn chí mạng tăng 1000/10000; Tăng 8% sát thương khi ra đòn chí mạng thành công; Tăng 5% sát thương của vũ khí.
+10263	162	20	99	Dragon Captain(15 Days)	Ra đòn chí mạng tăng 1200/10000; Tăng 10% sát thương khi ra đòn chí mạng thành công; Tăng 8% sát thương của vũ khí.
+10264	162	20	99	Nộ Thần Phá	Ra đòn chí mạng tăng 1500/10000; Tăng 10% sát thương khi ra đòn chí mạng thành công; Tăng 12% sát thương của vũ khí.; Hấp thu 2/1000 sát thương thành sinh mệnh.
+10265	162	20	99	Nộ Thần Cảnh	Ra đòn chí mạng tăng 1800/10000; Tăng 15% sát thương khi ra đòn chí mạng thành công; Tăng 15% sát thương của vũ khí.; Hấp thu 3/1000 sát thương thành sinh mệnh.
+10266	162	20	99	Mùa Hè Sôi Động	Ra đòn chí mạng tăng 1800/10000; Tăng 15% sát thương khi ra đòn chí mạng thành công; Tăng 15% sát thương của vũ khí.; Hấp thu 3/1000 sát thương thành sinh mệnh.
+10267	162	20	99	Cửu vĩ thiên niên	Tăng 40% tỷ lệ tinh luyện thành công; Tỷ lệ rớt vật phẩm + 20%
+10268	162	20	99	Thiên Tiên Công Lôn	Ngũ khí +50.; Tăng 50% tỷ lệ tinh luyện thành công
+10269	162	20	99	Ma Tiên Côn Lôn	Ngũ khí +50.; Tỷ lệ rớt vật phẩm + 30%; Tăng 20% tỷ lệ tinh luyện thành công
+10270	162	20	99	Vạn độc bất xâm	Ngũ khí +40.; Tỷ lệ rớt vật phẩm + 10%; Tăng 30% sát thương của vũ khí.; Sinh mệnh tối đa tăng 10%.
+10271	162	20	99	Huyết Thiên Cảnh	Tăng +150 tất cả sức đề kháng.; Sinh mệnh tối đa tăng 10%.; Ra đòn chí mạng tăng 2000/10000; Tăng 10% sát thương tối đa
+10272	162	20	99	Huyết Thiên Phá	Tăng +150 tất cả sức đề kháng.; Sức sát thương tăng 1500.; Sát thương khí công tăng 1500.; Tăng 10% sát thương tối đa
+10273	162	20	99	Nộ Thần Cảnh	Tăng +200 tất cả sức đề kháng.; Ngũ khí +40.; Tăng 25% sát thương khi ra đòn chí mạng thành công; Tăng 30% sát thương của vũ khí.
+10274	162	20	99	Nộ Thần Phá	Tăng 15% tỷ lệ tinh luyện thành công
+10275	162	20	99	Thiên Thú	Ngũ khí +55.; Tăng 32% sát thương khi ra đòn chí mạng thành công; Tăng 17% sát thương của vũ khí.; Phản hồi 10% sát thương ngược lại đối thủ.; Phản hồi 8% sát thương khí công ng...
+10276	162	20	99	Hỗn Nguyên	Ra đòn chí mạng tăng 2500/10000; Tăng 23% sát thương khi ra đòn chí mạng thành công; Hấp thu 23/1000 sát thương thành sinh mệnh.; Sinh mệnh tối đa tăng 15%.; Tăng 800 tỉ lệ đỡ đòn.
+10277	162	20	99	Bất Cảm Tin	Tăng +100 tất cả sức đề kháng.; Sinh mệnh tối đa tăng 15%.; Ra đòn chí mạng tăng 1500/10000; Tăng 10% sát thương khi ra đòn chí mạng thành công; Hấp thu 15/1000 sát thương thành...
+10278	162	20	99	Bât Cảm Vọng	Tăng +150 tất cả sức đề kháng.; Sinh mệnh tối đa tăng 10%.; Ra đòn chí mạng tăng 2000/10000; Tăng 10% sát thương tối đa
+10279	162	20	99		Tăng +150 tất cả sức đề kháng.; Sức sát thương tăng 1500.; Sát thương khí công tăng 1500.; Tăng 10% sát thương tối đa
+10280	162	20	99		Tăng +200 tất cả sức đề kháng.; Ngũ khí +40.; Tăng 25% sát thương khi ra đòn chí mạng thành công; Tăng 30% sát thương của vũ khí.
+10281	162	20	99		Tăng +160 tất cả sức đề kháng.; Sinh mệnh tối đa tăng 21%.; Ra đòn chí mạng tăng 2100/10000; Tăng 16% sát thương khi ra đòn chí mạng thành công; Hấp thu 1/1000 sát thương thành ...
+10282	162	20	99	Mùa Hè Mát Mẻ	Tăng +210 tất cả sức đề kháng.; Sinh mệnh tối đa tăng 26%.; Ra đòn chí mạng tăng 2600/10000; Tăng 21% sát thương khi ra đòn chí mạng thành công; Hấp thu 2/1000 sát thương thành ...
+10283	162	20	99		Tăng +280 tất cả sức đề kháng.; Sinh mệnh tối đa tăng 33%.; Ra đòn chí mạng tăng 3300/10000; Tăng 28% sát thương khi ra đòn chí mạng thành công; Hấp thu 3/1000 sát thương thành ...
+10284	162	20	99		Phòng thủ vật lý/khí công + 50; Tăng 150 sinh mệnh tối đa.; Tăng 70 nội công tối đa.; Ngũ khí +5.
+10285	162	20	99		Phòng thủ vật lý/khí công + 100; Tăng 200 sinh mệnh tối đa.; Tăng 120 nội công tối đa.; Ngũ khí +10.
+10286	162	20	99		Phòng thủ vật lý/khí công + 10%; Ra đòn chí mạng tăng 1200/10000; Tăng 10% sát thương khi ra đòn chí mạng thành công; Ngũ khí +20.
+10287	91	50	99		Ngũ khí +10.; Tăng 100 sinh mệnh tối đa.; Tăng 100 nội công tối đa.; Sức sát thương tăng 50.; Sát thương khí công tăng 50.
+10288	162	20	99		Ra đòn chí mạng tăng 2000/10000; Tăng 20% sát thương khi ra đòn chí mạng thành công; Tăng 20% sát thương của vũ khí.; Hấp thu 5/1000 sát thương thành sinh mệnh.; Ngũ khí +40.
+10289	162	20	99	Đêm Halloween	Ra đòn chí mạng tăng 1800/10000; Tăng 18% sát thương khi ra đòn chí mạng thành công; Tăng 18% sát thương của vũ khí.; Hấp thu 3/1000 sát thương thành sinh mệnh.; Ngũ khí +25.
+10290	162	20	99		Ra đòn chí mạng tăng 1800/10000; Tăng 18% sát thương khi ra đòn chí mạng thành công; Tăng 18% sát thương của vũ khí.; Hấp thu 3/1000 sát thương thành sinh mệnh.; Ngũ khí +25.
+10291	162	20	99		Ra đòn chí mạng tăng 1600/10000; Tăng 16% sát thương khi ra đòn chí mạng thành công; Tăng 16% sát thương của vũ khí.; Hấp thu 3/1000 sát thương thành sinh mệnh.; Ngũ khí +25.
+10292	162	20	99		Ra đòn chí mạng tăng 1600/10000; Tăng 16% sát thương khi ra đòn chí mạng thành công; Tăng 16% sát thương của vũ khí.; Hấp thu 2/1000 sát thương thành sinh mệnh.; Ngũ khí +15.
+10293	162	20	99		Ra đòn chí mạng tăng 1600/10000; Tăng 16% sát thương khi ra đòn chí mạng thành công; Tăng 16% sát thương của vũ khí.; Hấp thu 2/1000 sát thương thành sinh mệnh.; Ngũ khí +15.
+10294	162	20	99		Ra đòn chí mạng tăng 1400/10000; Tăng 14% sát thương khi ra đòn chí mạng thành công; Tăng 14% sát thương của vũ khí.; Hấp thu 2/1000 sát thương thành sinh mệnh.; Ngũ khí +15.
+10295	162	20	99		Ra đòn chí mạng tăng 1400/10000; Tăng 14% sát thương khi ra đòn chí mạng thành công; Tăng 14% sát thương của vũ khí.; Hấp thu 1/1000 sát thương thành sinh mệnh.
+10296	162	20	99		Ra đòn chí mạng tăng 1400/10000; Tăng 14% sát thương khi ra đòn chí mạng thành công; Tăng 14% sát thương của vũ khí.; Hấp thu 1/1000 sát thương thành sinh mệnh.
+10297	162	20	99		Ra đòn chí mạng tăng 1400/10000; Tăng 14% sát thương khi ra đòn chí mạng thành công; Tăng 14% sát thương của vũ khí.; Hấp thu 1/1000 sát thương thành sinh mệnh.
+10298	162	20	99		Tăng 20% sát thương khi ra đòn chí mạng thành công; Ra đòn chí mạng tăng 1500/10000; Tăng 20% sát thương của vũ khí.; Life/Vital Energy 15% increase; Tăng 100% tỷ lệ tinh luyện ...
+10299	162	20	99		Tăng 10% sát thương khi ra đòn chí mạng thành công; Ra đòn chí mạng tăng 1500/10000; Tăng 15% sát thương của vũ khí.; Life/Vital Energy 15% increase
+10300	162	20	99		Tăng 10% sát thương khi ra đòn chí mạng thành công; Ra đòn chí mạng tăng 1500/10000; Tăng 15% sát thương của vũ khí.; Life/Vital Energy 15% increase
+10301	162	20	99		Ra đòn chí mạng tăng 1000/10000; Tăng 10% sát thương của vũ khí.; Life/Vital Energy 15% increase
+10302	162	20	99		Ra đòn chí mạng tăng 1000/10000; Tăng 10% sát thương của vũ khí.; Life/Vital Energy 15% increase
+10303	162	20	99		Ra đòn chí mạng tăng 1000/10000; Tăng 10% sát thương của vũ khí.; Life/Vital Energy 15% increase
+10304	162	20	99		Tăng 10% sát thương của vũ khí.; Life/Vital Energy 15% increase
+10305	162	20	99		Tăng 10% sát thương của vũ khí.; Life/Vital Energy 15% increase
+10306	162	20	99		Tăng 10% sát thương của vũ khí.; Life/Vital Energy 15% increase
+10307	162	20	99		Ngũ khí +30.; Sinh mệnh tối đa tăng 15%.; Tốc độ tấn công tăng 50%; Tăng 20% sát thương của vũ khí.; Tăng 20% sát thương khi ra đòn chí mạng thành công
+10308	162	20	99		Ngũ khí +100.; Giảm hồi kỹ năng 1000%; Tốc độ tấn công tăng 500%; Ra đòn chí mạng tăng 3000/10000; Tăng +150 tất cả sức đề kháng.
+10309	162	20	99		Ngũ khí +15.; Tăng 10% sát thương của vũ khí.; Tăng 15% sát thương khi ra đòn chí mạng thành công; Ra đòn chí mạng tăng 500/10000; Giảm hồi kỹ năng 100%
+10310	162	20	99		Ngũ khí +30.; Sinh mệnh tối đa tăng 15%.; Tốc độ tấn công tăng 50%; Tăng 20% sát thương của vũ khí.; Tăng 20% sát thương khi ra đòn chí mạng thành công
+10311	162	20	99		Ngũ khí +100.; Giảm hồi kỹ năng 1000%; Tốc độ tấn công tăng 500%; Ra đòn chí mạng tăng 3000/10000; Tăng +150 tất cả sức đề kháng.
+10312	162	20	99		Ngũ khí +15.; Tăng 10% sát thương của vũ khí.; Tăng 15% sát thương khi ra đòn chí mạng thành công; Ra đòn chí mạng tăng 500/10000; Giảm hồi kỹ năng 100%
+10313	162	20	99		Ngũ khí +30.; Sinh mệnh tối đa tăng 15%.; Tốc độ tấn công tăng 50%; Tăng 20% sát thương của vũ khí.; Tăng 20% sát thương khi ra đòn chí mạng thành công
+10314	162	20	99		Ngũ khí +100.; Giảm hồi kỹ năng 1000%; Tốc độ tấn công tăng 500%; Ra đòn chí mạng tăng 3000/10000; Tăng +150 tất cả sức đề kháng.
+10315	162	20	99		Ngũ khí +15.; Tăng 10% sát thương của vũ khí.; Tăng 15% sát thương khi ra đòn chí mạng thành công; Ra đòn chí mạng tăng 500/10000; Giảm hồi kỹ năng 100%
+10316	162	20	99		Tỷ lệ chế tạo thành công +50%
+10317	162	20	99		Tỷ lệ rớt vật phẩm + 50%; Tỷ lệ chế tạo thành công +20%; Tốc độ tấn công tăng 500%; Giảm hồi kỹ năng 1000%; Hấp thu 10/1000 sát thương thành nội công.
+10318	162	20	99		Điểm kinh nghiệm + 300%
+10319	11	10	1	Kim cang chi thể	Tăng +120 tất cả sức đề kháng.; Sinh mệnh tối đa tăng 17%.; Ra đòn chí mạng tăng 1700/10000; Tăng 12% sát thương khi ra đòn chí mạng thành công
+10320	11	10	1	Kim cang bất hoại	Tăng +150 tất cả sức đề kháng.; Sinh mệnh tối đa tăng 20%.; Ra đòn chí mạng tăng 2000/10000; Tăng 15% sát thương khi ra đòn chí mạng thành công
+10321	11	10	1	Kim cang bất diệt	Tăng +200 tất cả sức đề kháng.; Sinh mệnh tối đa tăng 25%.; Ra đòn chí mạng tăng 2500/10000; Tăng 20% sát thương khi ra đòn chí mạng thành công
+10322	162	20	99	Mừng Quốc Khánh 2/9	Tăng +160 tất cả sức đề kháng.; Sinh mệnh tối đa tăng 21%.; Ra đòn chí mạng tăng 2100/10000; Tăng 16% sát thương khi ra đòn chí mạng thành công; Hấp thu 1/1000 sát thương thành ...
+10323	162	20	99		Tăng +210 tất cả sức đề kháng.; Sinh mệnh tối đa tăng 26%.; Ra đòn chí mạng tăng 2600/10000; Tăng 21% sát thương khi ra đòn chí mạng thành công; Hấp thu 2/1000 sát thương thành ...
+10324	182	30	99	Nhất Tự Vi Sư	Sinh mệnh tối đa tăng 15%.; Hấp thu 10/1000 sát thương thành sinh mệnh.; Hấp thu 10/1000 sát thương thành nội công.; Tăng 7% sát thương khi ra đòn chí mạng thành công
+10325	182	30	99	Giáng Sinh An Lành	Sinh mệnh tối đa tăng 15%.; Hấp thu 10/1000 sát thương thành sinh mệnh.; Hấp thu 10/1000 sát thương thành nội công.; Tăng 7% sát thương khi ra đòn chí mạng thành công
+10326	182	30	99	Happy New Year	Sinh mệnh tối đa tăng 15%.; Hấp thu 10/1000 sát thương thành sinh mệnh.; Hấp thu 10/1000 sát thương thành nội công.; Tăng 7% sát thương khi ra đòn chí mạng thành công
+10327	162	20	99		Ra đòn chí mạng tăng 3000/10000; Tăng 30% sát thương khi ra đòn chí mạng thành công; Tăng 100% sát thương của vũ khí.; Hấp thu 30/1000 sát thương thành sinh mệnh.; Ngũ khí +60.
+10328	162	20	99		Ra đòn chí mạng tăng 2500/10000; Tăng 25% sát thương khi ra đòn chí mạng thành công; Tăng 80% sát thương của vũ khí.; Hấp thu 20/1000 sát thương thành sinh mệnh.; Ngũ khí +50.
+10329	162	20	99		Ra đòn chí mạng tăng 2000/10000; Tăng 20% sát thương khi ra đòn chí mạng thành công; Tăng 60% sát thương của vũ khí.; Hấp thu 15/1000 sát thương thành sinh mệnh.; Ngũ khí +45.
+10330	162	20	99		Ra đòn chí mạng tăng 1800/10000; Tăng 18% sát thương khi ra đòn chí mạng thành công; Tăng 50% sát thương của vũ khí.; Hấp thu 10/1000 sát thương thành sinh mệnh.; Ngũ khí +40.
+10331	11	10	1	Mừng Quốc Khánh 2/9	Tăng 300 sát thương của vũ khí.; Ra đòn chí mạng tăng 1500/10000; Tăng 500 sinh mệnh tối đa.; Tăng 300 nội công tối đa.
+10332	11	10	1	Đêm Hội Trăng Rằm	Tăng 300 sát thương của vũ khí.; Ra đòn chí mạng tăng 1500/10000; Tăng 500 sinh mệnh tối đa.; Tăng 300 nội công tối đa.
+10333	11	10	1	Hồng Hoa Hội	Tăng 300 sát thương của vũ khí.; Ra đòn chí mạng tăng 1500/10000; Tăng 500 sinh mệnh tối đa.; Tăng 300 nội công tối đa.
+10334	11	10	1	Phụ nữ Việt Nam 20/10	Tăng 300 sát thương của vũ khí.; Ra đòn chí mạng tăng 1500/10000; Tăng 500 sinh mệnh tối đa.; Tăng 300 nội công tối đa.
+10335	11	10	1		Tăng 300 sát thương của vũ khí.; Ra đòn chí mạng tăng 1500/10000; Tăng 500 sinh mệnh tối đa.; Tăng 300 nội công tối đa.
+20001	1	10	99	Đệ Nhất Cao Thủ	
+20002	1	10	99	Tuyệt Đỉnh	
+20003	31	50	99	Bậc Thầy Tinh Luyện	Tăng 50% tỷ lệ tinh luyện thành công
+20004	31	50	99	Đại Sư Tinh Luyện	Tăng 100% tỷ lệ tinh luyện thành công
+20005	31	50	99	Bậc Thầy Tinh Luyện	Tăng 50% tỷ lệ tinh luyện thành công
+20006	31	50	99	Bậc Thầy Tinh Luyện	Tăng 50% tỷ lệ tinh luyện thành công
+20007	31	50	99	Bậc Thầy Tinh Luyện	Tăng 50% tỷ lệ tinh luyện thành công
+20008	31	50	99	Đại Sư Tinh Luyện	Tăng 100% tỷ lệ tinh luyện thành công
+20009	31	50	99	Đại Sư Tinh Luyện	Tăng 100% tỷ lệ tinh luyện thành công
+20010	31	50	99	Đại Sư Tinh Luyện	Tăng 100% tỷ lệ tinh luyện thành công
+20011	1	10	99	Cao Thủ Luận Võ	

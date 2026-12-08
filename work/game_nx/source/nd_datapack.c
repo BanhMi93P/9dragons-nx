@@ -1,0 +1,492 @@
+/* nd_datapack.c -- Single-file packed reader for assets/bin/data_pack.bin. */
+#define _GNU_SOURCE
+#include "nd_datapack.h"
+#include "config.h"
+#include "nd_config.h"
+#include "debug_log.h"
+#include "util.h"
+
+#include <errno.h>
+#include <fcntl.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <switch.h>
+
+#define DPK_MAGIC         "NDPK0001"
+#define DPK_HT_SIZE       32768u
+#define DPK_BLK_SHIFT     15u
+#define DPK_BLK_SIZE      (1u << DPK_BLK_SHIFT) /* 32 KB block (Switch FAT32 cluster) */
+#define DPK_BLK_MASK      ((uint64_t)(DPK_BLK_SIZE - 1u))
+#define DPK_SETS          128u
+#define DPK_WAYS          4u
+#define DPK_BLK_SLOTS     (DPK_SETS * DPK_WAYS) /* 512 x 32 KB = 16 MB max (lazy) */
+#define DPK_DIRECT_THRESH (128u * 1024u)        /* >=128 KB bypasses small-block cache */
+
+#pragma pack(push, 1)
+typedef struct {
+  char     magic[8];
+  uint32_t count;
+  uint32_t name_pool_size;
+} DpkHeader;
+
+typedef struct {
+  uint64_t offset;
+  uint64_t size;
+  uint32_t name_off;
+  uint32_t name_len;
+} DpkEntry;
+#pragma pack(pop)
+
+typedef struct {
+  int      used;
+  uint32_t ent_idx;
+  uint64_t pos;
+} DpkVfd;
+
+typedef struct {
+  uint64_t hash;
+  int32_t  ent_idx;
+  uint8_t  used;
+} DpkHtSlot;
+
+typedef struct {
+  uint64_t blk_idx;
+  uint64_t last_use;
+  size_t   len;
+  uint8_t *buf;
+  int      valid;
+} DpkBlkSlot;
+
+static int        g_dpk_fd = -1;
+static int        g_dpk_state = 0; /* 0 = uninit, 1 = mounted, -1 = absent/err */
+static uint64_t   g_dpk_file_size = 0;
+static uint32_t   g_count = 0;
+static DpkEntry  *g_entries = NULL;
+static char      *g_names = NULL;
+static uint32_t   g_names_size = 0;
+static DpkHtSlot  g_ht[DPK_HT_SIZE];
+static DpkVfd     g_vfds[ND_DPK_MAX_OPEN];
+static DpkBlkSlot g_blks[DPK_BLK_SLOTS];
+static uint64_t   g_blk_clock = 0;
+static Mutex      g_dpk_lock;
+
+static volatile uint64_t g_dpk_opens = 0;
+static volatile uint64_t g_dpk_hits = 0;
+static volatile uint64_t g_dpk_fills = 0;
+static volatile uint64_t g_dpk_sd_bytes = 0;
+
+static uint64_t dpk_fnv1a(const char *s) {
+  uint64_t h = 1469598103934665603ULL;
+  for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
+    h ^= *p;
+    h *= 1099511628211ULL;
+  }
+  return h ? h : 1ULL;
+}
+
+static int normalize_bin_data_rel(const char *path, char *out, size_t cap) {
+  if (!path || !path[0]) return 0;
+  const char *p = path;
+  const char *root = config.install_root[0] ? config.install_root : cp_game_root();
+  size_t rlen = strlen(root);
+  if (rlen > 0 && strncmp(p, root, rlen) == 0 && p[rlen] == '/') {
+    p += rlen + 1;
+  } else {
+    const char *colon = strchr(p, ':');
+    if (colon && colon[1] == '/') {
+      const char *in = colon + 1;
+      const char *rc = strchr(root, ':');
+      const char *rsub = rc ? rc + 1 : root;
+      size_t rslen = strlen(rsub);
+      if (rslen > 0 && strncmp(in, rsub, rslen) == 0 && in[rslen] == '/') {
+        p = in + rslen + 1;
+      }
+    }
+  }
+  while (p[0] == '.' && p[1] == '/') p += 2;
+  while (p[0] == '/') p++;
+  if (strncmp(p, "assets/", 7) == 0) p += 7;
+  if (strncmp(p, "bin/Data/", 9) != 0) return 0;
+
+  size_t j = 0;
+  for (size_t i = 0; p[i] && j + 1 < cap; i++) {
+    if (p[i] == '/' && j > 0 && out[j - 1] == '/') continue;
+    out[j++] = p[i];
+  }
+  while (j > 1 && out[j - 1] == '/') j--;
+  out[j] = '\0';
+
+  if (strcmp(out, "bin/Data/boot.config") == 0) return 0;
+  return 1;
+}
+
+static int find_ent_rel(const char *rel) {
+  if (g_dpk_state != 1 || !rel) return -1;
+  uint64_t h = dpk_fnv1a(rel);
+  uint32_t idx = (uint32_t)(h & (DPK_HT_SIZE - 1u));
+  for (uint32_t probe = 0; probe < DPK_HT_SIZE; probe++) {
+    const DpkHtSlot *sl = &g_ht[idx];
+    if (!sl->used) return -1;
+    if (sl->hash == h) {
+      const DpkEntry *e = &g_entries[sl->ent_idx];
+      if (e->name_off < g_names_size && strcmp(g_names + e->name_off, rel) == 0) {
+        return sl->ent_idx;
+      }
+    }
+    idx = (idx + 1u) & (DPK_HT_SIZE - 1u);
+  }
+  return -1;
+}
+
+static int read_exact(int fd, void *dst, size_t n) {
+  size_t got = 0;
+  while (got < n) {
+    ssize_t r = read(fd, (char *)dst + got, n - got);
+    if (r <= 0) return -1;
+    got += (size_t)r;
+  }
+  return 0;
+}
+
+int nd_dpk_init(const char *game_root) {
+  if (g_dpk_state != 0) return g_dpk_state == 1;
+  const char *root = (game_root && game_root[0]) ? game_root : cp_game_root();
+  char path[512];
+  snprintf(path, sizeof(path), "%s/assets/bin/data_pack.bin", root);
+
+  int fd = open(path, O_RDONLY);
+  if (fd < 0) {
+    g_dpk_state = -1;
+    LOGI("dpk", "not present, using loose assets/bin/Data/");
+    return 0;
+  }
+
+  off_t fsz = lseek(fd, 0, SEEK_END);
+  if (fsz <= (off_t)sizeof(DpkHeader) || lseek(fd, 0, SEEK_SET) != 0) {
+    close(fd);
+    g_dpk_state = -1;
+    LOGW("dpk", "invalid size for %s", path);
+    return 0;
+  }
+  g_dpk_file_size = (uint64_t)fsz;
+
+  DpkHeader hdr;
+  if (read_exact(fd, &hdr, sizeof(hdr)) < 0 ||
+      memcmp(hdr.magic, DPK_MAGIC, 8) != 0 ||
+      hdr.count == 0 || hdr.count > 100000 ||
+      hdr.name_pool_size == 0 || hdr.name_pool_size > (32u << 20)) {
+    close(fd);
+    g_dpk_state = -1;
+    LOGW("dpk", "bad header in %s", path);
+    return 0;
+  }
+
+  DpkEntry *ents = malloc((size_t)hdr.count * sizeof(DpkEntry));
+  char *names = malloc((size_t)hdr.name_pool_size + 1u);
+  if (!ents || !names) {
+    free(ents);
+    free(names);
+    close(fd);
+    g_dpk_state = -1;
+    return 0;
+  }
+
+  if (read_exact(fd, ents, (size_t)hdr.count * sizeof(DpkEntry)) < 0 ||
+      read_exact(fd, names, hdr.name_pool_size) < 0) {
+    free(ents);
+    free(names);
+    close(fd);
+    g_dpk_state = -1;
+    return 0;
+  }
+  names[hdr.name_pool_size] = '\0';
+
+  memset(g_ht, 0, sizeof(g_ht));
+  for (uint32_t i = 0; i < hdr.count; i++) {
+    if (ents[i].name_off >= hdr.name_pool_size) continue;
+    const char *nm = names + ents[i].name_off;
+    uint64_t h = dpk_fnv1a(nm);
+    uint32_t idx = (uint32_t)(h & (DPK_HT_SIZE - 1u));
+    while (g_ht[idx].used) idx = (idx + 1u) & (DPK_HT_SIZE - 1u);
+    g_ht[idx].hash = h;
+    g_ht[idx].ent_idx = (int32_t)i;
+    g_ht[idx].used = 1;
+  }
+
+  g_dpk_fd = fd;
+  g_count = hdr.count;
+  g_entries = ents;
+  g_names = names;
+  g_names_size = hdr.name_pool_size;
+  g_dpk_state = 1;
+
+  LOGI("dpk", "mounted assets/bin/data_pack.bin (%u files, %.1f MB, cache 512x32KB=16MB)",
+       (unsigned)g_count, (double)g_dpk_file_size / (1024.0 * 1024.0));
+  return 1;
+}
+
+int nd_dpk_ready(void) {
+  return g_dpk_state == 1;
+}
+
+int nd_dpk_lookup(const char *path, uint64_t *size_out) {
+  if (g_dpk_state != 1) return 0;
+  char rel[512];
+  if (!normalize_bin_data_rel(path, rel, sizeof(rel))) return 0;
+  int idx = find_ent_rel(rel);
+  if (idx < 0) return 0;
+  if (size_out) *size_out = g_entries[idx].size;
+  return 1;
+}
+
+static ssize_t dpk_pread_ent(uint32_t ent_idx, void *buf, size_t n, uint64_t off) {
+  if (g_dpk_state != 1 || ent_idx >= g_count) { errno = EBADF; return -1; }
+  const DpkEntry *e = &g_entries[ent_idx];
+  if (off >= e->size || n == 0) return 0;
+  uint64_t avail = e->size - off;
+  size_t want = (avail < (uint64_t)n) ? (size_t)avail : n;
+  uint64_t abs_pos = e->offset + off;
+  size_t done = 0;
+
+  mutexLock(&g_dpk_lock);
+  /* Large reads bypass the 32 KB small-block cache to avoid filling all ways. */
+  if (want >= DPK_DIRECT_THRESH) {
+    size_t to_read = want;
+    if (abs_pos < g_dpk_file_size) {
+      uint64_t file_avail = g_dpk_file_size - abs_pos;
+      if ((uint64_t)to_read > file_avail) to_read = (size_t)file_avail;
+    } else {
+      to_read = 0;
+    }
+    size_t got = 0;
+    if (to_read > 0 && lseek(g_dpk_fd, (off_t)abs_pos, SEEK_SET) >= 0) {
+      while (got < to_read) {
+        ssize_t r = read(g_dpk_fd, (uint8_t *)buf + got, to_read - got);
+        if (r <= 0) break;
+        got += (size_t)r;
+      }
+    }
+    if (got > 0) {
+      g_dpk_fills++;
+      g_dpk_sd_bytes += got;
+    }
+    mutexUnlock(&g_dpk_lock);
+    return (ssize_t)got;
+  }
+
+  while (done < want) {
+    uint64_t blk = abs_pos >> DPK_BLK_SHIFT;
+    size_t in_blk = (size_t)(abs_pos & DPK_BLK_MASK);
+    uint32_t set_base = (uint32_t)(blk & (DPK_SETS - 1u)) * DPK_WAYS;
+    DpkBlkSlot *hit = NULL;
+    for (uint32_t w = 0; w < DPK_WAYS; w++) {
+      DpkBlkSlot *sl = &g_blks[set_base + w];
+      if (sl->valid && sl->blk_idx == blk) {
+        hit = sl;
+        break;
+      }
+    }
+    if (hit) {
+      g_dpk_hits++;
+    } else {
+      DpkBlkSlot *vic = NULL;
+      for (uint32_t w = 0; w < DPK_WAYS; w++) {
+        DpkBlkSlot *sl = &g_blks[set_base + w];
+        if (!sl->valid) { vic = sl; break; }
+      }
+      if (!vic) {
+        vic = &g_blks[set_base];
+        for (uint32_t w = 1; w < DPK_WAYS; w++) {
+          if (g_blks[set_base + w].last_use < vic->last_use) vic = &g_blks[set_base + w];
+        }
+      }
+      if (!vic->buf) vic->buf = malloc(DPK_BLK_SIZE);
+      if (!vic->buf) {
+        mutexUnlock(&g_dpk_lock);
+        errno = ENOMEM;
+        return done ? (ssize_t)done : -1;
+      }
+      uint64_t blk_off = blk << DPK_BLK_SHIFT;
+      size_t to_read = DPK_BLK_SIZE;
+      if (blk_off + to_read > g_dpk_file_size) {
+        to_read = (blk_off < g_dpk_file_size) ? (size_t)(g_dpk_file_size - blk_off) : 0;
+      }
+      size_t got = 0;
+      if (lseek(g_dpk_fd, (off_t)blk_off, SEEK_SET) >= 0) {
+        while (got < to_read) {
+          ssize_t r = read(g_dpk_fd, vic->buf + got, to_read - got);
+          if (r <= 0) break;
+          got += (size_t)r;
+        }
+      }
+      if (got == 0) break;
+      vic->blk_idx = blk;
+      vic->len = got;
+      vic->valid = 1;
+      g_dpk_fills++;
+      g_dpk_sd_bytes += got;
+      hit = vic;
+    }
+    hit->last_use = ++g_blk_clock;
+    if (in_blk >= hit->len) break;
+    size_t can = hit->len - in_blk;
+    if (can > want - done) can = want - done;
+    memcpy((uint8_t *)buf + done, hit->buf + in_blk, can);
+    done += can;
+    abs_pos += can;
+  }
+  mutexUnlock(&g_dpk_lock);
+  return (ssize_t)done;
+}
+
+static int alloc_vfd_locked(uint32_t ent_idx, uint64_t pos) {
+  for (int i = 0; i < ND_DPK_MAX_OPEN; i++) {
+    if (!g_vfds[i].used) {
+      g_vfds[i].used = 1;
+      g_vfds[i].ent_idx = ent_idx;
+      g_vfds[i].pos = pos;
+      g_dpk_opens++;
+      return ND_DPK_FD_BASE + i;
+    }
+  }
+  return -1;
+}
+
+int nd_dpk_open(const char *path) {
+  if (g_dpk_state != 1) return -1;
+  char rel[512];
+  if (!normalize_bin_data_rel(path, rel, sizeof(rel))) return -1;
+  int idx = find_ent_rel(rel);
+  if (idx < 0) return -1;
+
+  mutexLock(&g_dpk_lock);
+  int fd = alloc_vfd_locked((uint32_t)idx, 0);
+  mutexUnlock(&g_dpk_lock);
+  return fd;
+}
+
+typedef struct {
+  uint32_t ent_idx;
+  uint64_t pos;
+} DpkCookie;
+
+static ssize_t dpk_ck_read(void *c, char *buf, size_t n) {
+  DpkCookie *k = (DpkCookie *)c;
+  ssize_t r = dpk_pread_ent(k->ent_idx, buf, n, k->pos);
+  if (r > 0) k->pos += (uint64_t)r;
+  return r;
+}
+
+static int dpk_ck_seek(void *c, off_t *off, int whence) {
+  DpkCookie *k = (DpkCookie *)c;
+  uint64_t sz = g_entries[k->ent_idx].size;
+  int64_t np = (whence == SEEK_SET) ? *off : (whence == SEEK_CUR) ? (int64_t)k->pos + *off : (int64_t)sz + *off;
+  if (np < 0) return -1;
+  k->pos = (uint64_t)np;
+  *off = (off_t)np;
+  return 0;
+}
+
+static int dpk_ck_close(void *c) {
+  free(c);
+  return 0;
+}
+
+FILE *nd_dpk_fopen(const char *path) {
+  if (g_dpk_state != 1) return NULL;
+  char rel[512];
+  if (!normalize_bin_data_rel(path, rel, sizeof(rel))) return NULL;
+  int idx = find_ent_rel(rel);
+  if (idx < 0) return NULL;
+  DpkCookie *k = calloc(1, sizeof(*k));
+  if (!k) return NULL;
+  k->ent_idx = (uint32_t)idx;
+  k->pos = 0;
+  mutexLock(&g_dpk_lock);
+  g_dpk_opens++;
+  mutexUnlock(&g_dpk_lock);
+  cookie_io_functions_t fns = { dpk_ck_read, NULL, dpk_ck_seek, dpk_ck_close };
+  FILE *fp = fopencookie(k, "r", fns);
+  if (!fp) { free(k); return NULL; }
+  uint64_t esz = g_entries[idx].size;
+  size_t vbsz = 4096u;
+  if (esz >= 128u * 1024u) vbsz = 128u * 1024u;
+  else if (esz > 4096u)    vbsz = (size_t)((esz + 4095u) & ~4095ull);
+  setvbuf(fp, NULL, _IOFBF, vbsz);
+  return fp;
+}
+
+int nd_dpk_is_fd(int fd) {
+  int slot = fd - ND_DPK_FD_BASE;
+  return (slot >= 0 && slot < ND_DPK_MAX_OPEN && g_vfds[slot].used);
+}
+
+ssize_t nd_dpk_read(int fd, void *buf, size_t n) {
+  int slot = fd - ND_DPK_FD_BASE;
+  if (slot < 0 || slot >= ND_DPK_MAX_OPEN || !g_vfds[slot].used) { errno = EBADF; return -1; }
+  uint32_t ent_idx = g_vfds[slot].ent_idx;
+  uint64_t pos = g_vfds[slot].pos;
+  ssize_t r = dpk_pread_ent(ent_idx, buf, n, pos);
+  if (r > 0) g_vfds[slot].pos = pos + (uint64_t)r;
+  return r;
+}
+
+ssize_t nd_dpk_pread(int fd, void *buf, size_t n, off_t off) {
+  int slot = fd - ND_DPK_FD_BASE;
+  if (slot < 0 || slot >= ND_DPK_MAX_OPEN || !g_vfds[slot].used) { errno = EBADF; return -1; }
+  if (off < 0) { errno = EINVAL; return -1; }
+  return dpk_pread_ent(g_vfds[slot].ent_idx, buf, n, (uint64_t)off);
+}
+
+ssize_t nd_dpk_pread_by_rel(const char *rel_after_assets, void *buf, size_t n, uint64_t off) {
+  if (g_dpk_state != 1 || !rel_after_assets) return -1;
+  int idx = find_ent_rel(rel_after_assets);
+  if (idx < 0) return -1;
+  return dpk_pread_ent((uint32_t)idx, buf, n, off);
+}
+
+off_t nd_dpk_lseek(int fd, off_t off, int whence) {
+  int slot = fd - ND_DPK_FD_BASE;
+  if (slot < 0 || slot >= ND_DPK_MAX_OPEN || !g_vfds[slot].used) { errno = EBADF; return -1; }
+  uint64_t sz = g_entries[g_vfds[slot].ent_idx].size;
+  int64_t np = (whence == SEEK_SET) ? off :
+               (whence == SEEK_CUR) ? (int64_t)g_vfds[slot].pos + off :
+               (int64_t)sz + off;
+  if (np < 0) { errno = EINVAL; return -1; }
+  g_vfds[slot].pos = (uint64_t)np;
+  return (off_t)np;
+}
+
+int64_t nd_dpk_fstat_size(int fd) {
+  int slot = fd - ND_DPK_FD_BASE;
+  if (slot < 0 || slot >= ND_DPK_MAX_OPEN || !g_vfds[slot].used) return -1;
+  return (int64_t)g_entries[g_vfds[slot].ent_idx].size;
+}
+
+int nd_dpk_dup(int fd) {
+  int slot = fd - ND_DPK_FD_BASE;
+  if (slot < 0 || slot >= ND_DPK_MAX_OPEN || !g_vfds[slot].used) { errno = EBADF; return -1; }
+  mutexLock(&g_dpk_lock);
+  int nfd = alloc_vfd_locked(g_vfds[slot].ent_idx, g_vfds[slot].pos);
+  mutexUnlock(&g_dpk_lock);
+  if (nfd < 0) errno = EMFILE;
+  return nfd;
+}
+
+int nd_dpk_close(int fd) {
+  int slot = fd - ND_DPK_FD_BASE;
+  if (slot < 0 || slot >= ND_DPK_MAX_OPEN || !g_vfds[slot].used) { errno = EBADF; return -1; }
+  mutexLock(&g_dpk_lock);
+  g_vfds[slot].used = 0;
+  mutexUnlock(&g_dpk_lock);
+  return 0;
+}
+
+void nd_dpk_get_stats(uint64_t *opens, uint64_t *cache_hits,
+                      uint64_t *cache_fills, uint64_t *sd_bytes) {
+  if (opens)       *opens       = g_dpk_opens;
+  if (cache_hits)  *cache_hits  = g_dpk_hits;
+  if (cache_fills) *cache_fills = g_dpk_fills;
+  if (sd_bytes)    *sd_bytes    = g_dpk_sd_bytes;
+}

@@ -1,0 +1,46 @@
+# Local dumps, extracted game files, inputs, backups, and runtime outputs
+input/
+output/
+backups/
+release/
+temp/
+remote_switch/
+
+# Local credentials, scratch notes, and local-only assets
+account.txt
+2)
+tư liệu.txt
+startup.png
+prompt_*.txt
+
+# Generated headers / LUTs (not for VCS)
+work/game_nx/source/nd_vidcal_lut.inc
+
+# Build artifacts (devkitA64 / libnx / Make)
+build/
+**/build/
+*.o
+*.d
+*.elf
+*.nacp
+*.nso
+*.nro
+*.map
+*.lst
+*.log
+
+# Runtime save / config / cache files
+saves/
+logs/
+prefs.kv
+admin_lang.cfg
+*.bak
+*.tmp
+
+# Python / OS / IDE junk
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.vscode/
+.vs/
