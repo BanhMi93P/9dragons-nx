@@ -78,7 +78,7 @@ def build_base_zip() -> None:
                 count += 1
 
         # Documentation
-        for doc in ("README.md", "README.vi.md"):
+        for doc in ("README.md", "README.en.md"):
             doc_path = ROOT / doc
             if doc_path.exists():
                 zf.write(doc_path, doc)

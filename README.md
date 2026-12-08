@@ -1,46 +1,82 @@
-**English** | [Tiếng Việt](README.vi.md)
+**Tiếng Việt** | [English](README.en.md)
 
-# 9Dragons NX (Cửu Long Tranh Bá — Nintendo Switch Homebrew Port)
+# 9Dragons NX (Cửu Long Tranh Bá — Phiên Bản Nintendo Switch Homebrew)
 
-An offline-playable Nintendo Switch homebrew port of the classic martial arts MMORPG **9Dragons (Cửu Long Tranh Bá)** (`9dragons_nx.nro`), paired with a bilingual Touch/Joy-Con Save & Offline-Server Editor (**9Dragons Admin Tool**, `9d_admin.nro`).
+Bản port offline dành cho máy Nintendo Switch đã hack của tựa game kiếm hiệp kinh điển **9Dragons (Cửu Long Tranh Bá)** (`9dragons_nx.nro`), đi kèm công cụ chỉnh sửa file save & thông số server offline song ngữ Việt/Anh (**9Dragons Admin Tool**, `9d_admin.nro`).
 
-> **Note:** Built with devkitA64 / libnx / deko3d / Android-ARM64 bionic runtime shim (`libil2cpp.so` + `libunity.so` + custom native/IL2CPP hooks). Designed for offline single-player preservation on modded Nintendo Switch hardware.
+> **Ghi chú:** Xây dựng trên nền devkitA64 / libnx / deko3d cùng lớp tương thích runtime Android-ARM64 (`libil2cpp.so` + `libunity.so` + các hook native/IL2CPP tùy biến) nhằm phục vụ trải nghiệm offline một người chơi trên Nintendo Switch.
 
 ---
 
-## Key Features
+## Tính Năng Nổi Bật
 
 ### Game Client (`9dragons_nx.nro`)
-- **Full Offline Play**: Local virtual server simulation handling character creation, login, scene transitions, mob spawning/AI/combat, quest progression, skills, alchemy/elixirs, crafting/refining, titles, mailboxes, and events without an external server.
-- **Persistent Auto-Save (`saves/`)**: Debounced auto-save on inventory, equipment, skill, mastery, level, quest, fame, title, mail, and storage mutations, plus exit hooks on applet sleep/focus-loss/exit so progress is preserved safely when closing via the HOME menu.
-- **Controller-Friendly Action Mapping**: Press `A` for context-sensitive interaction — talk to nearby NPCs (with chat icon), pick up nearby ground drops, or attack the nearest enemy automatically.
-- **Accurate HUD & Cooldown Synchronization**:
-  - Potion/medicine cooldown countdown synced across all matching bag slots.
-  - Active martial-arts skill cooldown sweep and per-skill EXP rate synchronization (`SkillExp.ExpRate`).
-  - Blood Point HUD counter (`BloodPointHud`), Fury gauge (`Fury`), `HoaHauDan` item flow, ticket/rename cards (`ChangeTickets`, `RenameCard`), and item-slot tooltip sizing (`GameWindows.TryPearl`).
-- **Pre-configured Default Graphics**: Optimized Switch preset (`Cao`/`High` resolution, `30 FPS`, `2x` MSAA, bloom, real-time character shadows) seeded automatically on first launch (`prefs.kv`).
-- **Protected 3-Second Startup Splash**: Displays an obfuscated built-in startup splash screen for 3 seconds on launch before loading the Unity runtime.
+- **Chơi Offline Hoàn Chỉnh**: Giả lập máy chủ cục bộ cho toàn bộ luồng tạo nhân vật, đăng nhập, chuyển map, spawn quái & AI chiến đấu, nhiệm vụ, võ công, linh dược, cường hóa/khảm nạm, danh hiệu, hòm thư và sự kiện.
+- **Tự Động Lưu An Toàn (`saves/`)**: Tự động lưu có debounce khi thay đổi hành trang, trang bị, võ công, thành tựu, cấp độ, nhiệm vụ, danh vọng, danh hiệu, thư tín, kho tài khoản — đồng thời móc nối hook thoát/vào chế độ ngủ/nhấn HOME để không mất dữ liệu khi đóng ứng dụng.
+- **Hỗ Trợ Tay Cầm Thuận Tiện**: Điều khiển di chuyển, xoay camera, chuyển trang chiêu thức, Khinh Công, Vận Công, mở túi đồ/nhân vật và thao tác **`A`** ngữ cảnh thông minh (Nói chuyện NPC / Nhặt đồ rơi / Đánh quái gần nhất).
+- **Đồng Bộ HUD & Hồi Chiêu Chuẩn Xác**:
+  - Hiển thị animation đếm ngược hồi dược phẩm đồng bộ trên toàn bộ các ô thuốc cùng loại trong ba lô.
+  - Hiển thị đếm ngược hồi chiêu võ công và đồng bộ điểm kinh nghiệm võ công (`SkillExp.ExpRate`).
+  - Bổ sung đồng bộ điểm Huyết (`BloodPointHud`), Nộ khí (`Fury`), cơ chế `HoaHauDan`, thẻ đổi tên/vé (`ChangeTickets`, `RenameCard`) và fix khung hiển thị ô quà (`GameWindows.TryPearl`).
+- **Thiết Lập Đồ Họa Mặc Định Tối Ưu**: Tự động áp dụng cấu hình đồ họa tối ưu cho Switch (`Độ phân giải Cao`, `30 FPS`, `MSAA 2x`, `Bloom`, `Bóng nhân vật`) ngay lần chạy đầu tiên (`prefs.kv`).
+- **Màn Hình Khởi Động 3 Giây Mã Hóa**: Hiển thị ảnh khởi động 3 giây trước khi nạp Unity runtime.
 
-### Admin & Save Editor Tool (`9d_admin.nro`)
-- **Bilingual UI (Vietnamese / English)**: Switch anytime via `R3` (Right Stick click), tapping `[VI] R3` / `[EN] R3` in the header, or row 0 in the **System** tab; language choice persists in `admin_lang.cfg`.
-- **7 Management Tabs**:
-  - **Character (`Char`)**: Create, clone, switch, rename (Unicode), teleport across maps, edit Level, EXP, Gold, Cash (Kim Long), stats, HP/MP, injuries, Blood Points, bag & storage slots.
-  - **Titles (`Title`)**: Edit Fame/Infamy tiers, PK Wins/Losses, and browse/grant any of 656 game titles.
-  - **Items (`Bag`)**: Inspect Bag, Worn, and Account Storage; search the full item catalog (`items_vi.tsv` + embedded icons `icons.bin`) and spawn/refine/socket/delete items.
-  - **Server (`Server`)**: Tune EXP multipliers, skill EXP rate, drop rates, refine rate & break/downgrade protection, level cap, server phase, mob respawn, and boss room timers (`mod_rates.json`).
-  - **Admin (`GM`)**: Toggle offline GM Panel, God Mode, Lock HP/MP, Max Damage, No Cooldown, No Elixir Toxicity, Auto Pickup, move speed, time scale, and compose/send system gift mails.
-  - **Events (`Event`)**: Enable/disable or customize offline events and rewards.
-  - **System (`Sys`)**: Switch UI language, create/restore full `saves/` snapshot backups, view `logs/latest.log`, and toggle `debug.cfg` flags.
+### Công Cụ Admin (`9d_admin.nro`)
+- **Song Ngữ Việt / Anh**: Chuyển đổi ngôn ngữ tức thì bằng nút **`R3`** (ấn cần Analog phải), chạm nút **`[VI] R3` / `[EN] R3`** trên thanh tiêu đề hoặc dòng đầu tiên trong tab **Hệ Thống / System**; tự động lưu tùy chọn vào `admin_lang.cfg`.
+- **7 Tab Quản Lý Toàn Diện**:
+  - **Nhân Vật (`Char`)**: Tạo mới, nhân bản, chuyển đổi, đổi tên (hỗ trợ tiếng Việt Unicode), dịch chuyển map, chỉnh Level, EXP, Bạc, Kim Long, điểm tiềm năng/thành tựu, HP/MP, nội ngoại thương, Huyết điểm, mở rộng ô túi & kho.
+  - **Danh Hiệu (`Title`)**: Chỉnh Thiện Danh, Ác Danh, rửa Ác Danh, PK Thắng/Thua và duyệt ban toàn bộ 656 danh hiệu.
+  - **Vật Phẩm (`Bag`)**: Quản lý Hành Trang, Đang Mặc, Kho Tài Khoản; tìm kiếm kho vật phẩm kèm icon (`items_vi.tsv` + `icons.bin`) để thêm/cường hóa/đục lỗ/xóa đồ.
+  - **Server (`Server`)**: Tùy chỉnh tỉ lệ EXP quái, EXP võ công, tỉ lệ rơi đồ/bạc, tỉ lệ cường hóa & chống vỡ/tụt cấp, giới hạn cấp, thời gian hồi sinh quái & Boss (`mod_rates.json`).
+  - **Admin (`GM`)**: Mở khóa bảng GM gốc trong game, Bất tử, Khóa HP/MP, 1 Hit Max Damage, Không Hồi Chiêu, Không tăng độc dược, Tự nhặt đồ, tốc độ chạy/game, và gửi thư kèm quà vào Hòm Thư.
+  - **Sự Kiện (`Event`)**: Bật/tắt hoặc chỉnh sửa phần thưởng và giftcode của các sự kiện offline.
+  - **Hệ Thống (`Sys`)**: Đổi ngôn ngữ giao diện, tạo/khôi phục snapshot thư mục `saves/`, xem nhanh `logs/latest.log`, bật/tắt cờ `debug.cfg`.
 
 ---
 
-## Installation (Release Archives)
+## Hướng Dẫn Thao Tác Nút & Cảm Ứng
 
-Download **both** archives from the [Releases](../../releases) page:
-1. `9dragons_nx_v1.0.0_base.zip` — `9dragons_nx.nro`, `9d_admin.nro`, runtime `.so` libraries, fonts, configs, and base `assets/`.
-2. `9dragons_nx_v1.0.0_packs.zip` — packed game data (`assets/packs/`).
+### 1. Trong Game (`9dragons_nx.nro`)
 
-Extract both archives directly to the root of your Switch microSD card (`sdmc:/`), merging folders when prompted so the final layout is:
+| Nút / Thao Tác | Chức Năng |
+| :--- | :--- |
+| **`Analog Trái` (Left Stick)** | Di chuyển nhân vật |
+| **`Analog Phải` (Right Stick)** | Xoay góc nhìn camera |
+| **`A`** | Hành động ngữ cảnh theo khoảng cách gần nhất: **Nói chuyện NPC** (khi icon thoại đang hiện) / **Nhặt vật phẩm rơi** gần nhất / **Đánh thường quái** gần nhất |
+| **`ZL`** | Vận Công / Vận Khí (hồi phục HP / MP) |
+| **`ZR`** | Bật / Tắt Khinh Công |
+| **`L3` (Ấn Analog Trái)** | Chuyển về trang thanh kỹ năng trước (QuickBar) |
+| **`R3` (Ấn Analog Phải)** | Chuyển sang trang thanh kỹ năng tiếp theo (QuickBar) |
+| **`+` (Plus)** | Mở / Đóng Túi Đồ (Hành trang) |
+| **`-` (Minus)** | Mở / Đóng bảng Nhân Vật |
+| **Màn hình cảm ứng** | Hỗ trợ đa điểm (tối đa 4 ngón) thao tác toàn bộ HUD, thanh chiêu thức, dược phẩm, nhiệm vụ, bản đồ, cửa hàng và hội thoại |
+
+### 2. Trong Công Cụ Admin (`9d_admin.nro`)
+
+| Nút / Thao Tác | Chức Năng |
+| :--- | :--- |
+| **`L` / `R`** | Chuyển qua lại giữa 7 tab chính (Nhân Vật, Danh Hiệu, Vật Phẩm, Server, Admin, Sự Kiện, Hệ Thống) |
+| **`D-Pad Lên / Xuống`** | Di chuyển chọn dòng (`ZL` / `ZR` cuộn nhanh theo trang khi ở kho vật phẩm / danh hiệu) |
+| **`D-Pad Trái / Phải`** | Tăng / giảm giá trị trực tiếp (giữ thêm **`ZR`** để chỉnh theo bước **`×10`**) |
+| **`A`** | Chỉnh sửa / mở bàn phím nhập / xác nhận / mở chi tiết mục đang chọn |
+| **`B`** | Quay lại / đóng hộp thoại |
+| **`X`** | Thêm mới / mở kho vật phẩm / kho danh hiệu / soạn thư / nhập từ khóa tìm kiếm trong hộp thoại |
+| **`Y`** | Chuyển tab phụ (Hành Trang ↔ Đang Mặc ↔ Kho TK; Thiện Danh ↔ Danh Hiệu; Quyền GM ↔ Hòm Thư) hoặc thao tác nhanh (nạp Gói VIP ở tab Nhân Vật, đặt lại bộ lọc tìm kiếm) |
+| **`ZL`** | Mở hộp thoại Quản Lý Nhân Vật (`A` Chọn, `X` Tạo mới, `Y` Nhân bản, `-` Xóa) |
+| **`R3` (Ấn Analog Phải)** hoặc chạm **`[VI] R3` / `[EN] R3`** | Đổi ngôn ngữ giao diện **Tiếng Việt ↔ English** (tự động lưu vào `admin_lang.cfg`) |
+| **`+` (Plus)** | Lưu toàn bộ thay đổi xuống thẻ nhớ (`saves/`) |
+| **`-` (Minus)** | Thoát công cụ Admin (hoặc xóa nhân vật khi đang ở hộp thoại Quản Lý Nhân Vật) |
+| **Màn hình cảm ứng** | Chạm để chọn/mở dòng, chạm các nút chức năng trên thanh tiêu đề/chân trang, vuốt danh sách hoặc kéo thanh cuộn bên phải |
+
+---
+
+## Hướng Dẫn Cài Đặt (Từ Release)
+
+Tải **cả 2** file nén tại trang [Releases](../../releases):
+1. `9dragons_nx_v1.0.0_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
+2. `9dragons_nx_v1.0.0_packs.zip` — gồm gói dữ liệu map/model (`assets/packs/`).
+
+Giải nén cả 2 file vào **thư mục gốc của thẻ nhớ Switch (`sdmc:/`)**, chọn ghi đè/gộp thư mục khi được hỏi để có cấu trúc như sau:
 
 ```text
 sdmc:/
@@ -58,44 +94,25 @@ sdmc:/
         └── 9d_admin.nro
 ```
 
-Launch **9Dragons NX** or **9Dragons Admin Tool** via the Homebrew Menu (Atmosphère / title override mode recommended for full RAM access).
+Khởi chạy **9Dragons NX** hoặc **9Dragons Admin Tool** trong Homebrew Menu (khuyên dùng chế độ giữ `R` mở game để có toàn quyền RAM — Applet Override).
 
 ---
 
-## Controls Quick Reference
+## Tự Biên Dịch Từ Mã Nguồn
 
-### In Game (`9dragons_nx.nro`)
-- **Left Stick**: Move character
-- **`A`**: Context action (Talk to NPC / Pick up drop / Attack nearest monster)
-- **Touchscreen**: Full HUD, inventory, quests, skill bar, and dialog interaction
-
-### Admin Tool (`9d_admin.nro`)
-- **`L` / `R`**: Switch main tabs
-- **`Y`**: Switch sub-tab or quick action
-- **`A`**: Edit selected field / confirm / open picker
-- **`B`**: Back / close modal
-- **`D-Pad Left / Right`**: Adjust value (`Hold ZR` for `×10` step)
-- **`R3` (Right Stick Press)** or header **`[VI/EN]`** button: Toggle English / Vietnamese
-- **`+`**: Save all changes to disk
-- **`-`**: Exit tool
-
----
-
-## Building from Source
-
-Requires **devkitPro** (`devkitA64`, `libnx`, `deko3d`, `switch-tools`) under MSYS2 / Linux:
+Yêu cầu cài đặt **devkitPro** (`devkitA64`, `libnx`, `deko3d`, `switch-tools`) trên MSYS2 hoặc Linux:
 
 ```bash
-# Build 9dragons_nx.nro
+# Biên dịch 9dragons_nx.nro
 cd work/game_nx
 make -j4
 
-# Build 9d_admin.nro
+# Biên dịch 9d_admin.nro
 cd ../savemod_nx
 make -j4
 ```
 
-> Note: `work/game_nx/source/nd_vidcal_lut.inc` is generated locally from a local `startup.png` via `tools/pack_startup_asset.py` and excluded from VCS.
+> Lưu ý: File `work/game_nx/source/nd_vidcal_lut.inc` được sinh cục bộ từ `startup.png` thông qua `tools/pack_startup_asset.py` và không đưa lên GitHub.
 
 ---
 
