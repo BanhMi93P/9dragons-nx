@@ -2692,6 +2692,8 @@ static fn_f32_0_s       g_fn_fury_get_val    = NULL;
 static fn_i32_0_s       g_fn_fury_get_mode   = NULL;
 static fn_v_i32_i32_i32 g_fn_fury_apply      = NULL;
 static fn_v_f32         g_orig_fury_tick     = NULL;
+static fn_v_p           g_fn_gs_ui           = NULL;
+static float            g_fury_sfx_accum     = 0.0f;
 static fn_cb_apply_dmg  g_orig_cb_apply_dmg  = NULL;
 static size_t           g_cs_off_fury_dmg    = 0;
 static size_t           g_cs_off_fury_rate   = 0;
@@ -2921,7 +2923,7 @@ static void nd_add_fury_offline(float delta) {
   if (!g_fn_fury_get_val || !g_fn_fury_get_mode || !g_fn_fury_apply || delta <= 0.0f)
     return;
   int32_t mode = g_fn_fury_get_mode(NULL);
-  if (mode == 2) return;
+  if (mode != 0) return;
   float val = g_fn_fury_get_val(NULL);
   if (val < 0.0f) val = 0.0f;
   val += delta;
@@ -2934,7 +2936,7 @@ static void nd_fury_on_mob_kill(void *killer) {
   if (!killer || !g_fn_cb_is_mob) return;
   if (!g_fn_cb_is_mob(killer, NULL)) {
     g_cached_player_cb = killer;
-    nd_add_fury_offline(350.0f);
+    nd_add_fury_offline(80.0f);
   }
 }
 
@@ -2946,10 +2948,10 @@ static void hk_combatant_apply_damage(void *self, void *result, void *source, vo
   uint8_t src_mob  = g_fn_cb_is_mob(source, NULL);
   if (self_mob && !src_mob) {
     g_cached_player_cb = source;
-    nd_add_fury_offline(120.0f);
+    nd_add_fury_offline(25.0f);
   } else if (!self_mob && src_mob) {
     g_cached_player_cb = self;
-    nd_add_fury_offline(80.0f);
+    nd_add_fury_offline(20.0f);
   }
 }
 
@@ -2957,6 +2959,7 @@ static void hk_fury_request_burst(void *mi) {
   (void)mi;
   if (!g_fn_fury_get_mode || !g_fn_fury_apply) return;
   if (g_fn_fury_get_mode(NULL) == 1) {
+    g_fury_sfx_accum = 0.0f;
     g_fn_fury_apply(10000, 2, 50000, NULL);
     nd_apply_fury_stats_to_player(1);
     LOGI("il2cpp", "Offline Fury Mode 2 burst activated (10000 -> 0 in 50s)");
@@ -2970,9 +2973,29 @@ static void hk_fury_tick(float dt, void *mi) {
   int32_t prev_mode = g_fn_fury_get_mode ? g_fn_fury_get_mode(NULL) : 0;
   if (g_orig_fury_tick)
     g_orig_fury_tick(dt, mi);
-  if (prev_mode != 0 && g_fn_fury_get_val && g_fn_fury_get_val(NULL) <= 0.0f && g_fn_fury_apply) {
+  int32_t cur_mode = g_fn_fury_get_mode ? g_fn_fury_get_mode(NULL) : 0;
+  float   cur_val  = g_fn_fury_get_val  ? g_fn_fury_get_val(NULL)  : 0.0f;
+  if (prev_mode != 0 && cur_val <= 0.0f && g_fn_fury_apply) {
+    g_fury_sfx_accum = 0.0f;
     g_fn_fury_apply(0, 0, 0, NULL);
     if (prev_mode == 2) nd_apply_fury_stats_to_player(0);
+  } else if (cur_mode == 2 && cur_val > 0.0f) {
+    if (prev_mode != 2) {
+      g_fury_sfx_accum = 0.0f;
+      nd_apply_fury_stats_to_player(1);
+    }
+    if (dt > 0.0f && dt < 1.0f) {
+      g_fury_sfx_accum += dt;
+      if (g_fury_sfx_accum >= 12.4f) {
+        g_fury_sfx_accum -= 12.4f;
+        if (cur_val > 2400.0f && g_fn_gs_ui && g_il2cpp.string_new) {
+          void *wav = g_il2cpp.string_new("AngerFire01.wav");
+          if (wav) g_fn_gs_ui(wav, NULL);
+        }
+      }
+    }
+  } else {
+    g_fury_sfx_accum = 0.0f;
   }
 }
 
@@ -4217,6 +4240,762 @@ static void hk_npc_do_sell(void *self, int32_t slot, int32_t qty, void *mi) {
   }
 }
 
+/* ---- v1.0.2 Fixes: Minimap NPC Icons, Strict Bag Open, BuffBar Y, Durability ---- */
+
+typedef struct { float x, y; }       NdVec2;
+typedef struct { float x, y, z; }    NdVec3;
+typedef struct { float x, y, w, h; } NdRect;
+typedef struct { float r, g, b, a; } NdColor;
+
+/* 4. HudBuffBar Y shift (+31*scale from +10 [Lv] row to +41 red HP bar row) */
+typedef void *(*fn_hud_buffbar_build)(void *parent, float x, float y, float scale, void *player, void *mi);
+static fn_hud_buffbar_build g_orig_hud_buffbar_build = NULL;
+
+static void *hk_hud_buffbar_build(void *parent, float x, float y, float scale, void *player, void *mi) {
+  float new_y = y + scale * 31.0f;
+  LOGI("il2cpp", "HudBuffBar.Build y %.1f -> %.1f (x=%.1f scale=%.2f)", y, new_y, x, scale);
+  return g_orig_hud_buffbar_build
+             ? g_orig_hud_buffbar_build(parent, x, new_y, scale, player, mi)
+             : NULL;
+}
+
+/* 5. Durability: heal legacy durMax==100 from equip_rt (keep stock Mobile wear) */
+typedef void  (*fn_er_ensure_dur)(void *it, void *mi);
+typedef void *(*fn_er_get_item)(void *it, void *mi);
+
+static fn_er_ensure_dur g_orig_er_ensure_dur = NULL;
+static fn_er_get_item   g_fn_er_get_item     = NULL;
+
+static size_t   g_bi_off_dur_cur = 128;
+static size_t   g_bi_off_dur_max = 132;
+static size_t   g_er_row_off_dm  = 0;
+static int      g_dur_heal_logs  = 0;
+
+static void hk_equip_ensure_dur(void *it, void *mi) {
+  if (g_orig_er_ensure_dur)
+    g_orig_er_ensure_dur(it, mi);
+  if (!it || !g_fn_er_get_item) return;
+
+  int32_t cur = *(int32_t *)((uint8_t *)it + g_bi_off_dur_cur);
+  int32_t mx  = *(int32_t *)((uint8_t *)it + g_bi_off_dur_max);
+  if (mx == 100) {
+    void *row = g_fn_er_get_item(it, NULL);
+    if (row) {
+      if (!g_er_row_off_dm && g_il2cpp.object_get_class &&
+          g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset) {
+        void *rcls = g_il2cpp.object_get_class(row);
+        void *fdm = rcls ? g_il2cpp.class_get_field_from_name(rcls, "dm") : NULL;
+        g_er_row_off_dm = fdm ? g_il2cpp.field_get_offset(fdm) : 36;
+      }
+      int32_t dm = *(const int32_t *)((const uint8_t *)row + (g_er_row_off_dm ? g_er_row_off_dm : 36));
+      if (dm > 100) {
+        int32_t new_cur = (cur >= 100) ? dm : (int32_t)(((int64_t)cur * (int64_t)dm + 99) / 100);
+        if (new_cur < 1 && cur > 0) new_cur = 1;
+        if (new_cur > dm) new_cur = dm;
+        *(int32_t *)((uint8_t *)it + g_bi_off_dur_max) = dm;
+        *(int32_t *)((uint8_t *)it + g_bi_off_dur_cur) = new_cur;
+        if (g_dur_heal_logs < 16) {
+          char cbuf[32] = "";
+          void *cs = g_bi_off_cat ? *(void **)((uint8_t *)it + g_bi_off_cat) : NULL;
+          int32_t iid = g_bi_off_id ? *(const int32_t *)((const uint8_t *)it + g_bi_off_id) : 0;
+          if (cs) il2cpp_str_to_utf8(cs, cbuf, sizeof(cbuf));
+          LOGI("il2cpp", "Healed legacy dur %d/%d -> %d/%d (%s:%d)", cur, mx, new_cur, dm, cbuf, iid);
+          g_dur_heal_logs++;
+        }
+      }
+    }
+  } else if (mx > 0 && cur > mx) {
+    *(int32_t *)((uint8_t *)it + g_bi_off_dur_cur) = mx;
+  }
+}
+
+/* 2. Strict Bag Cell Open enforcement + Full-bag system warning */
+typedef uint8_t (*fn_pi_bag_cell_open)(void *self, int32_t cell, void *mi);
+typedef int32_t (*fn_inv_i32_0)(void *self, void *mi);
+typedef int32_t (*fn_pi_pickup_item)(void *self, void *cat, int32_t id, int32_t qty,
+                                     int32_t rec, int32_t optKind, void *mi);
+typedef uint8_t (*fn_del_i32_bool)(void *target, int32_t idx, void *method);
+
+static fn_pi_pickup_item   g_orig_pi_pickup_item   = NULL;
+
+static size_t g_pi_off_bag      = 48;
+static size_t g_pi_off_worn     = 56;
+static size_t g_eq_off_slots    = 16;
+static size_t g_bi_off_qty      = 28;
+static size_t g_inv_off_isopen  = 24;
+
+static void    *g_last_player_pi_gc  = NULL;
+static void    *g_last_player_bag_gc = NULL;
+static uint32_t g_last_bag_diag_sig  = 0xFFFFFFFFu;
+static float    g_last_bag_full_t    = -100.0f;
+
+static void *nd_gc_target(void *h) {
+  return (h && g_il2cpp.gchandle_get_target) ? g_il2cpp.gchandle_get_target(h) : NULL;
+}
+
+static void nd_gc_set(void **slot, void *obj) {
+  if (!slot) return;
+  void *cur = nd_gc_target(*slot);
+  if (cur == obj) return;
+  if (*slot && g_il2cpp.gchandle_free) {
+    g_il2cpp.gchandle_free(*slot);
+    *slot = NULL;
+  }
+  if (obj && g_il2cpp.gchandle_new)
+    *slot = g_il2cpp.gchandle_new(obj, 0);
+}
+
+static uint8_t nd_bag_item_nonempty(void *it) {
+  if (!it) return 0u;
+  int32_t q = *(const int32_t *)((const uint8_t *)it + g_bi_off_qty);
+  if (q < 1) return 0u;
+  size_t off_cat = g_bi_off_cat ? g_bi_off_cat : 16;
+  void *cat = *(void **)((uint8_t *)it + off_cat);
+  return (cat && il2cpp_str_len(cat) > 0) ? 1u : 0u;
+}
+
+static uint32_t nd_worn_bag_mask(void *pi) {
+  if (!pi) return 0u;
+  void *worn = *(void **)((uint8_t *)pi + g_pi_off_worn);
+  if (!worn) return 0u;
+  void *slots = *(void **)((uint8_t *)worn + g_eq_off_slots);
+  if (!slots) return 0u;
+  uint32_t len = *(const uint32_t *)((const uint8_t *)slots + 24);
+  void **elems = (void **)((uint8_t *)slots + 32);
+  uint32_t mask = 0u;
+  if (23u < len && nd_bag_item_nonempty(elems[23])) mask |= 1u; /* Bag1 -> page 1 (25..49) */
+  if (24u < len && nd_bag_item_nonempty(elems[24])) mask |= 2u; /* Bag2 -> page 2 (50..74) */
+  if (21u < len && nd_bag_item_nonempty(elems[21])) mask |= 4u; /* TimedBag1 -> page 3 (75..99) */
+  if (22u < len && nd_bag_item_nonempty(elems[22])) mask |= 8u; /* TimedBag2 -> page 4 (100..124) */
+  return mask;
+}
+
+static uint8_t nd_pi_cell_open_strict(void *pi, int32_t cell) {
+  if (!pi || cell < 0 || cell >= 125) return 0u;
+  if (cell < 25) return 1u;
+  uint32_t mask = nd_worn_bag_mask(pi);
+  if (cell < 50)  return (mask & 1u) ? 1u : 0u;
+  if (cell < 75)  return (mask & 2u) ? 1u : 0u;
+  if (cell < 100) return (mask & 4u) ? 1u : 0u;
+  return (mask & 8u) ? 1u : 0u;
+}
+
+static void nd_log_bag_diag_once(void *pi) {
+  if (!pi) return;
+  void *bag = g_fn_pi_get_bag ? g_fn_pi_get_bag(pi, NULL) : *(void **)((uint8_t *)pi + g_pi_off_bag);
+  nd_gc_set(&g_last_player_pi_gc, pi);
+  nd_gc_set(&g_last_player_bag_gc, bag);
+
+  uint32_t mask = nd_worn_bag_mask(pi);
+  int32_t cap = 0;
+  int page_occ[5] = {0, 0, 0, 0, 0};
+  int has_isopen = 0;
+  if (bag) {
+    has_isopen = (*(void **)((uint8_t *)bag + g_inv_off_isopen) != NULL) ? 1 : 0;
+    size_t off_slots = g_inv_off_slots ? g_inv_off_slots : 16;
+    void *arr = *(void **)((uint8_t *)bag + off_slots);
+    if (arr) {
+      cap = (int32_t)*(const uint32_t *)((const uint8_t *)arr + 24);
+      void **elems = (void **)((uint8_t *)arr + 32);
+      for (int32_t i = 0; i < cap && i < 125; i++) {
+        if (nd_bag_item_nonempty(elems[i]))
+          page_occ[i / 25]++;
+      }
+    }
+  }
+  uint32_t sig = (mask << 16) ^ (uint32_t)cap ^ ((uint32_t)page_occ[2] << 8) ^ ((uint32_t)page_occ[3] << 4) ^ (uint32_t)page_occ[4];
+  if (sig != g_last_bag_diag_sig) {
+    g_last_bag_diag_sig = sig;
+    LOGI("il2cpp", "BagState: cap=%d isOpen=%d wornMask=0x%x (B1=%u B2=%u TB1=%u TB2=%u) occ=[%d,%d,%d,%d,%d]",
+         cap, has_isopen, mask, mask & 1u, (mask >> 1) & 1u, (mask >> 2) & 1u, (mask >> 3) & 1u,
+         page_occ[0], page_occ[1], page_occ[2], page_occ[3], page_occ[4]);
+  }
+}
+
+static int nd_inv_is_player_bag(void *inv, void **out_pi) {
+  if (out_pi) *out_pi = NULL;
+  if (!inv) return 0;
+  void *pi  = nd_gc_target(g_last_player_pi_gc);
+  void *bag = nd_gc_target(g_last_player_bag_gc);
+  if (pi && inv == bag && *(void **)((uint8_t *)pi + g_pi_off_bag) == inv) {
+    if (out_pi) *out_pi = pi;
+    return 1;
+  }
+  return 0;
+}
+
+static uint8_t nd_inv_cell_is_open(void *inv, void *player_pi, int32_t idx) {
+  if (!inv || idx < 0) return 0u;
+  if (player_pi) return nd_pi_cell_open_strict(player_pi, idx);
+  void *del = *(void **)((uint8_t *)inv + g_inv_off_isopen);
+  if (!del) return 1u;
+  fn_del_i32_bool fn = *(fn_del_i32_bool *)((uint8_t *)del + 24);
+  void *method       = *(void **)((uint8_t *)del + 40);
+  void *target       = *(void **)((uint8_t *)del + 64);
+  return fn ? (uint8_t)(fn(target, idx, method) & 1u) : 1u;
+}
+
+static uint8_t hk_pi_bag_cell_open(void *self, int32_t cell, void *mi) {
+  (void)mi;
+  nd_log_bag_diag_once(self);
+  return nd_pi_cell_open_strict(self, cell);
+}
+
+static int32_t hk_inv_first_empty(void *self, void *mi) {
+  (void)mi;
+  if (!self) return -1;
+  size_t off_slots = g_inv_off_slots ? g_inv_off_slots : 16;
+  void *arr = *(void **)((uint8_t *)self + off_slots);
+  if (!arr) return -1;
+  void *pi = NULL;
+  if (nd_inv_is_player_bag(self, &pi))
+    nd_log_bag_diag_once(pi);
+  int32_t len = (int32_t)*(const uint32_t *)((const uint8_t *)arr + 24);
+  void **elems = (void **)((uint8_t *)arr + 32);
+  for (int32_t i = 0; i < len; i++) {
+    if (nd_bag_item_nonempty(elems[i])) continue;
+    if (nd_inv_cell_is_open(self, pi, i)) return i;
+  }
+  return -1;
+}
+
+static int32_t hk_inv_free_cells(void *self, void *mi) {
+  (void)mi;
+  if (!self) return 0;
+  size_t off_slots = g_inv_off_slots ? g_inv_off_slots : 16;
+  void *arr = *(void **)((uint8_t *)self + off_slots);
+  if (!arr) return 0;
+  void *pi = NULL;
+  if (nd_inv_is_player_bag(self, &pi))
+    nd_log_bag_diag_once(pi);
+  int32_t len = (int32_t)*(const uint32_t *)((const uint8_t *)arr + 24);
+  void **elems = (void **)((uint8_t *)arr + 32);
+  int32_t free_n = 0;
+  for (int32_t i = 0; i < len; i++) {
+    if (nd_bag_item_nonempty(elems[i])) continue;
+    if (nd_inv_cell_is_open(self, pi, i)) free_n++;
+  }
+  return free_n;
+}
+
+static int32_t hk_pi_pickup_item(void *self, void *cat, int32_t id, int32_t qty,
+                                 int32_t rec, int32_t optKind, void *mi) {
+  nd_log_bag_diag_once(self);
+  int32_t rem = g_orig_pi_pickup_item
+                    ? g_orig_pi_pickup_item(self, cat, id, qty, rec, optKind, mi)
+                    : qty;
+  if (rem > 0 && qty > 0 && g_fn_gm_sys && g_il2cpp.string_new) {
+    float now = nd_time_now();
+    if (now - g_last_bag_full_t >= 2.0f) {
+      g_last_bag_full_t = now;
+      void *msg = g_il2cpp.string_new("Túi đồ đã đầy, không còn chỗ trống.");
+      if (msg) g_fn_gm_sys(msg, NULL);
+    }
+  }
+  return rem;
+}
+
+/* 1. Minimap & Expanded Big Map NPC Icons (functional roles + talk dots on big map) */
+typedef void    (*fn_mh_update_qmarks)(void *self, float u, float v, float w, float h, void *mi);
+typedef uint8_t (*fn_mh_mini_uv)(NdVec3 p, float *out_u, float *out_v, void *mi);
+typedef void    (*fn_go_ctor_str)(void *go, void *name_str, void *mi);
+typedef void    (*fn_go_set_active_bool)(void *go, uint8_t active, void *mi);
+typedef uint8_t (*fn_go_get_bool)(void *go, void *mi);
+typedef void   *(*fn_comp_get_obj)(void *comp, void *mi);
+typedef NdVec3  (*fn_tf_get_pos)(void *tf, void *mi);
+typedef void    (*fn_tf_set_parent)(void *tf, void *parent, uint8_t world_stays, void *mi);
+typedef void    (*fn_tf_set_sib)(void *tf, int32_t idx, void *mi);
+typedef void    (*fn_rt_set_v2)(void *rt, NdVec2 v, void *mi);
+typedef void    (*fn_tex_ctor2)(void *tex, int32_t w, int32_t h, void *mi);
+typedef void    (*fn_tex_set_pixel)(void *tex, int32_t x, int32_t y, NdColor c, void *mi);
+typedef void    (*fn_tex_apply0)(void *tex, void *mi);
+typedef void    (*fn_tex_set_filter)(void *tex, int32_t mode, void *mi);
+typedef void    (*fn_obj_dont_destroy)(void *obj, void *mi);
+typedef void    (*fn_ri_set_tex)(void *ri, void *tex, void *mi);
+typedef NdRect  (*fn_ri_get_uvrect)(void *ri, void *mi);
+typedef void    (*fn_gr_set_raycast)(void *gr, uint8_t v, void *mi);
+typedef void   *(*fn_gr_get_rt)(void *gr, void *mi);
+typedef void   *(*fn_npc_db_get)(int32_t uid, void *mi);
+
+static fn_mh_update_qmarks   g_orig_mh_update_qmarks = NULL;
+static fn_mh_mini_uv         g_fn_mh_mini_uv         = NULL;
+static fn_go_ctor_str        g_fn_go_ctor_str        = NULL;
+static fn_go_set_active_bool g_fn_go_set_active2     = NULL;
+static fn_go_get_bool        g_fn_go_active_hier     = NULL;
+static fn_comp_get_obj       g_fn_comp_get_tf        = NULL;
+static fn_tf_get_pos         g_fn_tf_get_pos         = NULL;
+static fn_tf_set_parent      g_fn_tf_set_parent      = NULL;
+static fn_tf_set_sib         g_fn_tf_set_sib         = NULL;
+static fn_rt_set_v2          g_fn_rt_set_amin        = NULL;
+static fn_rt_set_v2          g_fn_rt_set_amax        = NULL;
+static fn_rt_set_v2          g_fn_rt_set_pivot       = NULL;
+static fn_rt_set_v2          g_fn_rt_set_apos        = NULL;
+static fn_rt_set_v2          g_fn_rt_set_size        = NULL;
+static fn_tex_ctor2          g_fn_tex_ctor2          = NULL;
+static fn_tex_set_pixel      g_fn_tex_set_pixel      = NULL;
+static fn_tex_apply0         g_fn_tex_apply0         = NULL;
+static fn_tex_set_filter     g_fn_tex_set_filter     = NULL;
+static fn_obj_dont_destroy   g_fn_obj_dont_destroy   = NULL;
+static fn_ri_set_tex         g_fn_ri_set_tex         = NULL;
+static fn_ri_get_uvrect      g_fn_ri_get_uvrect      = NULL;
+static fn_gr_set_raycast     g_fn_gr_set_raycast     = NULL;
+static fn_gr_get_rt          g_fn_gr_get_rt          = NULL;
+static fn_npc_db_get         g_fn_npc_db_get         = NULL;
+
+static void *g_go_cls          = NULL;
+static void *g_tex2d_cls       = NULL;
+static void *g_rawimg_type_obj = NULL;
+static void *g_npc_role_db_cls = NULL;
+
+static size_t g_mh_off_mini_rt  = 680;
+static size_t g_mh_off_mini_raw = 688;
+static size_t g_mh_off_npcs     = 1384;
+static size_t g_mh_off_mini_exp = 0;
+
+static size_t g_npc_off_uid     = 0;
+static size_t g_npc_off_title   = 0;
+static size_t g_npc_off_dname   = 0;
+static size_t g_nr_off_roles    = 0;
+static size_t g_nr_off_trade    = 0;
+static size_t g_role_off_cidx   = 0;
+static int    g_npc_role_inited = 0;
+
+enum {
+  NPC_ICON_SMITH = 0,
+  NPC_ICON_STORE,
+  NPC_ICON_MED,
+  NPC_ICON_SHOP,
+  NPC_ICON_WARP,
+  NPC_ICON_MASTER,
+  NPC_ICON_EVENT,
+  NPC_ICON_TALK,
+  NPC_ICON_COUNT
+};
+
+static void *g_npc_icon_tex_gc[NPC_ICON_COUNT] = { NULL };
+static int   g_npc_icons_ready  = 0;
+static int   g_npc_icons_failed = 0;
+
+#define MINI_NPC_POOL_MAX 64
+typedef struct {
+  void   *go_gc;
+  void   *ri_gc;
+  void   *rt_gc;
+  int32_t tex_idx;
+  float   last_sz;
+  uint8_t active;
+} MiniNpcSlot;
+
+static MiniNpcSlot g_mini_pool[MINI_NPC_POOL_MAX];
+static int         g_mini_pool_count     = 0;
+static void       *g_mini_pool_rt_native = NULL;
+
+typedef struct {
+  int32_t uid;
+  int32_t kind;
+} NpcUidKind;
+static NpcUidKind g_uid_kind_cache[128];
+static int        g_uid_kind_count    = 0;
+static int        g_mini_map_log_done = 0;
+
+static int nd_mini_str_has(const char *hay, const char *needle) {
+  if (!hay || !needle || !*needle) return 0;
+  size_t nlen = strlen(needle);
+  for (const char *p = hay; *p; p++) {
+    size_t k = 0;
+    while (k < nlen && p[k]) {
+      unsigned char a = (unsigned char)p[k];
+      unsigned char b = (unsigned char)needle[k];
+      if (a >= 'A' && a <= 'Z') a = (unsigned char)(a + 32);
+      if (b >= 'A' && b <= 'Z') b = (unsigned char)(b + 32);
+      if (a != b) break;
+      k++;
+    }
+    if (k == nlen) return 1;
+  }
+  return 0;
+}
+
+static int nd_map_role_idx_to_icon(int32_t r) {
+  switch (r) {
+    case 1: case 18: case 28: case 32: case 40:
+      return NPC_ICON_SMITH;
+    case 10: case 16:
+      return NPC_ICON_STORE;
+    case 4: case 19: case 21:
+      return NPC_ICON_MED;
+    case 0: case 3: case 5: case 6: case 41: case 44:
+      return NPC_ICON_SHOP;
+    case 8: case 9: case 34:
+      return NPC_ICON_WARP;
+    case 17: case 20: case 23: case 42: case 43:
+      return NPC_ICON_MASTER;
+    case 24: case 25: case 26: case 27: case 29:
+    case 30: case 31: case 33: case 35: case 36: case 37: case 38:
+      return NPC_ICON_EVENT;
+    default:
+      return NPC_ICON_TALK;
+  }
+}
+
+static int nd_classify_npc_icon(void *npc) {
+  if (!npc) return NPC_ICON_TALK;
+  int32_t uid = g_npc_off_uid ? *(const int32_t *)((const uint8_t *)npc + g_npc_off_uid) : 0;
+  if (uid > 0) {
+    for (int i = 0; i < g_uid_kind_count; i++) {
+      if (g_uid_kind_cache[i].uid == uid)
+        return g_uid_kind_cache[i].kind;
+    }
+  }
+
+  int best = NPC_ICON_TALK;
+  if (uid > 0 && g_fn_npc_db_get && g_npc_role_db_cls) {
+    if (!g_npc_role_inited && g_il2cpp.runtime_class_init) {
+      g_il2cpp.runtime_class_init(g_npc_role_db_cls);
+      g_npc_role_inited = 1;
+    }
+    void *entry = g_fn_npc_db_get(uid, NULL);
+    if (entry) {
+      if ((!g_nr_off_roles || !g_nr_off_trade) && g_il2cpp.object_get_class &&
+          g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset) {
+        void *ecls = g_il2cpp.object_get_class(entry);
+        if (ecls) {
+          void *fr = g_il2cpp.class_get_field_from_name(ecls, "roles");
+          void *ft = g_il2cpp.class_get_field_from_name(ecls, "trade");
+          g_nr_off_roles = fr ? g_il2cpp.field_get_offset(fr) : 56;
+          g_nr_off_trade = ft ? g_il2cpp.field_get_offset(ft) : 36;
+        }
+      }
+      if (g_nr_off_roles) {
+        void *rarr = *(void **)((uint8_t *)entry + g_nr_off_roles);
+        if (rarr) {
+          uint32_t rlen = *(const uint32_t *)((const uint8_t *)rarr + 24);
+          void **relems = (void **)((uint8_t *)rarr + 32);
+          for (uint32_t i = 0; i < rlen && i < 16; i++) {
+            void *ro = relems[i];
+            if (!ro) continue;
+            if (!g_role_off_cidx && g_il2cpp.object_get_class &&
+                g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset) {
+              void *rcls = g_il2cpp.object_get_class(ro);
+              void *fc = rcls ? g_il2cpp.class_get_field_from_name(rcls, "class_idx") : NULL;
+              g_role_off_cidx = fc ? g_il2cpp.field_get_offset(fc) : 24;
+            }
+            int32_t cidx = *(const int32_t *)((const uint8_t *)ro + (g_role_off_cidx ? g_role_off_cidx : 24));
+            int k = nd_map_role_idx_to_icon(cidx);
+            if (k < best) best = k;
+          }
+        }
+      }
+      if (best == NPC_ICON_TALK && g_nr_off_trade) {
+        int32_t tr = *(const int32_t *)((const uint8_t *)entry + g_nr_off_trade);
+        if (tr > 0) best = NPC_ICON_SHOP;
+      }
+    }
+  }
+
+  /* Vietnamese title / displayName fallback */
+  if (best == NPC_ICON_TALK) {
+    char buf[192] = "";
+    if (g_npc_off_title) {
+      void *ts = *(void **)((uint8_t *)npc + g_npc_off_title);
+      if (ts) il2cpp_str_to_utf8(ts, buf, sizeof(buf));
+    }
+    if (!buf[0] && g_npc_off_dname) {
+      void *ds = *(void **)((uint8_t *)npc + g_npc_off_dname);
+      if (ds) il2cpp_str_to_utf8(ds, buf, sizeof(buf));
+    }
+    if (buf[0]) {
+      if (nd_mini_str_has(buf, "thợ rèn") || nd_mini_str_has(buf, "rèn") ||
+          nd_mini_str_has(buf, "binh khí") || nd_mini_str_has(buf, "vũ khí") ||
+          nd_mini_str_has(buf, "tinh luyện") || nd_mini_str_has(buf, "sửa")) {
+        best = NPC_ICON_SMITH;
+      } else if (nd_mini_str_has(buf, "kho") || nd_mini_str_has(buf, "tiêu cục") ||
+                 nd_mini_str_has(buf, "bảo khố")) {
+        best = NPC_ICON_STORE;
+      } else if (nd_mini_str_has(buf, "dược") || nd_mini_str_has(buf, "y quán") ||
+                 nd_mini_str_has(buf, "thầy thuốc") || nd_mini_str_has(buf, "lữ điếm") ||
+                 nd_mini_str_has(buf, "tửu điếm") || nd_mini_str_has(buf, "tửu lâu")) {
+        best = NPC_ICON_MED;
+      } else if (nd_mini_str_has(buf, "cửa hàng") || nd_mini_str_has(buf, "tạp hóa") ||
+                 nd_mini_str_has(buf, "y phục") || nd_mini_str_has(buf, "trang sức") ||
+                 nd_mini_str_has(buf, "tiệm") || nd_mini_str_has(buf, "bùa")) {
+        best = NPC_ICON_SHOP;
+      } else if (nd_mini_str_has(buf, "xa phu") || nd_mini_str_has(buf, "dịch chuyển") ||
+                 nd_mini_str_has(buf, "trạm dịch")) {
+        best = NPC_ICON_WARP;
+      } else if (nd_mini_str_has(buf, "chưởng môn") || nd_mini_str_has(buf, "trưởng lão") ||
+                 nd_mini_str_has(buf, "sư phụ") || nd_mini_str_has(buf, "võ quán") ||
+                 nd_mini_str_has(buf, "môn phái")) {
+        best = NPC_ICON_MASTER;
+      }
+    }
+  }
+
+  if (uid > 0 && g_uid_kind_count < 128) {
+    g_uid_kind_cache[g_uid_kind_count].uid  = uid;
+    g_uid_kind_cache[g_uid_kind_count].kind = best;
+    g_uid_kind_count++;
+  }
+  return best;
+}
+
+static void nd_init_npc_icon_textures(void) {
+  if (g_npc_icons_ready || g_npc_icons_failed) return;
+  if (!g_tex2d_cls || !g_il2cpp.object_new || !g_fn_tex_ctor2 ||
+      !g_fn_tex_set_pixel || !g_fn_tex_apply0 || !g_il2cpp.gchandle_new) {
+    g_npc_icons_failed = 1;
+    LOGW("il2cpp", "Minimap NPC icon textures unavailable (missing Texture2D symbols)");
+    return;
+  }
+
+  static const NdColor bg_col[NPC_ICON_COUNT] = {
+    { 0.96f, 0.56f, 0.14f, 1.0f }, /* 0 SMITH  orange-gold */
+    { 0.98f, 0.84f, 0.20f, 1.0f }, /* 1 STORE  bright yellow-gold */
+    { 0.18f, 0.82f, 0.36f, 1.0f }, /* 2 MED    emerald green */
+    { 0.22f, 0.84f, 0.98f, 1.0f }, /* 3 SHOP   cyan */
+    { 0.32f, 0.62f, 1.00f, 1.0f }, /* 4 WARP   royal blue */
+    { 0.78f, 0.45f, 1.00f, 1.0f }, /* 5 MASTER violet */
+    { 0.98f, 0.42f, 0.58f, 1.0f }, /* 6 EVENT  coral pink */
+    { 0.88f, 0.84f, 0.70f, 0.92f },/* 7 TALK   warm ivory */
+  };
+  static const NdColor fg_col[NPC_ICON_COUNT] = {
+    { 1.0f, 0.96f, 0.86f, 1.0f }, /* 0 hammer */
+    { 0.45f, 0.26f, 0.04f, 1.0f },/* 1 chest clasp */
+    { 1.0f, 1.0f, 1.0f, 1.0f },   /* 2 medical cross */
+    { 1.0f, 0.96f, 0.65f, 1.0f }, /* 3 coin/bag tie */
+    { 1.0f, 1.0f, 1.0f, 1.0f },   /* 4 portal diamond */
+    { 1.0f, 0.96f, 0.75f, 1.0f }, /* 5 star */
+    { 1.0f, 1.0f, 1.0f, 1.0f },   /* 6 sparkle */
+    { 1.0f, 1.0f, 1.0f, 1.0f },   /* 7 dot center */
+  };
+  const NdColor clear_c = { 0.0f, 0.0f, 0.0f, 0.0f };
+  const NdColor out_c   = { 0.07f, 0.05f, 0.04f, 0.96f };
+
+  for (int k = 0; k < NPC_ICON_COUNT; k++) {
+    void *tex = g_il2cpp.object_new(g_tex2d_cls);
+    if (!tex) { g_npc_icons_failed = 1; return; }
+    g_fn_tex_ctor2(tex, 16, 16, NULL);
+    if (g_fn_obj_dont_destroy) g_fn_obj_dont_destroy(tex, NULL);
+    if (g_fn_tex_set_filter)   g_fn_tex_set_filter(tex, 0, NULL); /* Point */
+
+    for (int y = 0; y < 16; y++) {
+      for (int x = 0; x < 16; x++) {
+        float dx = (float)x - 7.5f;
+        float dy = (float)y - 7.5f;
+        float r2 = dx * dx + dy * dy;
+        NdColor c = clear_c;
+
+        if (k == NPC_ICON_TALK) {
+          float md = fabsf(dx) + fabsf(dy);
+          if (md <= 6.2f) c = (md >= 4.4f) ? out_c : bg_col[k];
+          if (r2 <= 2.2f) c = fg_col[k];
+        } else {
+          if (r2 <= 54.0f) {
+            c = (r2 >= 36.0f) ? out_c : bg_col[k];
+            int glyph = 0;
+            if (k == NPC_ICON_SMITH) {
+              if ((y >= 9 && y <= 11 && x >= 4 && x <= 11) || (y >= 4 && y <= 9 && x >= 7 && x <= 8))
+                glyph = 1;
+            } else if (k == NPC_ICON_STORE) {
+              if ((y == 8 && x >= 4 && x <= 11) || (x >= 7 && x <= 8 && y >= 6 && y <= 9))
+                glyph = 1;
+            } else if (k == NPC_ICON_MED) {
+              if ((x >= 7 && x <= 8 && y >= 4 && y <= 11) || (y >= 7 && y <= 8 && x >= 4 && x <= 11))
+                glyph = 1;
+            } else if (k == NPC_ICON_SHOP) {
+              if (((x == 7 || x == 8) && y >= 4 && y <= 11) || (y == 10 && x >= 6 && x <= 9))
+                glyph = 1;
+            } else if (k == NPC_ICON_WARP) {
+              if (fabsf(dx) + fabsf(dy) <= 3.6f)
+                glyph = 1;
+            } else if (k == NPC_ICON_MASTER || k == NPC_ICON_EVENT) {
+              if (((x >= 7 && x <= 8) && y >= 4 && y <= 11 && y != 6) || (y >= 7 && y <= 8 && x >= 5 && x <= 10 && k == NPC_ICON_MASTER))
+                glyph = 1;
+            }
+            if (glyph) c = fg_col[k];
+          }
+        }
+        g_fn_tex_set_pixel(tex, x, y, c, NULL);
+      }
+    }
+    g_fn_tex_apply0(tex, NULL);
+    g_npc_icon_tex_gc[k] = g_il2cpp.gchandle_new(tex, 0);
+  }
+  g_npc_icons_ready = 1;
+  LOGI("il2cpp", "Generated %d 16x16 minimap NPC role textures", NPC_ICON_COUNT);
+}
+
+static void nd_reset_mini_npc_pool(void) {
+  for (int i = 0; i < g_mini_pool_count; i++) {
+    if (g_il2cpp.gchandle_free) {
+      if (g_mini_pool[i].go_gc) g_il2cpp.gchandle_free(g_mini_pool[i].go_gc);
+      if (g_mini_pool[i].ri_gc) g_il2cpp.gchandle_free(g_mini_pool[i].ri_gc);
+      if (g_mini_pool[i].rt_gc) g_il2cpp.gchandle_free(g_mini_pool[i].rt_gc);
+    }
+    memset(&g_mini_pool[i], 0, sizeof(g_mini_pool[i]));
+  }
+  g_mini_pool_count     = 0;
+  g_mini_pool_rt_native = NULL;
+  g_uid_kind_count      = 0;
+  g_mini_map_log_done   = 0;
+}
+
+static MiniNpcSlot *nd_get_mini_npc_slot(int idx, void *mini_rt) {
+  if (idx < 0 || idx >= MINI_NPC_POOL_MAX) return NULL;
+  if (idx < g_mini_pool_count) {
+    MiniNpcSlot *s = &g_mini_pool[idx];
+    void *go = (s->go_gc && g_il2cpp.gchandle_get_target) ? g_il2cpp.gchandle_get_target(s->go_gc) : NULL;
+    if (go && *(void **)((uint8_t *)go + 0x10) != NULL)
+      return s;
+  }
+  if (!g_go_cls || !g_rawimg_type_obj || !g_il2cpp.object_new || !g_fn_go_ctor_str ||
+      !g_fn_go_add_comp || !g_fn_tf_set_parent || !g_fn_gr_get_rt ||
+      !g_il2cpp.gchandle_new || !g_il2cpp.string_new)
+    return NULL;
+
+  void *go = g_il2cpp.object_new(g_go_cls);
+  if (!go) return NULL;
+  void *nm = g_il2cpp.string_new("NpcMiniPin");
+  g_fn_go_ctor_str(go, nm, NULL);
+  if (*(void **)((uint8_t *)go + 0x10) == NULL) return NULL;
+
+  void *ri = g_fn_go_add_comp(go, g_rawimg_type_obj, NULL);
+  if (!ri || *(void **)((uint8_t *)ri + 0x10) == NULL) return NULL;
+  if (g_fn_gr_set_raycast) g_fn_gr_set_raycast(ri, 0u, NULL);
+  void *rt = g_fn_gr_get_rt(ri, NULL);
+  if (!rt || *(void **)((uint8_t *)rt + 0x10) == NULL) return NULL;
+  g_fn_tf_set_parent(rt, mini_rt, 0u, NULL);
+  if (g_fn_tf_set_sib) g_fn_tf_set_sib(rt, 1, NULL);
+
+  NdVec2 half = { 0.5f, 0.5f };
+  if (g_fn_rt_set_amin)  g_fn_rt_set_amin(rt, half, NULL);
+  if (g_fn_rt_set_amax)  g_fn_rt_set_amax(rt, half, NULL);
+  if (g_fn_rt_set_pivot) g_fn_rt_set_pivot(rt, half, NULL);
+
+  MiniNpcSlot *slot = &g_mini_pool[idx];
+  if (idx < g_mini_pool_count && g_il2cpp.gchandle_free) {
+    if (slot->go_gc) g_il2cpp.gchandle_free(slot->go_gc);
+    if (slot->ri_gc) g_il2cpp.gchandle_free(slot->ri_gc);
+    if (slot->rt_gc) g_il2cpp.gchandle_free(slot->rt_gc);
+  }
+  slot->go_gc   = g_il2cpp.gchandle_new(go, 0);
+  slot->ri_gc   = g_il2cpp.gchandle_new(ri, 0);
+  slot->rt_gc   = g_il2cpp.gchandle_new(rt, 0);
+  slot->tex_idx = -1;
+  slot->last_sz = 0.0f;
+  slot->active  = 2;
+  if (idx >= g_mini_pool_count) g_mini_pool_count = idx + 1;
+  return slot;
+}
+
+static void hk_mh_update_qmarks(void *self, float u, float v, float w, float h, void *mi) {
+  if (g_orig_mh_update_qmarks)
+    g_orig_mh_update_qmarks(self, u, v, w, h, mi);
+
+  if (!self || !g_fn_mh_mini_uv || !g_fn_ri_get_uvrect || !g_fn_comp_get_go ||
+      !g_fn_comp_get_tf || !g_fn_tf_get_pos || !g_fn_rt_set_apos || !g_fn_rt_set_size ||
+      !g_fn_ri_set_tex || !g_fn_go_set_active2 || !g_il2cpp.gchandle_get_target)
+    return;
+
+  void *mini_rt  = *(void **)((uint8_t *)self + g_mh_off_mini_rt);
+  void *mini_raw = *(void **)((uint8_t *)self + g_mh_off_mini_raw);
+  void *npcs     = *(void **)((uint8_t *)self + g_mh_off_npcs);
+  if (!mini_rt || !mini_raw || *(void **)((uint8_t *)mini_rt + 0x10) == NULL ||
+      *(void **)((uint8_t *)mini_raw + 0x10) == NULL) {
+    if (g_mini_pool_count > 0) nd_reset_mini_npc_pool();
+    return;
+  }
+
+  void *rt_native = *(void **)((uint8_t *)mini_rt + 0x10);
+  if (g_mini_pool_rt_native != rt_native) {
+    nd_reset_mini_npc_pool();
+    g_mini_pool_rt_native = rt_native;
+  }
+
+  nd_init_npc_icon_textures();
+  if (!g_npc_icons_ready) return;
+
+  NdRect uv = g_fn_ri_get_uvrect(mini_raw, NULL);
+  if (uv.w <= 1e-5f || uv.h <= 1e-5f || w <= 1.0f || h <= 1.0f) return;
+
+  uint8_t expanded = g_mh_off_mini_exp ? *(const uint8_t *)((const uint8_t *)self + g_mh_off_mini_exp) : 0u;
+  int is_big = (expanded != 0u || w >= 260.0f) ? 1 : 0;
+
+  int used = 0;
+  int npc_total = 0;
+  int func_total = 0;
+
+  if (npcs) {
+    uint32_t nlen = *(const uint32_t *)((const uint8_t *)npcs + 24);
+    void **nelems = (void **)((uint8_t *)npcs + 32);
+    npc_total = (int)nlen;
+    for (uint32_t i = 0; i < nlen && used < MINI_NPC_POOL_MAX; i++) {
+      void *npc = nelems[i];
+      if (!npc || *(void **)((uint8_t *)npc + 0x10) == NULL) continue;
+      if (g_fn_go_active_hier) {
+        void *ngo = g_fn_comp_get_go(npc, NULL);
+        if (!ngo || !g_fn_go_active_hier(ngo, NULL)) continue;
+      }
+
+      int kind = nd_classify_npc_icon(npc);
+      if (kind < NPC_ICON_TALK) func_total++;
+      if (kind == NPC_ICON_TALK && !is_big) continue;
+
+      void *ntf = g_fn_comp_get_tf(npc, NULL);
+      if (!ntf) continue;
+      NdVec3 pos = g_fn_tf_get_pos(ntf, NULL);
+      float nu = 0.0f, nv = 0.0f;
+      if (!g_fn_mh_mini_uv(pos, &nu, &nv, NULL)) continue;
+
+      float nx = (nu - uv.x) / uv.w;
+      float ny = (nv - uv.y) / uv.h;
+      if (nx < 0.02f || nx > 0.98f || ny < 0.02f || ny > 0.98f) continue;
+
+      MiniNpcSlot *slot = nd_get_mini_npc_slot(used, mini_rt);
+      if (!slot) break;
+      void *go  = g_il2cpp.gchandle_get_target(slot->go_gc);
+      void *ri  = g_il2cpp.gchandle_get_target(slot->ri_gc);
+      void *rt  = g_il2cpp.gchandle_get_target(slot->rt_gc);
+      void *tex = g_il2cpp.gchandle_get_target(g_npc_icon_tex_gc[kind]);
+      if (!go || !ri || !rt || !tex) continue;
+
+      if (slot->tex_idx != kind) {
+        g_fn_ri_set_tex(ri, tex, NULL);
+        slot->tex_idx = kind;
+      }
+      float sz = (kind == NPC_ICON_TALK) ? 7.0f : (is_big ? 18.0f : 13.0f);
+      if (slot->last_sz != sz) {
+        NdVec2 svec = { sz, sz };
+        g_fn_rt_set_size(rt, svec, NULL);
+        slot->last_sz = sz;
+      }
+      NdVec2 pvec = { (nx - 0.5f) * w, (ny - 0.5f) * h };
+      g_fn_rt_set_apos(rt, pvec, NULL);
+      if (slot->active != 1u) {
+        g_fn_go_set_active2(go, 1u, NULL);
+        slot->active = 1u;
+      }
+      used++;
+    }
+  }
+
+  for (int i = used; i < g_mini_pool_count; i++) {
+    MiniNpcSlot *slot = &g_mini_pool[i];
+    if (slot->active != 0u) {
+      void *go = slot->go_gc ? g_il2cpp.gchandle_get_target(slot->go_gc) : NULL;
+      if (go && *(void **)((uint8_t *)go + 0x10) != NULL)
+        g_fn_go_set_active2(go, 0u, NULL);
+      slot->active = 0u;
+    }
+  }
+
+  if (!g_mini_map_log_done && npc_total > 0) {
+    g_mini_map_log_done = 1;
+    LOGI("il2cpp", "Minimap NPC icons: map npcs=%d, functional=%d, visible=%d (big=%d w=%.0f)",
+         npc_total, func_total, used, is_big, w);
+  }
+}
+
 static int g_runtime_hooks_installed = 0;
 
 static void *find_image_by_name(void *domain, const char *target_dll) {
@@ -4803,6 +5582,7 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
       g_fn_fury_get_val  = (fn_f32_0_s)resolve_method_ptr(acs_img, "NineD.UI", "Fury", "get_Value", 0);
       g_fn_fury_get_mode = (fn_i32_0_s)resolve_method_ptr(acs_img, "NineD.UI", "Fury", "get_Mode", 0);
       g_fn_fury_apply    = (fn_v_i32_i32_i32)resolve_method_ptr(acs_img, "NineD.UI", "Fury", "Apply", 3);
+      g_fn_gs_ui         = (fn_v_p)resolve_method_ptr(acs_img, "NineD.Audio", "GameSounds", "UI", 1);
       uintptr_t fn_ftick = resolve_method_ptr(acs_img, "NineD.UI", "Fury", "Tick", 1);
       uintptr_t fn_apdmg = resolve_method_ptr(acs_img, "NineD.GameCore", "Combatant", "ApplyDamage", 2);
       if (fn_ftick) g_orig_fury_tick    = (fn_v_f32)hook_arm64_trampoline(fn_ftick, (uintptr_t)hk_fury_tick);
@@ -5126,6 +5906,137 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
            (void *)g_fn_go_add_comp, g_as_type_obj, (void *)g_orig_sr_play_sound,
            vfx_h, (void *)g_fn_cloth_refine_spawn, (void *)g_fn_setbonus_aura,
            stance_h, (void *)g_fn_anim_crossfade_sf, npc_h);
+
+      /* v1.0.2 Fixes: BuffBar Y shift, Durability heal/rate, Strict Bag open, Minimap NPC icons */
+      int v102_h = 0;
+
+      /* 4. HudBuffBar.Build Y offset */
+      uintptr_t fn_buff_build = resolve_method_ptr(acs_img, "NineD.UI", "HudBuffBar", "Build", 4);
+      if (fn_buff_build) {
+        g_orig_hud_buffbar_build = (fn_hud_buffbar_build)hook_arm64_trampoline(
+            fn_buff_build, (uintptr_t)hk_hud_buffbar_build);
+        if (g_orig_hud_buffbar_build) v102_h++;
+      }
+
+      /* 5. Durability heal legacy durMax==100 */
+      void *bi_cls2 = g_il2cpp.class_from_name(acs_img, "NineD.Items", "BagItem");
+      if (bi_cls2 && g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset) {
+        void *f;
+        f = g_il2cpp.class_get_field_from_name(bi_cls2, "durCur"); if (f) g_bi_off_dur_cur = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(bi_cls2, "durMax"); if (f) g_bi_off_dur_max = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(bi_cls2, "qty");    if (f) g_bi_off_qty     = g_il2cpp.field_get_offset(f);
+      }
+      g_fn_er_get_item = (fn_er_get_item)resolve_method_ptr(acs_img, "NineD.Items", "EquipRules", "Get", 1);
+      uintptr_t fn_er_ed = resolve_method_ptr(acs_img, "NineD.Items", "EquipRules", "EnsureDur", 1);
+      if (fn_er_ed) {
+        g_orig_er_ensure_dur = (fn_er_ensure_dur)hook_arm64_trampoline(fn_er_ed, (uintptr_t)hk_equip_ensure_dur);
+        if (g_orig_er_ensure_dur) v102_h++;
+      }
+
+      /* 2. Strict bag open + full-bag notice */
+      void *pi_cls2  = g_il2cpp.class_from_name(acs_img, "NineD.Items", "PlayerItems");
+      void *eq_cls2  = g_il2cpp.class_from_name(acs_img, "NineD.Items", "Equipment");
+      void *inv_cls2 = g_il2cpp.class_from_name(acs_img, "NineD.Items", "Inventory");
+      if (g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset) {
+        void *f;
+        if (pi_cls2)  {
+          f = g_il2cpp.class_get_field_from_name(pi_cls2, "<Bag>k__BackingField");  if (f) g_pi_off_bag  = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(pi_cls2, "<Worn>k__BackingField"); if (f) g_pi_off_worn = g_il2cpp.field_get_offset(f);
+        }
+        if (eq_cls2)  { f = g_il2cpp.class_get_field_from_name(eq_cls2, "Slots"); if (f) g_eq_off_slots = g_il2cpp.field_get_offset(f); }
+        if (inv_cls2) { f = g_il2cpp.class_get_field_from_name(inv_cls2, "IsOpen"); if (f) g_inv_off_isopen = g_il2cpp.field_get_offset(f); }
+      }
+      int bco_ok = 0, fe_ok = 0, fc_ok = 0;
+      uintptr_t fn_bco = resolve_method_ptr(acs_img, "NineD.Items", "PlayerItems", "BagCellOpen", 1);
+      if (fn_bco) {
+        hook_arm64(fn_bco, (uintptr_t)hk_pi_bag_cell_open);
+        bco_ok = 1;
+        v102_h++;
+      }
+      uintptr_t fn_fe = resolve_method_ptr(acs_img, "NineD.Items", "Inventory", "FirstEmpty", 0);
+      if (fn_fe) {
+        hook_arm64(fn_fe, (uintptr_t)hk_inv_first_empty);
+        fe_ok = 1;
+        v102_h++;
+      }
+      uintptr_t fn_fc = resolve_method_ptr(acs_img, "NineD.Items", "Inventory", "FreeCells", 0);
+      if (fn_fc) {
+        hook_arm64(fn_fc, (uintptr_t)hk_inv_free_cells);
+        fc_ok = 1;
+        v102_h++;
+      }
+      uintptr_t fn_pui = resolve_method_ptr(acs_img, "NineD.Items", "PlayerItems", "PickUpItem", 5);
+      if (fn_pui) {
+        g_orig_pi_pickup_item = (fn_pi_pickup_item)hook_arm64_trampoline(fn_pui, (uintptr_t)hk_pi_pickup_item);
+        if (g_orig_pi_pickup_item) v102_h++;
+      }
+
+      /* 1. Minimap & Expanded Big Map NPC Icons */
+      g_go_cls    = g_il2cpp.class_from_name(core_img, "UnityEngine", "GameObject");
+      g_tex2d_cls = g_il2cpp.class_from_name(core_img, "UnityEngine", "Texture2D");
+      if (ui_img && g_il2cpp.class_get_type && g_il2cpp.type_get_object) {
+        void *ri_cls = g_il2cpp.class_from_name(ui_img, "UnityEngine.UI", "RawImage");
+        if (ri_cls) {
+          void *ri_ty = g_il2cpp.class_get_type(ri_cls);
+          if (ri_ty)
+            g_rawimg_type_obj = g_il2cpp.type_get_object(ri_ty);
+        }
+        g_fn_ri_set_tex     = (fn_ri_set_tex)resolve_method_ptr(ui_img, "UnityEngine.UI", "RawImage", "set_texture", 1);
+        g_fn_ri_get_uvrect  = (fn_ri_get_uvrect)resolve_method_ptr(ui_img, "UnityEngine.UI", "RawImage", "get_uvRect", 0);
+        g_fn_gr_set_raycast = (fn_gr_set_raycast)resolve_method_ptr(ui_img, "UnityEngine.UI", "Graphic", "set_raycastTarget", 1);
+        g_fn_gr_get_rt      = (fn_gr_get_rt)resolve_method_ptr(ui_img, "UnityEngine.UI", "Graphic", "get_rectTransform", 0);
+      }
+      g_fn_go_ctor_str    = (fn_go_ctor_str)resolve_method_ptr_param_substr(core_img, "UnityEngine", "GameObject", ".ctor", 1, 0, "String");
+      g_fn_go_set_active2 = (fn_go_set_active_bool)resolve_method_ptr(core_img, "UnityEngine", "GameObject", "SetActive", 1);
+      g_fn_go_active_hier = (fn_go_get_bool)resolve_method_ptr(core_img, "UnityEngine", "GameObject", "get_activeInHierarchy", 0);
+      if (!g_fn_comp_get_go)
+        g_fn_comp_get_go  = (fn_comp_get_go)resolve_method_ptr(core_img, "UnityEngine", "Component", "get_gameObject", 0);
+      g_fn_comp_get_tf    = (fn_comp_get_obj)resolve_method_ptr(core_img, "UnityEngine", "Component", "get_transform", 0);
+      g_fn_tf_get_pos     = (fn_tf_get_pos)resolve_method_ptr(core_img, "UnityEngine", "Transform", "get_position", 0);
+      g_fn_tf_set_parent  = (fn_tf_set_parent)resolve_method_ptr(core_img, "UnityEngine", "Transform", "SetParent", 2);
+      g_fn_tf_set_sib     = (fn_tf_set_sib)resolve_method_ptr(core_img, "UnityEngine", "Transform", "SetSiblingIndex", 1);
+      g_fn_rt_set_amin    = (fn_rt_set_v2)resolve_method_ptr(core_img, "UnityEngine", "RectTransform", "set_anchorMin", 1);
+      g_fn_rt_set_amax    = (fn_rt_set_v2)resolve_method_ptr(core_img, "UnityEngine", "RectTransform", "set_anchorMax", 1);
+      g_fn_rt_set_pivot   = (fn_rt_set_v2)resolve_method_ptr(core_img, "UnityEngine", "RectTransform", "set_pivot", 1);
+      g_fn_rt_set_apos    = (fn_rt_set_v2)resolve_method_ptr(core_img, "UnityEngine", "RectTransform", "set_anchoredPosition", 1);
+      g_fn_rt_set_size    = (fn_rt_set_v2)resolve_method_ptr(core_img, "UnityEngine", "RectTransform", "set_sizeDelta", 1);
+      g_fn_tex_ctor2      = (fn_tex_ctor2)resolve_method_ptr(core_img, "UnityEngine", "Texture2D", ".ctor", 2);
+      g_fn_tex_set_pixel  = (fn_tex_set_pixel)resolve_method_ptr(core_img, "UnityEngine", "Texture2D", "SetPixel", 3);
+      g_fn_tex_apply0     = (fn_tex_apply0)resolve_method_ptr(core_img, "UnityEngine", "Texture2D", "Apply", 0);
+      g_fn_tex_set_filter = (fn_tex_set_filter)resolve_method_ptr(core_img, "UnityEngine", "Texture", "set_filterMode", 1);
+      g_fn_obj_dont_destroy = (fn_obj_dont_destroy)resolve_method_ptr(core_img, "UnityEngine", "Object", "DontDestroyOnLoad", 1);
+
+      g_npc_role_db_cls = g_il2cpp.class_from_name(acs_img, "NineD.Npc", "NpcRoleDatabase");
+      g_fn_npc_db_get   = (fn_npc_db_get)resolve_method_ptr(acs_img, "NineD.Npc", "NpcRoleDatabase", "Get", 1);
+      g_fn_mh_mini_uv   = (fn_mh_mini_uv)resolve_method_ptr(acs_img, "NineD.UI", "MobileHud", "MiniUV", 3);
+
+      void *mh_cls2 = g_il2cpp.class_from_name(acs_img, "NineD.UI", "MobileHud");
+      void *ni_cls2 = g_il2cpp.class_from_name(acs_img, "NineD.Npc", "NpcInteractable");
+      if (g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset) {
+        void *f;
+        if (mh_cls2) {
+          f = g_il2cpp.class_get_field_from_name(mh_cls2, "_miniMapRt");    if (f) g_mh_off_mini_rt  = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(mh_cls2, "_miniRaw");      if (f) g_mh_off_mini_raw = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(mh_cls2, "_npcs");         if (f) g_mh_off_npcs     = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(mh_cls2, "_miniExpanded"); if (f) g_mh_off_mini_exp = g_il2cpp.field_get_offset(f);
+        }
+        if (ni_cls2) {
+          f = g_il2cpp.class_get_field_from_name(ni_cls2, "uid");         if (f) g_npc_off_uid   = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(ni_cls2, "title");       if (f) g_npc_off_title = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(ni_cls2, "displayName"); if (f) g_npc_off_dname = g_il2cpp.field_get_offset(f);
+        }
+      }
+
+      uintptr_t fn_qm = resolve_method_ptr(acs_img, "NineD.UI", "MobileHud", "UpdateMinimapQuestMarks", 4);
+      if (fn_qm && g_fn_mh_mini_uv && g_fn_ri_get_uvrect && g_fn_go_ctor_str && g_rawimg_type_obj) {
+        g_orig_mh_update_qmarks = (fn_mh_update_qmarks)hook_arm64_trampoline(fn_qm, (uintptr_t)hk_mh_update_qmarks);
+        if (g_orig_mh_update_qmarks) v102_h++;
+      }
+
+      LOGI("il2cpp", "v1.0.2 fixes active (%d/7): buff=%p dur=%p bag=(%d,%d,%d,%p) map=%p uv=%p db=%p",
+           v102_h, (void *)g_orig_hud_buffbar_build, (void *)g_orig_er_ensure_dur,
+           bco_ok, fe_ok, fc_ok, (void *)g_orig_pi_pickup_item,
+           (void *)g_orig_mh_update_qmarks, (void *)g_fn_mh_mini_uv, (void *)g_fn_npc_db_get);
     }
   }
   LOGI("il2cpp", "Hooked %d/10 offline/backend/hud/camera/mob/warp Assembly-CSharp methods", game_hooked);

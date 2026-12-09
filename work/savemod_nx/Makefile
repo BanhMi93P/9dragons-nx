@@ -12,7 +12,7 @@ include $(DEVKITPRO)/libnx/switch_rules
 TARGET      := 9d_admin
 APP_TITLE   := 9Dragons Admin Tool
 APP_AUTHOR  := Banh Mi
-APP_VERSION := 0.1
+APP_VERSION := 0.2
 APP_ICON    := $(TOPDIR)/icon.jpg
 export APP_TITLE APP_AUTHOR APP_VERSION APP_ICON
 

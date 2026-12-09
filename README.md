@@ -71,6 +71,21 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 
 ---
 
+## Thay Đổi Phiên Bản v1.0.2
+
+### Game Client (`9dragons_nx.nro` — NACP `1.0.2`)
+- **Icon NPC theo chức năng trên Minimap & Map lớn mở rộng**: Tự sinh `8` texture pixel `16×16` phân biệt `Thợ rèn / Sửa đồ`, `Kho`, `Dược / Y quán`, `Cửa hàng`, `Dịch chuyển`, `Sư phụ / Môn phái`, `Sự kiện / Thu thập` (cùng chấm thoại nhỏ khi mở Map lớn `_miniExpanded`) qua `NpcRoleDatabase.Get(uid)` (fallback theo tên/chức danh tiếng Việt), hiển thị trên `_miniMapRt` theo tọa độ `MiniUV`.
+- **Khóa chặt Balo theo túi đang gắn & Cảnh báo đầy túi**: Thay thế trực tiếp (`hook_arm64`) `PlayerItems.BagCellOpen`, `Inventory.FirstEmpty`, `Inventory.FreeCells` theo các túi đang trang bị (`Worn[23/24/21/22]`, giữ nguyên rương Kho NPC) và phát thông báo *"Túi đồ đã đầy, không còn chỗ trống."* khi nhặt đồ vượt quá sức chứa mở; vẫn giữ hiển thị các trang cũ đang còn sẵn vật phẩm để người chơi di chuyển/bán/cất kho mà không mất đồ.
+- **Thanh Nộ mượt, cân bằng tốc độ tích & duy trì âm thanh suốt 50 giây**: Chặn cộng tràn khi thanh Nộ đang tự tụt ở `Mode 1`; hạ mức tích Nộ offline về `+25` đánh trúng / `+20` bị đánh / `+80` hạ quái (`Max = 10,000`, giữ chuẩn bản Mobile `Mode 1 = 200s`, `Mode 2 = 50s`); tự phát lặp `AngerFire01.wav` (`12.50s`) mỗi `12.4s` khi `Mode 2` còn trên `12s` (`Value > 2400`) để âm thanh không bị ngắt giữa chừng.
+- **Hạ hàng Icon Buff ngang thanh HP**: Dịch `HudBuffBar` xuống `+ scale * 31.0f` (`+10` → `+41`), không còn che khuất chỉ số `[Lv]` của nhân vật.
+- **Sửa Độ bền hiển thị lệch (`100`) & giữ chuẩn hao mòn Mobile**: Tự động chuyển các trang bị cũ bị kẹt `durMax == 100` (từ save cũ / `9d_admin` v0.1) sang đúng `dm` thực tế của `equip_rt` (chấm dứt lỗi hiển thị đầy nhưng nhấp nháy sắp hư và tụt quá nhanh), giữ nguyên tốc độ hao mòn chuẩn gốc Mobile v0.3.61 (`1×`).
+
+### Công Cụ Admin (`9d_admin.nro` — NACP `0.2`)
+- **Tôn trọng ô Balo đang mở**: `admin_add_item()` kiểm tra túi đang gắn ở `worn[23/24/21/22]` và báo đầy túi khi hết ô mở thay vì ghi tràn sang ô `50..124`.
+- **Chuẩn hóa Độ bền vật phẩm**: Thêm đồ mới với mặc định `durCur = 0, durMax = 0` để game tự khởi tạo đúng `dm` từ `equip_rt`, sửa chức năng Phục hồi độ bền và hiển thị đúng giá trị UI `(v + 99) / 100`.
+
+---
+
 ## Thay Đổi Phiên Bản v1.0.1
 
 ### Game Client (`9dragons_nx.nro` — NACP `1.0.1`)
@@ -89,9 +104,9 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 
 ## Hướng Dẫn Cài Đặt (Từ Release)
 
-Tải **cả 2** file nén mới nhất tại trang [Releases](../../releases) (nếu đang nâng cấp từ `v1.0.0`, chỉ cần tải **`9dragons_nx_v1.0.1_base.zip`**):
-1. `9dragons_nx_v1.0.1_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
-2. `9dragons_nx_v1.0.1_packs.zip` — gồm gói dữ liệu map/model (`assets/packs/`).
+Tải **cả 2** file nén mới nhất tại trang [Releases](../../releases) (nếu đang nâng cấp từ `v1.0.0` / `v1.0.1`, chỉ cần tải **`9dragons_nx_v1.0.2_base.zip`**):
+1. `9dragons_nx_v1.0.2_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
+2. `9dragons_nx_v1.0.2_packs.zip` — gồm gói dữ liệu map/model (`assets/packs/`).
 
 Giải nén cả 2 file vào **thư mục gốc của thẻ nhớ Switch (`sdmc:/`)**, chọn ghi đè/gộp thư mục khi được hỏi để có cấu trúc như sau:
 

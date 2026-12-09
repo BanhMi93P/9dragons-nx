@@ -23,6 +23,20 @@ static const char *tab_name(int i) {
   return g_admin.lang ? TAB_NAMES_EN[i] : TAB_NAMES_VI[i];
 }
 
+static void format_dur_ui(const JsonVal *it, char *out, size_t sz) {
+  int64_t dc = json_obj_get_i64(it, "durCur", 0);
+  int64_t dm = json_obj_get_i64(it, "durMax", 0);
+  if (dm <= 0) {
+    snprintf(out, sz, "Auto");
+  } else if (dm == 100) {
+    snprintf(out, sz, "%lld%%*", (long long)(dc < 0 ? 0 : (dc > 100 ? 100 : dc)));
+  } else {
+    int64_t ui_c = (dc > 0) ? ((dc + 99) / 100) : 0;
+    int64_t ui_m = (dm + 99) / 100;
+    snprintf(out, sz, "%lld/%lld", (long long)ui_c, (long long)ui_m);
+  }
+}
+
 static const char *ITEM_CATS_VI[] = {
   "Tất Cả", "Vũ Khí", "Áo", "Quần", "Giày",
   "Phụ Kiện", "Set Trang Bị", "Ngoại Trang", "Item", "Công Cụ"
@@ -293,16 +307,17 @@ static void draw_item_detail_card(int x, int y, int w, int h, const DbItem *db,
     int is_bound = (json_obj_get_i64(owned_item, "bound", 0) != 0 ||
                     json_obj_get_bool(owned_item, "bound", 0) != 0);
     int64_t cuuthan = json_obj_get_i64(owned_item, "cuuThan", 0);
+    char dbuf[48];
+    format_dur_ui(owned_item, dbuf, sizeof(dbuf));
     char obuf[192];
     snprintf(obuf, sizeof(obuf),
-             TR("Ô #%lld | SL:%lld | +%lld | %lld lỗ | Bền:%lld/%lld%s%s",
-                "Slot #%lld | Qty:%lld | +%lld | %lld sock | Dur:%lld/%lld%s%s"),
+             TR("Ô #%lld | SL:%lld | +%lld | %lld lỗ | Bền:%s%s%s",
+                "Slot #%lld | Qty:%lld | +%lld | %lld sock | Dur:%s%s%s"),
              (long long)json_obj_get_i64(owned_item, "slot", 0),
              (long long)json_obj_get_i64(owned_item, "qty", 1),
              (long long)json_obj_get_i64(owned_item, "refine", 0),
              (long long)json_obj_get_i64(owned_item, "holes", 0),
-             (long long)json_obj_get_i64(owned_item, "durCur", 100),
-             (long long)json_obj_get_i64(owned_item, "durMax", 100),
+             dbuf,
              cuuthan > 0 ? TR(" | CửuThần", " | 9God") : "",
              is_bound ? TR(" | [Khóa]", " | [Bound]") : "");
     gfx_text_trunc(&g_font16, x + 14, cy, w - 28, C_GREEN, obuf);
@@ -1045,9 +1060,15 @@ static void handle_modal_input(uint64_t kdown, int tap, int sb_held, int tx, int
             strcmp(it->category, "Box") == 0) {
           if (swkbd_edit_i64(TR("Số lượng thêm", "Quantity to add"), 5, 1, 9999, &qv)) qty = (int)qv;
         }
-        admin_add_item((int)g_ui.item_dest, it->category, it->id, qty, 0);
-        ui_toast(C_GREEN, TR("Đã thêm: %s (x%d)", "Added: %s (x%d)"), it->name, qty);
-        g_ui.modal = MODAL_NONE;
+        int add_rc = admin_add_item((int)g_ui.item_dest, it->category, it->id, qty, 0);
+        if (add_rc == -2) {
+          ui_toast(C_ORANGE, "%s", TR("Túi đồ đã đầy! Gắn thêm balo hoặc thêm vào Kho.", "Bag is full! Equip a bag or add to Storage."));
+        } else if (add_rc < 0) {
+          ui_toast(C_RED, "%s", TR("Không thể thêm vật phẩm này.", "Cannot add this item."));
+        } else {
+          ui_toast(C_GREEN, TR("Đã thêm: %s (x%d)", "Added: %s (x%d)"), it->name, qty);
+          g_ui.modal = MODAL_NONE;
+        }
       }
     }
     free(matches);
@@ -1119,9 +1140,14 @@ static void handle_modal_input(uint64_t kdown, int tap, int sb_held, int tx, int
       if (iv > 4) iv = 4;
       json_obj_set_i64(it, "holes", iv);
     } else if (g_ui.m_sel == 4 && (d || a)) {
-      json_obj_set_i64(it, "durCur", 100);
-      json_obj_set_i64(it, "durMax", 100);
-      ui_toast(C_GREEN, "%s", TR("Đã sửa đầy độ bền 100/100!", "Repaired durability to 100/100!"));
+      int64_t dm = json_obj_get_i64(it, "durMax", 0);
+      if (dm <= 100) {
+        json_obj_set_i64(it, "durCur", 0);
+        json_obj_set_i64(it, "durMax", 0);
+      } else {
+        json_obj_set_i64(it, "durCur", dm);
+      }
+      ui_toast(C_GREEN, "%s", TR("Đã phục hồi độ bền!", "Repaired durability to full!"));
     } else if (g_ui.m_sel == 5 && (d || a)) {
       iv = json_obj_get_i64(it, "cuuThan", 0);
       json_obj_set_i64(it, "cuuThan", iv ? 0 : 1);
@@ -2006,7 +2032,7 @@ static void draw_modal(void) {
       TR("Cấp Cường Hóa (+Refine)", "Refine Level (+Refine)"),
       "Extreme",
       TR("Số lỗ khảm (Holes)", "Socket Holes"),
-      TR("Phục hồi Độ Bền (100/100)", "Repair Durability (100/100)"),
+      TR("Phục hồi Độ Bền", "Repair Durability"),
       TR("Cửu Thân (CuuThan)", "Nine-Spirit (CuuThan)"),
       TR("Khóa (Bound)", "Bound Status"),
       TR("XÓA VẬT PHẨM NÀY", "DELETE THIS ITEM")
@@ -2017,7 +2043,9 @@ static void draw_modal(void) {
     snprintf(vs[1], 64, "+%lld", (long long)json_obj_get_i64(it, "refine", 0));
     snprintf(vs[2], 64, "%lld", (long long)json_obj_get_i64(it, "extreme", 0));
     snprintf(vs[3], 64, TR("%lld lỗ", "%lld holes"), (long long)json_obj_get_i64(it, "holes", 0));
-    snprintf(vs[4], 64, TR("%lld/%lld [A: Sửa]", "%lld/%lld [A: Repair]"), (long long)json_obj_get_i64(it, "durCur", 100), (long long)json_obj_get_i64(it, "durMax", 100));
+    char dbuf[48];
+    format_dur_ui(it, dbuf, sizeof(dbuf));
+    snprintf(vs[4], 64, TR("%s [A: Sửa]", "%s [A: Repair]"), dbuf);
     snprintf(vs[5], 64, "%lld", (long long)json_obj_get_i64(it, "cuuThan", 0));
     snprintf(vs[6], 64, "%s", is_bound ? TR("KHÓA", "BOUND") : TR("KHÔNG KHÓA", "UNBOUND"));
     snprintf(vs[7], 64, "%s", TR("[Nhấn A để Xóa]", "[Press A to Delete]"));

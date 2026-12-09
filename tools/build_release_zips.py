@@ -14,7 +14,7 @@ OUT_GAME = ROOT / "output" / "9dragons_nx"
 OUT_ADMIN = ROOT / "output" / "9d_admin"
 RELEASE_DIR = ROOT / "release"
 
-DEFAULT_VERSION = "v1.0.1"
+DEFAULT_VERSION = "v1.0.2"
 BASE_ZIP = RELEASE_DIR / f"9dragons_nx_{DEFAULT_VERSION}_base.zip"
 PACKS_ZIP = RELEASE_DIR / f"9dragons_nx_{DEFAULT_VERSION}_packs.zip"
 
@@ -119,7 +119,7 @@ def build_packs_zip() -> None:
 def main() -> None:
     global BASE_ZIP, PACKS_ZIP
     ap = argparse.ArgumentParser(description="Build 9Dragons NX GitHub Release zip archives.")
-    ap.add_argument("--version", default=DEFAULT_VERSION, help="Release version tag prefix (default: v1.0.1)")
+    ap.add_argument("--version", default=DEFAULT_VERSION, help="Release version tag prefix (default: v1.0.2)")
     args = ap.parse_args()
     BASE_ZIP = RELEASE_DIR / f"9dragons_nx_{args.version}_base.zip"
     PACKS_ZIP = RELEASE_DIR / f"9dragons_nx_{args.version}_packs.zip"

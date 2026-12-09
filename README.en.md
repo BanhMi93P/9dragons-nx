@@ -71,6 +71,21 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 
 ---
 
+## Changelog — v1.0.2
+
+### Game Client (`9dragons_nx.nro` — NACP `1.0.2`)
+- **Functional NPC Icons on Minimap & Expanded Map**: Generates `8` distinct `16×16` pixel textures (`Blacksmith / Repair`, `Storage`, `Medicine / Clinic`, `Shop`, `Warp / Courier`, `Clan Master`, `Event / Gather`, plus small talk dots when `_miniExpanded` is open) classified via `NpcRoleDatabase.Get(uid)` (with Vietnamese title/displayName fallback) and positioned under `_miniMapRt` via `MiniUV`.
+- **Strict Equipped Bag Slots & Full-Bag Warning**: Replaces `PlayerItems.BagCellOpen`, `Inventory.FirstEmpty`, and `Inventory.FreeCells` in-place via `hook_arm64` to match equipped bag pouches (`Worn[23/24/21/22]`, leaving NPC storage intact) and shows *"Túi đồ đã đầy, không còn chỗ trống."* when picking up items with no open slots left; existing non-empty overflow pages remain visible so legacy items can still be moved, sold, or stored without loss.
+- **Smooth Fury Drain, Rebalanced Fill Rate & Full 50s Burst Audio**: Prevents combat hits/kills from refilling `Mode 1` while the gauge is draining; rebalances offline Fury gain to `+25` hit dealt / `+20` hit taken / `+80` mob kill (`Max = 10,000`, keeping stock Mobile `Mode 1 = 200s`, `Mode 2 = 50s`); loops `AngerFire01.wav` (`12.50s`) every `12.4s` while `Mode == 2` and `Value > 2400` so burst SFX persists throughout the full `50s`.
+- **Lowered HudBuffBar Row Aligned with HP Bar**: Shifts `HudBuffBar.Build` down by `+ scale * 31.0f` (`+10` → `+41`), preventing buff icons from overlapping the player's `[Lv]` readout.
+- **Equipment Durability Scaling Fix & Stock Mobile Wear**: Automatically migrates legacy items stuck at `durMax == 100` (from older saves / `9d_admin` v0.1) to their actual `equip_rt` `dm` cap (fixing false full-bar display with low-durability blinking and excessive drain), while keeping stock Mobile v0.3.61 (`1×`) combat wear.
+
+### Admin Tool (`9d_admin.nro` — NACP `0.2`)
+- **Respect Unlocked Bag Pages**: `admin_add_item()` checks equipped bags in `worn[23/24/21/22]` and reports full bag instead of overflowing into slots `50..124`.
+- **Proper Durability Initialization & Repair**: Spawns new items with `durCur = 0, durMax = 0` so the game initializes exact `equip_rt` `dm` values, fixes the Repair action, and displays `(v + 99) / 100` UI durability values.
+
+---
+
 ## Changelog — v1.0.1
 
 ### Game Client (`9dragons_nx.nro` — NACP `1.0.1`)
@@ -89,9 +104,9 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 
 ## Installation (Release Archives)
 
-Download **both** latest archives from the [Releases](../../releases) page (if upgrading from `v1.0.0`, only **`9dragons_nx_v1.0.1_base.zip`** is required):
-1. `9dragons_nx_v1.0.1_base.zip` — `9dragons_nx.nro`, `9d_admin.nro`, runtime `.so` libraries, fonts, configs, and base `assets/`.
-2. `9dragons_nx_v1.0.1_packs.zip` — packed game data (`assets/packs/`).
+Download **both** latest archives from the [Releases](../../releases) page (if upgrading from `v1.0.0` or `v1.0.1`, only **`9dragons_nx_v1.0.2_base.zip`** is required):
+1. `9dragons_nx_v1.0.2_base.zip` — `9dragons_nx.nro`, `9d_admin.nro`, runtime `.so` libraries, fonts, configs, and base `assets/`.
+2. `9dragons_nx_v1.0.2_packs.zip` — packed game data (`assets/packs/`).
 
 Extract both archives directly to the root of your Switch microSD card (`sdmc:/`), merging folders when prompted so the final layout is:
 
