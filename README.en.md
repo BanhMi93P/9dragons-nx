@@ -71,6 +71,13 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 
 ---
 
+## Changelog — v1.0.3
+
+### Game Client (`9dragons_nx.nro` — NACP remains `1.0.2`)
+- **Fixed Solid White Square NPC Icons on Minimap & Expanded Map**: Protected all `8` runtime `16×16` NPC `Texture2D` assets with `HideFlags.HideAndDontSave` (`61`) so `Resources.UnloadUnusedAssets()` no longer destroys unloaded native textures after scene load; switched to mipmap-free `RGBA32` textures (`Clamp` + `Point`) with `Apply(false, false)`; added lazy native-pointer (`+0x10`) recovery; properly deactivated and `Object.Destroy`ed stale `NpcMiniPin` pool entries inside `nd_reset_mini_npc_pool()` on map expand/collapse; and verified `RawImage.get_texture()` before activating pin `GameObject`s.
+
+---
+
 ## Changelog — v1.0.2
 
 ### Game Client (`9dragons_nx.nro` — NACP `1.0.2`)
@@ -104,9 +111,9 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 
 ## Installation (Release Archives)
 
-Download **both** latest archives from the [Releases](../../releases) page (if upgrading from `v1.0.0` or `v1.0.1`, only **`9dragons_nx_v1.0.2_base.zip`** is required):
-1. `9dragons_nx_v1.0.2_base.zip` — `9dragons_nx.nro`, `9d_admin.nro`, runtime `.so` libraries, fonts, configs, and base `assets/`.
-2. `9dragons_nx_v1.0.2_packs.zip` — packed game data (`assets/packs/`).
+Download **both** latest archives from the [Releases](../../releases) page (if upgrading from `v1.0.0` / `v1.0.1` / `v1.0.2`, only **`9dragons_nx_v1.0.3_base.zip`** is required):
+1. `9dragons_nx_v1.0.3_base.zip` — `9dragons_nx.nro`, `9d_admin.nro`, runtime `.so` libraries, fonts, configs, and base `assets/`.
+2. `9dragons_nx_v1.0.3_packs.zip` — packed game data (`assets/packs/`).
 
 Extract both archives directly to the root of your Switch microSD card (`sdmc:/`), merging folders when prompted so the final layout is:
 

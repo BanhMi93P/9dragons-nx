@@ -71,6 +71,13 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 
 ---
 
+## Thay Đổi Phiên Bản v1.0.3
+
+### Game Client (`9dragons_nx.nro` — giữ NACP `1.0.2`)
+- **Sửa lỗi Icon NPC hiển thị thành ô vuông trắng trên Minimap & Map lớn mở rộng**: Gắn `HideFlags.HideAndDontSave` (`61`) cho cả `8` texture icon NPC `16×16` để không bị `Resources.UnloadUnusedAssets()` thu hồi ngay sau khi tải bản đồ; chuyển sang `Texture2D(16, 16, RGBA32, mipChain=false)` (`Clamp` + `Point`) kèm `Apply(false, false)`; kiểm tra con trỏ native (`+0x10`) và tự khôi phục texture khi cần; dọn bằng `Object.Destroy` trong `nd_reset_mini_npc_pool()` khi thu gọn/mở rộng bản đồ và kiểm tra `RawImage.get_texture()` trước khi bật hiển thị pin.
+
+---
+
 ## Thay Đổi Phiên Bản v1.0.2
 
 ### Game Client (`9dragons_nx.nro` — NACP `1.0.2`)
@@ -104,9 +111,9 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 
 ## Hướng Dẫn Cài Đặt (Từ Release)
 
-Tải **cả 2** file nén mới nhất tại trang [Releases](../../releases) (nếu đang nâng cấp từ `v1.0.0` / `v1.0.1`, chỉ cần tải **`9dragons_nx_v1.0.2_base.zip`**):
-1. `9dragons_nx_v1.0.2_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
-2. `9dragons_nx_v1.0.2_packs.zip` — gồm gói dữ liệu map/model (`assets/packs/`).
+Tải **cả 2** file nén mới nhất tại trang [Releases](../../releases) (nếu đang nâng cấp từ `v1.0.0` / `v1.0.1` / `v1.0.2`, chỉ cần tải **`9dragons_nx_v1.0.3_base.zip`**):
+1. `9dragons_nx_v1.0.3_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
+2. `9dragons_nx_v1.0.3_packs.zip` — gồm gói dữ liệu map/model (`assets/packs/`).
 
 Giải nén cả 2 file vào **thư mục gốc của thẻ nhớ Switch (`sdmc:/`)**, chọn ghi đè/gộp thư mục khi được hỏi để có cấu trúc như sau:
 

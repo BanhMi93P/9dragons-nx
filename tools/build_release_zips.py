@@ -14,7 +14,7 @@ OUT_GAME = ROOT / "output" / "9dragons_nx"
 OUT_ADMIN = ROOT / "output" / "9d_admin"
 RELEASE_DIR = ROOT / "release"
 
-DEFAULT_VERSION = "v1.0.2"
+DEFAULT_VERSION = "v1.0.3"
 BASE_ZIP = RELEASE_DIR / f"9dragons_nx_{DEFAULT_VERSION}_base.zip"
 PACKS_ZIP = RELEASE_DIR / f"9dragons_nx_{DEFAULT_VERSION}_packs.zip"
 

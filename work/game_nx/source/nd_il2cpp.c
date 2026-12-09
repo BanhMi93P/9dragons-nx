@@ -4507,10 +4507,16 @@ typedef void    (*fn_tf_set_parent)(void *tf, void *parent, uint8_t world_stays,
 typedef void    (*fn_tf_set_sib)(void *tf, int32_t idx, void *mi);
 typedef void    (*fn_rt_set_v2)(void *rt, NdVec2 v, void *mi);
 typedef void    (*fn_tex_ctor2)(void *tex, int32_t w, int32_t h, void *mi);
+typedef void    (*fn_tex_ctor4)(void *tex, int32_t w, int32_t h, int32_t fmt, uint8_t mip_chain, void *mi);
 typedef void    (*fn_tex_set_pixel)(void *tex, int32_t x, int32_t y, NdColor c, void *mi);
 typedef void    (*fn_tex_apply0)(void *tex, void *mi);
+typedef void    (*fn_tex_apply2)(void *tex, uint8_t update_mips, uint8_t make_unreadable, void *mi);
 typedef void    (*fn_tex_set_filter)(void *tex, int32_t mode, void *mi);
+typedef void    (*fn_tex_set_wrap)(void *tex, int32_t mode, void *mi);
 typedef void    (*fn_obj_dont_destroy)(void *obj, void *mi);
+typedef void    (*fn_obj_set_hideflags)(void *obj, int32_t flags, void *mi);
+typedef void    (*fn_obj_destroy)(void *obj, void *mi);
+typedef void   *(*fn_ri_get_tex)(void *ri, void *mi);
 typedef void    (*fn_ri_set_tex)(void *ri, void *tex, void *mi);
 typedef NdRect  (*fn_ri_get_uvrect)(void *ri, void *mi);
 typedef void    (*fn_gr_set_raycast)(void *gr, uint8_t v, void *mi);
@@ -4532,10 +4538,16 @@ static fn_rt_set_v2          g_fn_rt_set_pivot       = NULL;
 static fn_rt_set_v2          g_fn_rt_set_apos        = NULL;
 static fn_rt_set_v2          g_fn_rt_set_size        = NULL;
 static fn_tex_ctor2          g_fn_tex_ctor2          = NULL;
+static fn_tex_ctor4          g_fn_tex_ctor4          = NULL;
 static fn_tex_set_pixel      g_fn_tex_set_pixel      = NULL;
 static fn_tex_apply0         g_fn_tex_apply0         = NULL;
+static fn_tex_apply2         g_fn_tex_apply2         = NULL;
 static fn_tex_set_filter     g_fn_tex_set_filter     = NULL;
+static fn_tex_set_wrap       g_fn_tex_set_wrap       = NULL;
 static fn_obj_dont_destroy   g_fn_obj_dont_destroy   = NULL;
+static fn_obj_set_hideflags  g_fn_obj_set_hideflags  = NULL;
+static fn_obj_destroy        g_fn_obj_destroy        = NULL;
+static fn_ri_get_tex         g_fn_ri_get_tex         = NULL;
 static fn_ri_set_tex         g_fn_ri_set_tex         = NULL;
 static fn_ri_get_uvrect      g_fn_ri_get_uvrect      = NULL;
 static fn_gr_set_raycast     g_fn_gr_set_raycast     = NULL;
@@ -4573,8 +4585,9 @@ enum {
 };
 
 static void *g_npc_icon_tex_gc[NPC_ICON_COUNT] = { NULL };
-static int   g_npc_icons_ready  = 0;
-static int   g_npc_icons_failed = 0;
+static int   g_npc_icon_rebuilds = 0;
+static int   g_npc_icons_warned  = 0;
+static int   g_npc_tex_first_log = 0;
 
 #define MINI_NPC_POOL_MAX 64
 typedef struct {
@@ -4582,6 +4595,7 @@ typedef struct {
   void   *ri_gc;
   void   *rt_gc;
   int32_t tex_idx;
+  void   *tex_native;
   float   last_sz;
   uint8_t active;
 } MiniNpcSlot;
@@ -4739,15 +4753,11 @@ static int nd_classify_npc_icon(void *npc) {
   return best;
 }
 
-static void nd_init_npc_icon_textures(void) {
-  if (g_npc_icons_ready || g_npc_icons_failed) return;
-  if (!g_tex2d_cls || !g_il2cpp.object_new || !g_fn_tex_ctor2 ||
-      !g_fn_tex_set_pixel || !g_fn_tex_apply0 || !g_il2cpp.gchandle_new) {
-    g_npc_icons_failed = 1;
-    LOGW("il2cpp", "Minimap NPC icon textures unavailable (missing Texture2D symbols)");
-    return;
-  }
+static inline int nd_unity_obj_alive(void *obj) {
+  return obj != NULL && *(void **)((uint8_t *)obj + 0x10) != NULL;
+}
 
+static void *nd_build_npc_icon_tex(int k) {
   static const NdColor bg_col[NPC_ICON_COUNT] = {
     { 0.96f, 0.56f, 0.14f, 1.0f }, /* 0 SMITH  orange-gold */
     { 0.98f, 0.84f, 0.20f, 1.0f }, /* 1 STORE  bright yellow-gold */
@@ -4771,62 +4781,109 @@ static void nd_init_npc_icon_textures(void) {
   const NdColor clear_c = { 0.0f, 0.0f, 0.0f, 0.0f };
   const NdColor out_c   = { 0.07f, 0.05f, 0.04f, 0.96f };
 
-  for (int k = 0; k < NPC_ICON_COUNT; k++) {
-    void *tex = g_il2cpp.object_new(g_tex2d_cls);
-    if (!tex) { g_npc_icons_failed = 1; return; }
+  void *tex = g_il2cpp.object_new(g_tex2d_cls);
+  if (!tex) return NULL;
+  if (g_fn_tex_ctor4)
+    g_fn_tex_ctor4(tex, 16, 16, 4 /* TextureFormat.RGBA32 */, 0u, NULL);
+  else
     g_fn_tex_ctor2(tex, 16, 16, NULL);
-    if (g_fn_obj_dont_destroy) g_fn_obj_dont_destroy(tex, NULL);
-    if (g_fn_tex_set_filter)   g_fn_tex_set_filter(tex, 0, NULL); /* Point */
+  if (!nd_unity_obj_alive(tex)) return NULL;
 
-    for (int y = 0; y < 16; y++) {
-      for (int x = 0; x < 16; x++) {
-        float dx = (float)x - 7.5f;
-        float dy = (float)y - 7.5f;
-        float r2 = dx * dx + dy * dy;
-        NdColor c = clear_c;
+  /* HideFlags.HideAndDontSave (61) includes DontUnloadUnusedAsset so Resources.UnloadUnusedAssets keeps runtime icons alive. */
+  if (g_fn_obj_set_hideflags) g_fn_obj_set_hideflags(tex, 61, NULL);
+  else if (g_fn_obj_dont_destroy) g_fn_obj_dont_destroy(tex, NULL);
 
-        if (k == NPC_ICON_TALK) {
-          float md = fabsf(dx) + fabsf(dy);
-          if (md <= 6.2f) c = (md >= 4.4f) ? out_c : bg_col[k];
-          if (r2 <= 2.2f) c = fg_col[k];
-        } else {
-          if (r2 <= 54.0f) {
-            c = (r2 >= 36.0f) ? out_c : bg_col[k];
-            int glyph = 0;
-            if (k == NPC_ICON_SMITH) {
-              if ((y >= 9 && y <= 11 && x >= 4 && x <= 11) || (y >= 4 && y <= 9 && x >= 7 && x <= 8))
-                glyph = 1;
-            } else if (k == NPC_ICON_STORE) {
-              if ((y == 8 && x >= 4 && x <= 11) || (x >= 7 && x <= 8 && y >= 6 && y <= 9))
-                glyph = 1;
-            } else if (k == NPC_ICON_MED) {
-              if ((x >= 7 && x <= 8 && y >= 4 && y <= 11) || (y >= 7 && y <= 8 && x >= 4 && x <= 11))
-                glyph = 1;
-            } else if (k == NPC_ICON_SHOP) {
-              if (((x == 7 || x == 8) && y >= 4 && y <= 11) || (y == 10 && x >= 6 && x <= 9))
-                glyph = 1;
-            } else if (k == NPC_ICON_WARP) {
-              if (fabsf(dx) + fabsf(dy) <= 3.6f)
-                glyph = 1;
-            } else if (k == NPC_ICON_MASTER || k == NPC_ICON_EVENT) {
-              if (((x >= 7 && x <= 8) && y >= 4 && y <= 11 && y != 6) || (y >= 7 && y <= 8 && x >= 5 && x <= 10 && k == NPC_ICON_MASTER))
-                glyph = 1;
-            }
-            if (glyph) c = fg_col[k];
+  if (g_fn_tex_set_filter) g_fn_tex_set_filter(tex, 0, NULL); /* Point */
+  if (g_fn_tex_set_wrap)   g_fn_tex_set_wrap(tex, 1, NULL);   /* Clamp */
+
+  for (int y = 0; y < 16; y++) {
+    for (int x = 0; x < 16; x++) {
+      float dx = (float)x - 7.5f;
+      float dy = (float)y - 7.5f;
+      float r2 = dx * dx + dy * dy;
+      NdColor c = clear_c;
+
+      if (k == NPC_ICON_TALK) {
+        float md = fabsf(dx) + fabsf(dy);
+        if (md <= 6.2f) c = (md >= 4.4f) ? out_c : bg_col[k];
+        if (r2 <= 2.2f) c = fg_col[k];
+      } else {
+        if (r2 <= 54.0f) {
+          c = (r2 >= 36.0f) ? out_c : bg_col[k];
+          int glyph = 0;
+          if (k == NPC_ICON_SMITH) {
+            if ((y >= 9 && y <= 11 && x >= 4 && x <= 11) || (y >= 4 && y <= 9 && x >= 7 && x <= 8))
+              glyph = 1;
+          } else if (k == NPC_ICON_STORE) {
+            if ((y == 8 && x >= 4 && x <= 11) || (x >= 7 && x <= 8 && y >= 6 && y <= 9))
+              glyph = 1;
+          } else if (k == NPC_ICON_MED) {
+            if ((x >= 7 && x <= 8 && y >= 4 && y <= 11) || (y >= 7 && y <= 8 && x >= 4 && x <= 11))
+              glyph = 1;
+          } else if (k == NPC_ICON_SHOP) {
+            if (((x == 7 || x == 8) && y >= 4 && y <= 11) || (y == 10 && x >= 6 && x <= 9))
+              glyph = 1;
+          } else if (k == NPC_ICON_WARP) {
+            if (fabsf(dx) + fabsf(dy) <= 3.6f)
+              glyph = 1;
+          } else if (k == NPC_ICON_MASTER || k == NPC_ICON_EVENT) {
+            if (((x >= 7 && x <= 8) && y >= 4 && y <= 11 && y != 6) || (y >= 7 && y <= 8 && x >= 5 && x <= 10 && k == NPC_ICON_MASTER))
+              glyph = 1;
           }
+          if (glyph) c = fg_col[k];
         }
-        g_fn_tex_set_pixel(tex, x, y, c, NULL);
       }
+      g_fn_tex_set_pixel(tex, x, y, c, NULL);
     }
-    g_fn_tex_apply0(tex, NULL);
-    g_npc_icon_tex_gc[k] = g_il2cpp.gchandle_new(tex, 0);
   }
-  g_npc_icons_ready = 1;
-  LOGI("il2cpp", "Generated %d 16x16 minimap NPC role textures", NPC_ICON_COUNT);
+  if (g_fn_tex_apply2)
+    g_fn_tex_apply2(tex, 0u, 0u, NULL);
+  else
+    g_fn_tex_apply0(tex, NULL);
+  if (!nd_unity_obj_alive(tex)) return NULL;
+
+  if (!g_npc_tex_first_log) {
+    g_npc_tex_first_log = 1;
+    LOGI("il2cpp", "Minimap NPC tex init: ctor4=%d apply2=%d hf=%d wrap=%d destroy=%d",
+         g_fn_tex_ctor4 != NULL, g_fn_tex_apply2 != NULL,
+         g_fn_obj_set_hideflags != NULL, g_fn_tex_set_wrap != NULL,
+         g_fn_obj_destroy != NULL);
+  }
+  return tex;
+}
+
+static void *nd_ensure_npc_icon_tex(int k) {
+  if (k < 0 || k >= NPC_ICON_COUNT) return NULL;
+  if (g_npc_icon_tex_gc[k] && g_il2cpp.gchandle_get_target) {
+    void *tex = g_il2cpp.gchandle_get_target(g_npc_icon_tex_gc[k]);
+    if (nd_unity_obj_alive(tex)) return tex;
+    if (g_il2cpp.gchandle_free) g_il2cpp.gchandle_free(g_npc_icon_tex_gc[k]);
+    g_npc_icon_tex_gc[k] = NULL;
+    g_npc_icon_rebuilds++;
+  }
+  if (!g_tex2d_cls || !g_il2cpp.object_new || (!g_fn_tex_ctor4 && !g_fn_tex_ctor2) ||
+      !g_fn_tex_set_pixel || (!g_fn_tex_apply2 && !g_fn_tex_apply0) || !g_il2cpp.gchandle_new) {
+    if (!g_npc_icons_warned) {
+      g_npc_icons_warned = 1;
+      LOGW("il2cpp", "Minimap NPC icon textures unavailable (missing Texture2D symbols)");
+    }
+    return NULL;
+  }
+  void *tex = nd_build_npc_icon_tex(k);
+  if (!tex) return NULL;
+  g_npc_icon_tex_gc[k] = g_il2cpp.gchandle_new(tex, 0);
+  return tex;
 }
 
 static void nd_reset_mini_npc_pool(void) {
   for (int i = 0; i < g_mini_pool_count; i++) {
+    if (g_mini_pool[i].go_gc && g_il2cpp.gchandle_get_target) {
+      void *go = g_il2cpp.gchandle_get_target(g_mini_pool[i].go_gc);
+      if (nd_unity_obj_alive(go)) {
+        if (g_fn_go_set_active2) g_fn_go_set_active2(go, 0u, NULL);
+        if (g_fn_obj_destroy)    g_fn_obj_destroy(go, NULL);
+      }
+    }
     if (g_il2cpp.gchandle_free) {
       if (g_mini_pool[i].go_gc) g_il2cpp.gchandle_free(g_mini_pool[i].go_gc);
       if (g_mini_pool[i].ri_gc) g_il2cpp.gchandle_free(g_mini_pool[i].ri_gc);
@@ -4845,8 +4902,14 @@ static MiniNpcSlot *nd_get_mini_npc_slot(int idx, void *mini_rt) {
   if (idx < g_mini_pool_count) {
     MiniNpcSlot *s = &g_mini_pool[idx];
     void *go = (s->go_gc && g_il2cpp.gchandle_get_target) ? g_il2cpp.gchandle_get_target(s->go_gc) : NULL;
-    if (go && *(void **)((uint8_t *)go + 0x10) != NULL)
+    void *ri = (s->ri_gc && g_il2cpp.gchandle_get_target) ? g_il2cpp.gchandle_get_target(s->ri_gc) : NULL;
+    void *rt = (s->rt_gc && g_il2cpp.gchandle_get_target) ? g_il2cpp.gchandle_get_target(s->rt_gc) : NULL;
+    if (nd_unity_obj_alive(go) && nd_unity_obj_alive(ri) && nd_unity_obj_alive(rt))
       return s;
+    if (nd_unity_obj_alive(go)) {
+      if (g_fn_go_set_active2) g_fn_go_set_active2(go, 0u, NULL);
+      if (g_fn_obj_destroy)    g_fn_obj_destroy(go, NULL);
+    }
   }
   if (!g_go_cls || !g_rawimg_type_obj || !g_il2cpp.object_new || !g_fn_go_ctor_str ||
       !g_fn_go_add_comp || !g_fn_tf_set_parent || !g_fn_gr_get_rt ||
@@ -4857,13 +4920,20 @@ static MiniNpcSlot *nd_get_mini_npc_slot(int idx, void *mini_rt) {
   if (!go) return NULL;
   void *nm = g_il2cpp.string_new("NpcMiniPin");
   g_fn_go_ctor_str(go, nm, NULL);
-  if (*(void **)((uint8_t *)go + 0x10) == NULL) return NULL;
+  if (!nd_unity_obj_alive(go)) return NULL;
+  if (g_fn_go_set_active2) g_fn_go_set_active2(go, 0u, NULL);
 
   void *ri = g_fn_go_add_comp(go, g_rawimg_type_obj, NULL);
-  if (!ri || *(void **)((uint8_t *)ri + 0x10) == NULL) return NULL;
+  if (!nd_unity_obj_alive(ri)) {
+    if (g_fn_obj_destroy) g_fn_obj_destroy(go, NULL);
+    return NULL;
+  }
   if (g_fn_gr_set_raycast) g_fn_gr_set_raycast(ri, 0u, NULL);
   void *rt = g_fn_gr_get_rt(ri, NULL);
-  if (!rt || *(void **)((uint8_t *)rt + 0x10) == NULL) return NULL;
+  if (!nd_unity_obj_alive(rt)) {
+    if (g_fn_obj_destroy) g_fn_obj_destroy(go, NULL);
+    return NULL;
+  }
   g_fn_tf_set_parent(rt, mini_rt, 0u, NULL);
   if (g_fn_tf_set_sib) g_fn_tf_set_sib(rt, 1, NULL);
 
@@ -4878,12 +4948,13 @@ static MiniNpcSlot *nd_get_mini_npc_slot(int idx, void *mini_rt) {
     if (slot->ri_gc) g_il2cpp.gchandle_free(slot->ri_gc);
     if (slot->rt_gc) g_il2cpp.gchandle_free(slot->rt_gc);
   }
-  slot->go_gc   = g_il2cpp.gchandle_new(go, 0);
-  slot->ri_gc   = g_il2cpp.gchandle_new(ri, 0);
-  slot->rt_gc   = g_il2cpp.gchandle_new(rt, 0);
-  slot->tex_idx = -1;
-  slot->last_sz = 0.0f;
-  slot->active  = 2;
+  slot->go_gc      = g_il2cpp.gchandle_new(go, 0);
+  slot->ri_gc      = g_il2cpp.gchandle_new(ri, 0);
+  slot->rt_gc      = g_il2cpp.gchandle_new(rt, 0);
+  slot->tex_idx    = -1;
+  slot->tex_native = NULL;
+  slot->last_sz    = 0.0f;
+  slot->active     = 0;
   if (idx >= g_mini_pool_count) g_mini_pool_count = idx + 1;
   return slot;
 }
@@ -4900,8 +4971,7 @@ static void hk_mh_update_qmarks(void *self, float u, float v, float w, float h, 
   void *mini_rt  = *(void **)((uint8_t *)self + g_mh_off_mini_rt);
   void *mini_raw = *(void **)((uint8_t *)self + g_mh_off_mini_raw);
   void *npcs     = *(void **)((uint8_t *)self + g_mh_off_npcs);
-  if (!mini_rt || !mini_raw || *(void **)((uint8_t *)mini_rt + 0x10) == NULL ||
-      *(void **)((uint8_t *)mini_raw + 0x10) == NULL) {
+  if (!nd_unity_obj_alive(mini_rt) || !nd_unity_obj_alive(mini_raw)) {
     if (g_mini_pool_count > 0) nd_reset_mini_npc_pool();
     return;
   }
@@ -4911,9 +4981,6 @@ static void hk_mh_update_qmarks(void *self, float u, float v, float w, float h, 
     nd_reset_mini_npc_pool();
     g_mini_pool_rt_native = rt_native;
   }
-
-  nd_init_npc_icon_textures();
-  if (!g_npc_icons_ready) return;
 
   NdRect uv = g_fn_ri_get_uvrect(mini_raw, NULL);
   if (uv.w <= 1e-5f || uv.h <= 1e-5f || w <= 1.0f || h <= 1.0f) return;
@@ -4931,7 +4998,7 @@ static void hk_mh_update_qmarks(void *self, float u, float v, float w, float h, 
     npc_total = (int)nlen;
     for (uint32_t i = 0; i < nlen && used < MINI_NPC_POOL_MAX; i++) {
       void *npc = nelems[i];
-      if (!npc || *(void **)((uint8_t *)npc + 0x10) == NULL) continue;
+      if (!nd_unity_obj_alive(npc)) continue;
       if (g_fn_go_active_hier) {
         void *ngo = g_fn_comp_get_go(npc, NULL);
         if (!ngo || !g_fn_go_active_hier(ngo, NULL)) continue;
@@ -4951,18 +5018,39 @@ static void hk_mh_update_qmarks(void *self, float u, float v, float w, float h, 
       float ny = (nv - uv.y) / uv.h;
       if (nx < 0.02f || nx > 0.98f || ny < 0.02f || ny > 0.98f) continue;
 
+      void *tex = nd_ensure_npc_icon_tex(kind);
+      if (!nd_unity_obj_alive(tex)) continue;
+      void *tex_native = *(void **)((uint8_t *)tex + 0x10);
+
       MiniNpcSlot *slot = nd_get_mini_npc_slot(used, mini_rt);
       if (!slot) break;
-      void *go  = g_il2cpp.gchandle_get_target(slot->go_gc);
-      void *ri  = g_il2cpp.gchandle_get_target(slot->ri_gc);
-      void *rt  = g_il2cpp.gchandle_get_target(slot->rt_gc);
-      void *tex = g_il2cpp.gchandle_get_target(g_npc_icon_tex_gc[kind]);
-      if (!go || !ri || !rt || !tex) continue;
+      void *go = g_il2cpp.gchandle_get_target(slot->go_gc);
+      void *ri = g_il2cpp.gchandle_get_target(slot->ri_gc);
+      void *rt = g_il2cpp.gchandle_get_target(slot->rt_gc);
+      if (!nd_unity_obj_alive(go) || !nd_unity_obj_alive(ri) || !nd_unity_obj_alive(rt)) continue;
 
-      if (slot->tex_idx != kind) {
-        g_fn_ri_set_tex(ri, tex, NULL);
-        slot->tex_idx = kind;
+      int need_bind = (slot->tex_idx != kind || slot->tex_native != tex_native);
+      if (!need_bind && g_fn_ri_get_tex) {
+        void *cur_tex = g_fn_ri_get_tex(ri, NULL);
+        if (!nd_unity_obj_alive(cur_tex) || *(void **)((uint8_t *)cur_tex + 0x10) != tex_native)
+          need_bind = 1;
       }
+      if (need_bind) {
+        g_fn_ri_set_tex(ri, tex, NULL);
+        slot->tex_idx    = kind;
+        slot->tex_native = tex_native;
+      }
+
+      if (g_fn_ri_get_tex) {
+        void *bound = g_fn_ri_get_tex(ri, NULL);
+        if (!nd_unity_obj_alive(bound) || *(void **)((uint8_t *)bound + 0x10) != tex_native) {
+          if (slot->active != 0u) g_fn_go_set_active2(go, 0u, NULL);
+          slot->active     = 0u;
+          slot->tex_native = NULL;
+          continue;
+        }
+      }
+
       float sz = (kind == NPC_ICON_TALK) ? 7.0f : (is_big ? 18.0f : 13.0f);
       if (slot->last_sz != sz) {
         NdVec2 svec = { sz, sz };
@@ -4983,16 +5071,24 @@ static void hk_mh_update_qmarks(void *self, float u, float v, float w, float h, 
     MiniNpcSlot *slot = &g_mini_pool[i];
     if (slot->active != 0u) {
       void *go = slot->go_gc ? g_il2cpp.gchandle_get_target(slot->go_gc) : NULL;
-      if (go && *(void **)((uint8_t *)go + 0x10) != NULL)
+      if (nd_unity_obj_alive(go))
         g_fn_go_set_active2(go, 0u, NULL);
       slot->active = 0u;
     }
   }
 
   if (!g_mini_map_log_done && npc_total > 0) {
+    unsigned live_mask = 0;
+    if (g_il2cpp.gchandle_get_target) {
+      for (int k = 0; k < NPC_ICON_COUNT; k++) {
+        if (g_npc_icon_tex_gc[k] && nd_unity_obj_alive(g_il2cpp.gchandle_get_target(g_npc_icon_tex_gc[k])))
+          live_mask |= (1u << k);
+      }
+    }
     g_mini_map_log_done = 1;
-    LOGI("il2cpp", "Minimap NPC icons: map npcs=%d, functional=%d, visible=%d (big=%d w=%.0f)",
-         npc_total, func_total, used, is_big, w);
+    LOGI("il2cpp", "Minimap NPC icons: map npcs=%d, functional=%d, visible=%d (big=%d w=%.0f, rebuilds=%d liveMask=0x%02x ctor4=%d hf=%d)",
+         npc_total, func_total, used, is_big, w,
+         g_npc_icon_rebuilds, live_mask, g_fn_tex_ctor4 != NULL, g_fn_obj_set_hideflags != NULL);
   }
 }
 
@@ -5981,6 +6077,7 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
           if (ri_ty)
             g_rawimg_type_obj = g_il2cpp.type_get_object(ri_ty);
         }
+        g_fn_ri_get_tex     = (fn_ri_get_tex)resolve_method_ptr(ui_img, "UnityEngine.UI", "RawImage", "get_texture", 0);
         g_fn_ri_set_tex     = (fn_ri_set_tex)resolve_method_ptr(ui_img, "UnityEngine.UI", "RawImage", "set_texture", 1);
         g_fn_ri_get_uvrect  = (fn_ri_get_uvrect)resolve_method_ptr(ui_img, "UnityEngine.UI", "RawImage", "get_uvRect", 0);
         g_fn_gr_set_raycast = (fn_gr_set_raycast)resolve_method_ptr(ui_img, "UnityEngine.UI", "Graphic", "set_raycastTarget", 1);
@@ -6000,11 +6097,35 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
       g_fn_rt_set_pivot   = (fn_rt_set_v2)resolve_method_ptr(core_img, "UnityEngine", "RectTransform", "set_pivot", 1);
       g_fn_rt_set_apos    = (fn_rt_set_v2)resolve_method_ptr(core_img, "UnityEngine", "RectTransform", "set_anchoredPosition", 1);
       g_fn_rt_set_size    = (fn_rt_set_v2)resolve_method_ptr(core_img, "UnityEngine", "RectTransform", "set_sizeDelta", 1);
-      g_fn_tex_ctor2      = (fn_tex_ctor2)resolve_method_ptr(core_img, "UnityEngine", "Texture2D", ".ctor", 2);
-      g_fn_tex_set_pixel  = (fn_tex_set_pixel)resolve_method_ptr(core_img, "UnityEngine", "Texture2D", "SetPixel", 3);
-      g_fn_tex_apply0     = (fn_tex_apply0)resolve_method_ptr(core_img, "UnityEngine", "Texture2D", "Apply", 0);
-      g_fn_tex_set_filter = (fn_tex_set_filter)resolve_method_ptr(core_img, "UnityEngine", "Texture", "set_filterMode", 1);
-      g_fn_obj_dont_destroy = (fn_obj_dont_destroy)resolve_method_ptr(core_img, "UnityEngine", "Object", "DontDestroyOnLoad", 1);
+      g_fn_tex_ctor2 = (fn_tex_ctor2)resolve_method_ptr(core_img, "UnityEngine", "Texture2D", ".ctor", 2);
+      if (g_tex2d_cls && g_il2cpp.class_get_methods && g_il2cpp.method_get_name &&
+          g_il2cpp.method_get_param_count && g_il2cpp.method_get_param && g_il2cpp.type_get_name) {
+        void *it = NULL, *m = NULL;
+        while ((m = g_il2cpp.class_get_methods(g_tex2d_cls, &it)) != NULL) {
+          const char *mn = g_il2cpp.method_get_name(m);
+          if (!mn || strcmp(mn, ".ctor") != 0 || (int)g_il2cpp.method_get_param_count(m) != 4) continue;
+          void *p2 = g_il2cpp.method_get_param(m, 2);
+          void *p3 = g_il2cpp.method_get_param(m, 3);
+          const char *t2 = p2 ? g_il2cpp.type_get_name(p2) : NULL;
+          const char *t3 = p3 ? g_il2cpp.type_get_name(p3) : NULL;
+          if (t2 && t3 && strstr(t2, "TextureFormat") && strstr(t3, "Boolean")) {
+            uintptr_t fn = *(uintptr_t *)m;
+            if (fn && g_il2cpp_base && g_il2cpp_size &&
+                fn >= g_il2cpp_base && fn + 16 <= g_il2cpp_base + g_il2cpp_size) {
+              g_fn_tex_ctor4 = (fn_tex_ctor4)fn;
+              break;
+            }
+          }
+        }
+      }
+      g_fn_tex_set_pixel     = (fn_tex_set_pixel)resolve_method_ptr(core_img, "UnityEngine", "Texture2D", "SetPixel", 3);
+      g_fn_tex_apply0        = (fn_tex_apply0)resolve_method_ptr(core_img, "UnityEngine", "Texture2D", "Apply", 0);
+      g_fn_tex_apply2        = (fn_tex_apply2)resolve_method_ptr(core_img, "UnityEngine", "Texture2D", "Apply", 2);
+      g_fn_tex_set_filter    = (fn_tex_set_filter)resolve_method_ptr(core_img, "UnityEngine", "Texture", "set_filterMode", 1);
+      g_fn_tex_set_wrap      = (fn_tex_set_wrap)resolve_method_ptr(core_img, "UnityEngine", "Texture", "set_wrapMode", 1);
+      g_fn_obj_dont_destroy  = (fn_obj_dont_destroy)resolve_method_ptr(core_img, "UnityEngine", "Object", "DontDestroyOnLoad", 1);
+      g_fn_obj_set_hideflags = (fn_obj_set_hideflags)resolve_method_ptr(core_img, "UnityEngine", "Object", "set_hideFlags", 1);
+      g_fn_obj_destroy       = (fn_obj_destroy)resolve_method_ptr(core_img, "UnityEngine", "Object", "Destroy", 1);
 
       g_npc_role_db_cls = g_il2cpp.class_from_name(acs_img, "NineD.Npc", "NpcRoleDatabase");
       g_fn_npc_db_get   = (fn_npc_db_get)resolve_method_ptr(acs_img, "NineD.Npc", "NpcRoleDatabase", "Get", 1);
