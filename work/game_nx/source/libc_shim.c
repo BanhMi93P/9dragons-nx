@@ -57,6 +57,7 @@ static volatile uint64_t g_open_sd = 0;
 static volatile uint64_t g_astc_calls = 0;
 static volatile uint64_t g_astc_ns = 0;
 static volatile uint64_t g_astc_bytes = 0;
+static volatile uint64_t g_ra_last_fg_tick = 0;
 static char              g_last_open_path[160] = "";
 
 static void record_last_open(const char *path) {
@@ -492,80 +493,195 @@ void watch_dump(const char *tag, int fd, long a, long b, const void *buf, long g
 }
 
 /* ---- read-ahead cache for big archive files (data.unity3d, sharedassets) ----
- * Unity deserializes archives with THOUSANDS of tiny read()s (2-8 bytes each,
- * field by field). On Android the archive sits in the OS page cache so these are
- * memory-fast; on Switch there is no page cache, so every tiny read is a direct
- * SD access (~ms) and boot crawls (8000+ reads just for the header). We buffer
- * each big read-only fd through a 1MB window filled by one large read, and
- * virtualize the logical file position -- turning ~250k tiny SD reads per MB into
- * a single one. Keyed by fd; the real fd position is used only as our scratch. */
-#define RA_SLOTS 24
-#define RA_WIN   (1u << 20)     /* 1 MB read-ahead window */
-static struct RaCache {
-  int      fd;       /* -1 == free */
-  long     pos;      /* virtual file position (what read/lseek observe) */
-  long     size;     /* file size (for SEEK_END) */
-  long     base;     /* file offset of buf[0] */
-  long     len;      /* valid bytes currently in buf */
-  uint64_t last_use; /* LRU clock */
-  unsigned char *buf;
-} g_ra[RA_SLOTS];
-static Mutex    g_ra_lock;
-static uint64_t g_ra_clock = 0;
-static uint64_t g_ra_hits = 0;
-static uint64_t g_ra_fills = 0;
-static uint64_t g_ra_bytes_sd = 0;
+ * Unity deserializes archives with THOUSANDS of tiny read()/pread()s and random
+ * LZ4 chunk seeks across AssetBundles. On Switch there is no OS page cache, so
+ * a single 1MB window per fd gets discarded on every random seek or close/reopen,
+ * amplifying tiny reads 16x-32x from microSD.
+ *
+ * Replace it with a global persistent 64 MB 64KB-block LRU cache (256 sets x 4 ways
+ * = 1024 blocks, lazy-allocated) keyed by (path_ino, size, mtime, blk_idx) so warm
+ * blocks survive close()+open() and random seeks read only 64 KB, while sequential
+ * streams coalesce up to 8 blocks (512 KB) per SD read. In addition, a low-priority
+ * background worker pins key combat/SFX/FX bundles into RAM when foreground SD I/O
+ * is idle, eliminating first-action stalls while honoring a 320 MB heap floor. */
+static uint64_t path_ino(const char *path);
 
-static struct RaCache *ra_find_locked(int fd) {
+#define RA_FD_SLOTS  128
+#define RA_BLK_SHIFT 16
+#define RA_BLK_SIZE  (1u << RA_BLK_SHIFT) /* 64 KB */
+#define RA_SETS      256u
+#define RA_WAYS      4u                   /* 1024 x 64 KB = 64 MB max (lazy) */
+#define RA_SEQ_MAX   8                    /* 512 KB coalesced sequential read-ahead */
+
+static struct RaPin {
+  const char    *name;
+  long           size;
+  unsigned char *buf;
+  int            ready;
+} g_ra_pinned[] = {
+  { "data_fx_0.bundle",     0, NULL, 0 },
+  { "data_fxv4_0.bundle",   0, NULL, 0 },
+  { "data_fxv4_1.bundle",   0, NULL, 0 },
+  { "data_fxv4_2.bundle",   0, NULL, 0 },
+  { "data_sfx_0.bundle",    0, NULL, 0 },
+  { "data_sfx_1.bundle",    0, NULL, 0 },
+  { "data_skills_0.bundle", 0, NULL, 0 },
+  { "data_skills_1.bundle", 0, NULL, 0 },
+  { "data_skills_2.bundle", 0, NULL, 0 },
+  { "data_skills_3.bundle", 0, NULL, 0 },
+  { "data_skills_4.bundle", 0, NULL, 0 },
+  { "data_skills_5.bundle", 0, NULL, 0 },
+  { "data_skills_6.bundle", 0, NULL, 0 },
+  { "data_skills_7.bundle", 0, NULL, 0 },
+};
+#define RA_PIN_COUNT ((int)(sizeof(g_ra_pinned) / sizeof(g_ra_pinned[0])))
+
+static Thread       g_ra_prefetch_thr;
+static int          g_ra_prefetch_started = 0;
+static volatile int g_ra_prefetch_stop    = 0;
+static volatile int g_ra_prefetch_done    = 0;
+
+static struct RaFd {
+  int      fd;         /* -1 == free */
+  uint64_t file_key;   /* path_ino(opened_path) */
+  int      pin_idx;    /* -1 or index in g_ra_pinned */
+  long     pos;        /* virtual file position (for read/lseek) */
+  long     size;       /* file size */
+  int64_t  mtime;      /* file mtime */
+  int64_t  last_blk;   /* last accessed 64KB block index */
+  int      seq_streak; /* consecutive forward +1 block accesses */
+  uint64_t last_use;   /* LRU clock */
+} g_ra_fds[RA_FD_SLOTS];
+
+static struct RaBlk {
+  uint64_t       file_key;
+  long           file_size;
+  int64_t        file_mtime;
+  int64_t        blk_idx;
+  int32_t        len;
+  uint64_t       last_use;
+  unsigned char *data;
+} g_ra_blks[RA_SETS][RA_WAYS];
+
+static int            g_ra_inited  = 0;
+static unsigned char *g_ra_seq_buf = NULL;
+static Mutex          g_ra_lock;
+static uint64_t       g_ra_clock   = 0;
+static uint64_t       g_ra_hits    = 0;
+static uint64_t       g_ra_fills   = 0;
+static uint64_t       g_ra_bytes_sd = 0;
+
+static const char *ra_match_pack_name(const char *path) {
+  if (!path || !path[0]) return NULL;
+  if (!strstr(path, "packs/") && !strstr(path, "packs\\")) return NULL;
+  const char *s1 = strrchr(path, '/');
+  const char *s2 = strrchr(path, '\\');
+  const char *base = (s1 && s2) ? ((s1 > s2) ? s1 + 1 : s2 + 1)
+                   : (s1 ? s1 + 1 : (s2 ? s2 + 1 : path));
+  return (base && base[0]) ? base : NULL;
+}
+
+static int ra_find_pin_slot(const char *pack_name) {
+  if (!pack_name) return -1;
+  for (int i = 0; i < RA_PIN_COUNT; i++) {
+    if (strcmp(pack_name, g_ra_pinned[i].name) == 0) return i;
+  }
+  return -1;
+}
+
+static void ra_ensure_init_locked(void) {
+  if (g_ra_inited) return;
+  for (int i = 0; i < RA_FD_SLOTS; i++) {
+    g_ra_fds[i].fd = -1;
+    g_ra_fds[i].pin_idx = -1;
+  }
+  g_ra_inited = 1;
+}
+
+static inline uint32_t ra_set_index(uint64_t key, int64_t blk_idx) {
+  uint64_t mix = key ^ (key >> 16) ^ (key >> 32);
+  return (uint32_t)((mix + (uint64_t)blk_idx) & (RA_SETS - 1u));
+}
+
+static struct RaFd *ra_fd_find_locked(int fd) {
   if (fd < 0) return NULL;
-  for (int i = 0; i < RA_SLOTS; i++) if (g_ra[i].fd == fd) return &g_ra[i];
+  for (int i = 0; i < RA_FD_SLOTS; i++) {
+    if (g_ra_fds[i].fd == fd) return &g_ra_fds[i];
+  }
   return NULL;
 }
 
-void ra_attach(int fd, long size) {
-  if (fd < 0 || size < 0) return;
+void ra_attach(int fd, const char *path, long size, int64_t mtime) {
+  if (fd < 0 || size < 0 || !path || !path[0]) return;
+  uint64_t key = path_ino(path);
+  if (!key) return;
+  int pidx = ra_find_pin_slot(ra_match_pack_name(path));
   mutexLock(&g_ra_lock);
-  struct RaCache *slot = ra_find_locked(fd);
+  ra_ensure_init_locked();
+  struct RaFd *slot = ra_fd_find_locked(fd);
   if (!slot) {
-    for (int i = 0; i < RA_SLOTS; i++) {
-      if (g_ra[i].fd < 0) { slot = &g_ra[i]; break; }
+    for (int i = 0; i < RA_FD_SLOTS; i++) {
+      if (g_ra_fds[i].fd < 0) { slot = &g_ra_fds[i]; break; }
     }
     if (!slot) {
-      /* LRU eviction: sync real fd position before relinquishing the slot */
-      slot = &g_ra[0];
-      for (int i = 1; i < RA_SLOTS; i++) {
-        if (g_ra[i].last_use < slot->last_use) slot = &g_ra[i];
+      slot = &g_ra_fds[0];
+      for (int i = 1; i < RA_FD_SLOTS; i++) {
+        if (g_ra_fds[i].last_use < slot->last_use) slot = &g_ra_fds[i];
       }
       if (slot->fd >= 0) lseek(slot->fd, slot->pos, SEEK_SET);
     }
   }
-  if (!slot->buf) slot->buf = malloc(RA_WIN);
-  if (slot->buf) {
-    slot->fd = fd;
-    slot->pos = 0;
-    slot->size = size;
-    slot->base = 0;
-    slot->len = 0;
-    slot->last_use = ++g_ra_clock;
-  }
+  slot->fd         = fd;
+  slot->file_key   = key;
+  slot->pin_idx    = pidx;
+  slot->pos        = 0;
+  slot->size       = size;
+  slot->mtime      = mtime;
+  slot->last_blk   = -2;
+  slot->seq_streak = 0;
+  slot->last_use   = ++g_ra_clock;
   mutexUnlock(&g_ra_lock);
 }
 
 void ra_detach(int fd) {
   if (fd < 0) return;
   mutexLock(&g_ra_lock);
-  struct RaCache *c = ra_find_locked(fd);
-  if (c) c->fd = -1;   /* keep buf allocated for reuse */
+  ra_ensure_init_locked();
+  struct RaFd *c = ra_fd_find_locked(fd);
+  if (c) {
+    c->fd = -1; /* keep cached blocks in g_ra_blks across close()+open() */
+    c->pin_idx = -1;
+  }
   mutexUnlock(&g_ra_lock);
 }
 
 void ra_sync_and_detach(int fd) {
   if (fd < 0) return;
   mutexLock(&g_ra_lock);
-  struct RaCache *c = ra_find_locked(fd);
+  ra_ensure_init_locked();
+  struct RaFd *c = ra_fd_find_locked(fd);
   if (c) {
     lseek(fd, c->pos, SEEK_SET);
     c->fd = -1;
+    c->pin_idx = -1;
+  }
+  mutexUnlock(&g_ra_lock);
+}
+
+static void ra_invalidate_path(const char *path) {
+  if (!path || !path[0]) return;
+  int pidx = ra_find_pin_slot(ra_match_pack_name(path));
+  if (pidx >= 0) __atomic_store_n(&g_ra_pinned[pidx].ready, 0, __ATOMIC_RELEASE);
+  uint64_t key = path_ino(path);
+  mutexLock(&g_ra_lock);
+  ra_ensure_init_locked();
+  for (uint32_t s = 0; s < RA_SETS; s++) {
+    for (uint32_t w = 0; w < RA_WAYS; w++) {
+      if (g_ra_blks[s][w].file_key == key) {
+        g_ra_blks[s][w].file_key = 0;
+        g_ra_blks[s][w].len = 0;
+      }
+    }
   }
   mutexUnlock(&g_ra_lock);
 }
@@ -578,64 +694,212 @@ void ra_get_stats(uint64_t *hits, uint64_t *fills, uint64_t *bytes_sd) {
   mutexUnlock(&g_ra_lock);
 }
 
-static int ra_fill_locked(struct RaCache *c, int fd, long target_off) {
-  if (target_off < 0 || target_off >= c->size) return 0;
-  long fill_base;
-  long want;
-  if (c->size <= (long)RA_WIN) {
-    /* Whole <=1MB split/asset file fits inside one 1MB window: cache 0..size */
-    fill_base = 0;
-    want = c->size;
+static struct RaBlk *ra_blk_find_locked(uint64_t key, long size, int64_t mtime, int64_t blk_idx) {
+  uint32_t s = ra_set_index(key, blk_idx);
+  for (uint32_t w = 0; w < RA_WAYS; w++) {
+    struct RaBlk *b = &g_ra_blks[s][w];
+    if (b->file_key == key && b->blk_idx == blk_idx &&
+        b->file_size == size && b->file_mtime == mtime && b->len > 0 && b->data) {
+      return b;
+    }
+  }
+  return NULL;
+}
+
+static struct RaBlk *ra_blk_pick_locked(uint64_t key, int64_t blk_idx) {
+  uint32_t s = ra_set_index(key, blk_idx);
+  struct RaBlk *vict = NULL;
+  for (uint32_t w = 0; w < RA_WAYS; w++) {
+    struct RaBlk *b = &g_ra_blks[s][w];
+    if (b->file_key == 0 || b->len == 0) {
+      vict = b;
+      break;
+    }
+    if (!vict || b->last_use < vict->last_use) vict = b;
+  }
+  if (vict && !vict->data) vict->data = malloc(RA_BLK_SIZE);
+  return (vict && vict->data) ? vict : NULL;
+}
+
+static void ra_update_seq_locked(struct RaFd *f, int64_t blk_idx) {
+  if (blk_idx == f->last_blk) return;
+  if (blk_idx == f->last_blk + 1) {
+    if (f->seq_streak < 8) f->seq_streak++;
   } else {
-    fill_base = target_off & ~4095L;
-    long rem = c->size - fill_base;
-    want = rem < (long)RA_WIN ? rem : (long)RA_WIN;
+    f->seq_streak = 0;
   }
-  if (lseek(fd, fill_base, SEEK_SET) < 0) return -1;
-  long r = 0;
+  f->last_blk = blk_idx;
+}
+
+static long ra_read_raw_fd(int fd, long off, void *dst, size_t want) {
+  __atomic_store_n(&g_ra_last_fg_tick, armGetSystemTick(), __ATOMIC_RELAXED);
+  if (lseek(fd, off, SEEK_SET) < 0) return -1;
+  size_t r = 0;
   while (r < want) {
-    long k = read(fd, c->buf + r, (size_t)(want - r));
-    if (k <= 0) break;
-    r += k;
+    long k = read(fd, (char *)dst + r, want - r);
+    if (k < 0) {
+      if (r > 0) break;
+      return -1;
+    }
+    if (k == 0) break;
+    r += (size_t)k;
   }
-  if (r <= 0) return 0;
-  c->base = fill_base;
-  c->len = r;
+  return (long)r;
+}
+
+static struct RaBlk *ra_get_blk_locked(struct RaFd *f, int64_t blk_idx, size_t req_rem) {
+  struct RaBlk *b = ra_blk_find_locked(f->file_key, f->size, f->mtime, blk_idx);
+  if (b) {
+    b->last_use = ++g_ra_clock;
+    g_ra_hits++;
+    ra_update_seq_locked(f, blk_idx);
+    return b;
+  }
+
+  ra_update_seq_locked(f, blk_idx);
+  int64_t total_blks = (f->size + (long)RA_BLK_SIZE - 1) >> RA_BLK_SHIFT;
+  if (blk_idx < 0 || blk_idx >= total_blks) return NULL;
+
+  int nblks = 1;
+  if (req_rem > RA_BLK_SIZE) {
+    size_t req_blks = (req_rem + RA_BLK_SIZE - 1u) >> RA_BLK_SHIFT;
+    nblks = (req_blks > (size_t)RA_SEQ_MAX) ? RA_SEQ_MAX : (int)req_blks;
+  } else if (blk_idx == 0 && total_blks <= RA_SEQ_MAX) {
+    nblks = (int)total_blks;
+  } else if (f->seq_streak >= 2) {
+    nblks = RA_SEQ_MAX;
+  }
+  int64_t rem_blks = total_blks - blk_idx;
+  if (nblks > rem_blks) nblks = (int)rem_blks;
+  if (nblks < 1) nblks = 1;
+
+  for (int k = 1; k < nblks; k++) {
+    if (ra_blk_find_locked(f->file_key, f->size, f->mtime, blk_idx + k) != NULL) {
+      nblks = k;
+      break;
+    }
+  }
+
+  long fill_off = (long)blk_idx << RA_BLK_SHIFT;
+  long file_rem = f->size - fill_off;
+  if (nblks > 1) {
+    if (!g_ra_seq_buf) g_ra_seq_buf = malloc((size_t)RA_SEQ_MAX * RA_BLK_SIZE);
+    if (!g_ra_seq_buf) nblks = 1;
+  }
+
+  if (nblks == 1) {
+    b = ra_blk_pick_locked(f->file_key, blk_idx);
+    if (!b) return NULL;
+    b->file_key = 0;
+    b->len = 0;
+    long want = (file_rem < (long)RA_BLK_SIZE) ? file_rem : (long)RA_BLK_SIZE;
+    long r = ra_read_raw_fd(f->fd, fill_off, b->data, (size_t)want);
+    if (r <= 0) return NULL;
+    b->file_key   = f->file_key;
+    b->file_size  = f->size;
+    b->file_mtime = f->mtime;
+    b->blk_idx    = blk_idx;
+    b->len        = (int32_t)r;
+    b->last_use   = ++g_ra_clock;
+    g_ra_fills++;
+    g_ra_bytes_sd += (uint64_t)r;
+    return b;
+  }
+
+  long max_want = (long)nblks * (long)RA_BLK_SIZE;
+  long want = (file_rem < max_want) ? file_rem : max_want;
+  long r = ra_read_raw_fd(f->fd, fill_off, g_ra_seq_buf, (size_t)want);
+  if (r <= 0) return NULL;
   g_ra_fills++;
   g_ra_bytes_sd += (uint64_t)r;
-  return 1;
+
+  struct RaBlk *first = NULL;
+  for (int k = 0; k < nblks; k++) {
+    long off_k = (long)k * (long)RA_BLK_SIZE;
+    if (off_k >= r) break;
+    int32_t chunk = (int32_t)((r - off_k > (long)RA_BLK_SIZE) ? (long)RA_BLK_SIZE : (r - off_k));
+    struct RaBlk *slot = ra_blk_pick_locked(f->file_key, blk_idx + k);
+    if (!slot) break;
+    slot->file_key = 0;
+    slot->len = 0;
+    memcpy(slot->data, g_ra_seq_buf + off_k, (size_t)chunk);
+    slot->file_key   = f->file_key;
+    slot->file_size  = f->size;
+    slot->file_mtime = f->mtime;
+    slot->blk_idx    = blk_idx + k;
+    slot->len        = chunk;
+    slot->last_use   = ++g_ra_clock;
+    if (k == 0) first = slot;
+  }
+  return first;
+}
+
+static long ra_copy_range_locked(struct RaFd *f, void *buf, size_t count, long start_off) {
+  long cur = start_off;
+  size_t done = 0;
+  while (done < count && cur < f->size) {
+    int64_t blk_idx = cur >> RA_BLK_SHIFT;
+    size_t  blk_off = (size_t)(cur & (long)(RA_BLK_SIZE - 1u));
+    size_t  req_rem = blk_off + (count - done);
+    struct RaBlk *b = ra_get_blk_locked(f, blk_idx, req_rem);
+    if (!b) {
+      size_t want = count - done;
+      long file_rem = f->size - cur;
+      if ((long)want > file_rem) want = (size_t)file_rem;
+      long rr = ra_read_raw_fd(f->fd, cur, (char *)buf + done, want);
+      if (rr < 0) return (done > 0) ? (long)done : -1;
+      if (rr == 0) break;
+      done += (size_t)rr;
+      break;
+    }
+    if ((int32_t)blk_off >= b->len) break;
+    size_t avail = (size_t)(b->len - (int32_t)blk_off);
+    size_t n = (count - done < avail) ? (count - done) : avail;
+    memcpy((char *)buf + done, b->data + blk_off, n);
+    cur += (long)n;
+    done += n;
+  }
+  return (long)done;
 }
 
 static long ra_read_fd(int fd, void *buf, size_t count) {
   mutexLock(&g_ra_lock);
-  struct RaCache *c = ra_find_locked(fd);
-  if (!c) {
+  ra_ensure_init_locked();
+  struct RaFd *f = ra_fd_find_locked(fd);
+  if (!f) {
     mutexUnlock(&g_ra_lock);
     return -2;
   }
-  c->last_use = ++g_ra_clock;
-  size_t done = 0;
-  while (done < count && c->pos < c->size) {
-    if (c->len == 0 || c->pos < c->base || c->pos >= c->base + c->len) {
-      if (ra_fill_locked(c, fd, c->pos) <= 0) break;
-    } else {
+  f->last_use = ++g_ra_clock;
+  if (f->pin_idx >= 0) {
+    struct RaPin *p = &g_ra_pinned[f->pin_idx];
+    if (__atomic_load_n(&p->ready, __ATOMIC_ACQUIRE) == 1 && p->buf && p->size == f->size) {
+      long cur = f->pos;
+      size_t n = 0;
+      const unsigned char *src = NULL;
+      if (cur >= 0 && cur < p->size) {
+        size_t avail = (size_t)(p->size - cur);
+        n = (count < avail) ? count : avail;
+        src = p->buf + cur;
+        f->pos += (long)n;
+      }
       g_ra_hits++;
+      mutexUnlock(&g_ra_lock);
+      if (n > 0 && src) memcpy(buf, src, n);
+      return (long)n;
     }
-    long avail = (c->base + c->len) - c->pos;
-    if (avail <= 0) break;
-    size_t n = (count - done < (size_t)avail) ? count - done : (size_t)avail;
-    memcpy((char *)buf + done, c->buf + (c->pos - c->base), n);
-    c->pos += (long)n;
-    done += n;
   }
+  long rr = ra_copy_range_locked(f, buf, count, f->pos);
+  if (rr > 0) f->pos += rr;
   mutexUnlock(&g_ra_lock);
-  return (long)done;
+  return rr;
 }
 
 long ra_pread_fd(int fd, void *buf, size_t count, long off) {
   mutexLock(&g_ra_lock);
-  struct RaCache *c = ra_find_locked(fd);
-  if (!c) {
+  ra_ensure_init_locked();
+  struct RaFd *f = ra_fd_find_locked(fd);
+  if (!f) {
     mutexUnlock(&g_ra_lock);
     return -2;
   }
@@ -644,24 +908,140 @@ long ra_pread_fd(int fd, void *buf, size_t count, long off) {
     errno = EINVAL;
     return -1;
   }
-  c->last_use = ++g_ra_clock;
-  long cur = off;
-  size_t done = 0;
-  while (done < count && cur < c->size) {
-    if (c->len == 0 || cur < c->base || cur >= c->base + c->len) {
-      if (ra_fill_locked(c, fd, cur) <= 0) break;
-    } else {
+  f->last_use = ++g_ra_clock;
+  if (f->pin_idx >= 0) {
+    struct RaPin *p = &g_ra_pinned[f->pin_idx];
+    if (__atomic_load_n(&p->ready, __ATOMIC_ACQUIRE) == 1 && p->buf && p->size == f->size) {
+      size_t n = 0;
+      const unsigned char *src = NULL;
+      if (off < p->size) {
+        size_t avail = (size_t)(p->size - off);
+        n = (count < avail) ? count : avail;
+        src = p->buf + off;
+      }
       g_ra_hits++;
+      mutexUnlock(&g_ra_lock);
+      if (n > 0 && src) memcpy(buf, src, n);
+      return (long)n;
     }
-    long avail = (c->base + c->len) - cur;
-    if (avail <= 0) break;
-    size_t n = (count - done < (size_t)avail) ? count - done : (size_t)avail;
-    memcpy((char *)buf + done, c->buf + (cur - c->base), n);
-    cur += (long)n;
-    done += n;
   }
+  long rr = ra_copy_range_locked(f, buf, count, off);
   mutexUnlock(&g_ra_lock);
-  return (long)done;
+  return rr;
+}
+
+static void ra_prefetch_worker(void *arg) {
+  (void)arg;
+  extern char *fake_heap_end;
+  int pinned_cnt = 0;
+  double pinned_mb = 0.0;
+  uint64_t t0 = armGetSystemTick();
+
+  for (int i = 0; i < RA_PIN_COUNT; i++) {
+    if (__atomic_load_n(&g_ra_prefetch_stop, __ATOMIC_ACQUIRE)) break;
+    if (__atomic_load_n(&g_ra_pinned[i].ready, __ATOMIC_ACQUIRE) == 1) continue;
+
+    char path[384];
+    snprintf(path, sizeof(path), "%s/assets/packs/%s", cp_game_root(), g_ra_pinned[i].name);
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) continue;
+
+    struct stat st;
+    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0) {
+      close(fd);
+      continue;
+    }
+    long sz = (long)st.st_size;
+
+    uintptr_t cur_brk = (uintptr_t)sbrk(0);
+    size_t top_free = ((uintptr_t)fake_heap_end > cur_brk)
+                        ? (size_t)((uintptr_t)fake_heap_end - cur_brk) : 0;
+    if (top_free < (size_t)sz + (320ULL << 20)) {
+      debugPrintf("[ra] pin stop at %s: top_free=%uMB need=%uMB\n",
+                  g_ra_pinned[i].name, (unsigned)(top_free >> 20),
+                  (unsigned)(((size_t)sz >> 20) + 320u));
+      close(fd);
+      break;
+    }
+
+    unsigned char *buf = malloc((size_t)sz);
+    if (!buf) {
+      debugPrintf("[ra] pin stop at %s: malloc(%ld) failed\n", g_ra_pinned[i].name, sz);
+      close(fd);
+      break;
+    }
+
+    long got = 0;
+    int aborted = 0;
+    while (got < sz) {
+      while (!__atomic_load_n(&g_ra_prefetch_stop, __ATOMIC_ACQUIRE)) {
+        uint64_t fg = __atomic_load_n(&g_ra_last_fg_tick, __ATOMIC_RELAXED);
+        uint64_t now = armGetSystemTick();
+        if (fg == 0 || now < fg || armTicksToNs(now - fg) >= 250000000ULL)
+          break;
+        svcSleepThread(40000000ULL);
+      }
+      if (__atomic_load_n(&g_ra_prefetch_stop, __ATOMIC_ACQUIRE)) {
+        aborted = 1;
+        break;
+      }
+      long rem = sz - got;
+      size_t want = (rem > (long)(512u << 10)) ? (512u << 10) : (size_t)rem;
+      long k = read(fd, buf + got, want);
+      if (k <= 0) {
+        aborted = 1;
+        break;
+      }
+      got += k;
+      svcSleepThread(2000000ULL);
+    }
+    close(fd);
+
+    if (aborted || got != sz) {
+      free(buf);
+      if (__atomic_load_n(&g_ra_prefetch_stop, __ATOMIC_ACQUIRE)) break;
+      continue;
+    }
+
+    g_ra_pinned[i].buf = buf;
+    g_ra_pinned[i].size = sz;
+    __atomic_store_n(&g_ra_pinned[i].ready, 1, __ATOMIC_RELEASE);
+    pinned_cnt++;
+    pinned_mb += (double)sz / (1024.0 * 1024.0);
+  }
+
+  uintptr_t cur_brk = (uintptr_t)sbrk(0);
+  size_t top_free = ((uintptr_t)fake_heap_end > cur_brk)
+                      ? (size_t)((uintptr_t)fake_heap_end - cur_brk) : 0;
+  uint64_t dt_ms = armTicksToNs(armGetSystemTick() - t0) / 1000000ULL;
+  debugPrintf("[ra] pin complete: %d/%d bundles (%.1f MB pinned in %llu ms, heap_top_free=%u MB)\n",
+              pinned_cnt, RA_PIN_COUNT, pinned_mb, (unsigned long long)dt_ms,
+              (unsigned)(top_free >> 20));
+  __atomic_store_n(&g_ra_prefetch_done, 1, __ATOMIC_RELEASE);
+  /* Exit directly via kernel SVC to skip libnx threadExit()/eh_globals_dtor() TLS crash */
+  svcExitThread();
+}
+
+void ra_prefetch_start(void) {
+  if (g_ra_prefetch_started) return;
+  __atomic_store_n(&g_ra_prefetch_stop, 0, __ATOMIC_RELEASE);
+  __atomic_store_n(&g_ra_prefetch_done, 0, __ATOMIC_RELEASE);
+  Result rc = threadCreate(&g_ra_prefetch_thr, ra_prefetch_worker, NULL, NULL, 0x8000, 0x3B, -2);
+  if (R_SUCCEEDED(rc)) {
+    threadStart(&g_ra_prefetch_thr);
+    g_ra_prefetch_started = 1;
+    debugPrintf("[ra] background action-bundle prefetcher started (%d targets)\n", RA_PIN_COUNT);
+  } else {
+    debugPrintf("[ra] background prefetcher threadCreate failed: 0x%x\n", rc);
+  }
+}
+
+void ra_prefetch_stop(void) {
+  if (!g_ra_prefetch_started) return;
+  __atomic_store_n(&g_ra_prefetch_stop, 1, __ATOMIC_RELEASE);
+  threadWaitForExit(&g_ra_prefetch_thr);
+  threadClose(&g_ra_prefetch_thr);
+  g_ra_prefetch_started = 0;
 }
 
 /* lseek for arm64: off_t is already 64-bit, so this also services lseek64.
@@ -672,7 +1052,8 @@ long z_lseek(int fd, long off, int whence) {
   if (vapk_is_fd(fd)) return (long)vapk_lseek(fd, (off_t)off, whence);
   if (nd_dpk_is_fd(fd)) return (long)nd_dpk_lseek(fd, (off_t)off, whence);
   mutexLock(&g_ra_lock);
-  struct RaCache *c = ra_find_locked(fd);
+  ra_ensure_init_locked();
+  struct RaFd *c = ra_fd_find_locked(fd);
   if (c) {   /* virtualized position -- don't touch the real fd here */
     long np = (whence == SEEK_SET) ? off : (whence == SEEK_CUR) ? c->pos + off : c->size + off;
     if (np < 0) {
@@ -878,6 +1259,7 @@ int open_fake(const char *path, int flags, ...) {
   }
   g_open_sd++;
   record_last_open(path);
+  __atomic_store_n(&g_ra_last_fg_tick, armGetSystemTick(), __ATOMIC_RELAXED);
   int fd = open(path, cvt, mode);
   if (g_nd_debug_cfg.trace_io) debugPrintf("[io-sd] open(%s) -> %d\n", path, fd);
   {
@@ -888,29 +1270,33 @@ int open_fake(const char *path, int flags, ...) {
       debugPrintf("[audio-io] open(%s) -> %d (errno=%d)\n", path, fd, fd < 0 ? errno : 0);
     }
   }
+  const char *opened_path = path;
+  char alt[320];
   if (fd < 0 && writing) {
     // save files: the target subdir may not exist yet -- create it and retry
     mkdir_parents(path);
     fd = open(path, cvt, mode);
   }
   if (fd < 0 && (flags & 3) == 0 && !(flags & LINUX_O_CREAT)) {
-    char alt[320];
-    if (basename_fallback(path, alt, sizeof(alt)))
+    if (basename_fallback(path, alt, sizeof(alt))) {
       fd = open(alt, cvt, mode);
+      if (fd >= 0) opened_path = alt;
+    }
   }
   if (fd >= 0) {
-    fd_ino_set(fd, path);
-    if (writing) mark_write_fd(fd);
+    fd_ino_set(fd, opened_path);
+    if (writing) {
+      mark_write_fd(fd);
+      ra_invalidate_path(opened_path);
+    }
     struct stat _st;
     if (fstat(fd, &_st) == 0) {
-      if (TRACE_IO) debugPrintf("[io] open(%s,0x%x) -> %d size=%lld\n", path, flags, fd, (long long)_st.st_size);
-      /* Read-only regular asset files >= 16 KB (including 1 MB .split*, level*,
-       * .assets, .bundle, .ttf, .resource, globalgamemanagers*) get a read-ahead
-       * window so tiny per-field reads hit RAM, not Switch fsdev IPC. */
+      if (TRACE_IO) debugPrintf("[io] open(%s,0x%x) -> %d size=%lld\n", opened_path, flags, fd, (long long)_st.st_size);
+      /* Read-only regular asset files >= 16 KB get persistent 64KB block caching */
       if (!writing && S_ISREG(_st.st_mode) && _st.st_size >= (16 << 10))
-        ra_attach(fd, (long)_st.st_size);
+        ra_attach(fd, opened_path, (long)_st.st_size, (int64_t)_st.st_mtime);
     } else {
-      if (TRACE_IO) debugPrintf("[io] open(%s,0x%x) -> %d size=?\n", path, flags, fd);
+      if (TRACE_IO) debugPrintf("[io] open(%s,0x%x) -> %d size=?\n", opened_path, flags, fd);
     }
   } else {
     if (TRACE_IO) debugPrintf("[io] open(%s,0x%x) -> %d\n", path, flags, fd);
@@ -925,7 +1311,12 @@ int openat_fake(int dirfd, const char *path, int flags, ...) {
   // creation and basename fallback all apply (some libc paths route open->openat).
   return open_fake(path, flags, mode);
 }
-int unlinkat_fake(int dirfd, const char *path, int flags) { (void)dirfd; (void)flags; return unlink(path); }
+int unlinkat_fake(int dirfd, const char *path, int flags) {
+  (void)dirfd;
+  (void)flags;
+  ra_invalidate_path(path);
+  return unlink(path);
+}
 
 // ---------------------------------------------------------------------------
 // struct stat conversion (bionic aarch64 layout)
@@ -984,6 +1375,8 @@ int rename_fake(const char *oldp, const char *newp) {
   char rb1[512], rb2[512];
   oldp = asset_redirect(oldp, rb1, sizeof rb1);
   newp = asset_redirect(newp, rb2, sizeof rb2);
+  ra_invalidate_path(oldp);
+  ra_invalidate_path(newp);
 
   if (rename(oldp, newp) == 0) return 0;          /* 1. destination absent: plain rename */
 

@@ -47,6 +47,8 @@ typedef struct {
   int       m_sel;
   int       m_scroll;
   int       m_cat_idx;
+  int       m_clan_filter;   /* 0=All, 1..6=Clans, 7=Any Clan (clan==0) */
+  int       m_gender_filter; /* 0=All, 1=Male, 2=Female, 3=Unisex/Chung */
   char      m_search[64];
   ItemPickDest item_dest;
   int       edit_idx;

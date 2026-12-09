@@ -15,13 +15,13 @@
 
 #define DPK_MAGIC         "NDPK0001"
 #define DPK_HT_SIZE       32768u
-#define DPK_BLK_SHIFT     15u
-#define DPK_BLK_SIZE      (1u << DPK_BLK_SHIFT) /* 32 KB block (Switch FAT32 cluster) */
+#define DPK_BLK_SHIFT     18u
+#define DPK_BLK_SIZE      (1u << DPK_BLK_SHIFT) /* 256 KB block (8x fewer FS IPCs) */
 #define DPK_BLK_MASK      ((uint64_t)(DPK_BLK_SIZE - 1u))
 #define DPK_SETS          128u
 #define DPK_WAYS          4u
-#define DPK_BLK_SLOTS     (DPK_SETS * DPK_WAYS) /* 512 x 32 KB = 16 MB max (lazy) */
-#define DPK_DIRECT_THRESH (128u * 1024u)        /* >=128 KB bypasses small-block cache */
+#define DPK_BLK_SLOTS     (DPK_SETS * DPK_WAYS) /* 512 x 256 KB = 128 MB max (lazy) */
+#define DPK_DIRECT_THRESH (1024u * 1024u)       /* >=1 MB bypasses block cache */
 
 #pragma pack(push, 1)
 typedef struct {
@@ -221,7 +221,7 @@ int nd_dpk_init(const char *game_root) {
   g_names_size = hdr.name_pool_size;
   g_dpk_state = 1;
 
-  LOGI("dpk", "mounted assets/bin/data_pack.bin (%u files, %.1f MB, cache 512x32KB=16MB)",
+  LOGI("dpk", "mounted assets/bin/data_pack.bin (%u files, %.1f MB, cache 512x256KB=128MB)",
        (unsigned)g_count, (double)g_dpk_file_size / (1024.0 * 1024.0));
   return 1;
 }

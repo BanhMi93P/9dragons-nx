@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import os
 from pathlib import Path
@@ -13,8 +14,9 @@ OUT_GAME = ROOT / "output" / "9dragons_nx"
 OUT_ADMIN = ROOT / "output" / "9d_admin"
 RELEASE_DIR = ROOT / "release"
 
-BASE_ZIP = RELEASE_DIR / "9dragons_nx_v1.0.0_base.zip"
-PACKS_ZIP = RELEASE_DIR / "9dragons_nx_v1.0.0_packs.zip"
+DEFAULT_VERSION = "v1.0.1"
+BASE_ZIP = RELEASE_DIR / f"9dragons_nx_{DEFAULT_VERSION}_base.zip"
+PACKS_ZIP = RELEASE_DIR / f"9dragons_nx_{DEFAULT_VERSION}_packs.zip"
 
 SKIP_DIR_NAMES = {"logs", "saves", "__pycache__"}
 SKIP_FILE_NAMES = {"prefs.kv", "admin_lang.cfg", "thumbs.db", ".ds_store"}
@@ -115,6 +117,12 @@ def build_packs_zip() -> None:
 
 
 def main() -> None:
+    global BASE_ZIP, PACKS_ZIP
+    ap = argparse.ArgumentParser(description="Build 9Dragons NX GitHub Release zip archives.")
+    ap.add_argument("--version", default=DEFAULT_VERSION, help="Release version tag prefix (default: v1.0.1)")
+    args = ap.parse_args()
+    BASE_ZIP = RELEASE_DIR / f"9dragons_nx_{args.version}_base.zip"
+    PACKS_ZIP = RELEASE_DIR / f"9dragons_nx_{args.version}_packs.zip"
     RELEASE_DIR.mkdir(parents=True, exist_ok=True)
     build_base_zip()
     build_packs_zip()

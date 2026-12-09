@@ -18,15 +18,15 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
   - Potion/medicine cooldown countdown synced across all matching bag slots.
   - Active martial-arts skill cooldown sweep and per-skill EXP rate synchronization (`SkillExp.ExpRate`).
   - Blood Point HUD counter (`BloodPointHud`), Fury gauge (`Fury`), `HoaHauDan` item flow, ticket/rename cards (`ChangeTickets`, `RenameCard`), and item-slot tooltip sizing (`GameWindows.TryPearl`).
-- **Pre-configured Default Graphics**: Optimized Switch preset (`High` resolution, `30 FPS`, `2x` MSAA, bloom, real-time character shadows) seeded automatically on first launch (`prefs.kv`).
+- **Pre-configured Default Graphics**: Optimized Switch preset (`High` resolution, `Medium` terrain, `High` effects, `Off` MSAA, `30 FPS`, bloom/post-processing, real-time character shadows) seeded automatically on first launch (`prefs.kv`).
 - **Protected 3-Second Startup Splash**: Displays an obfuscated built-in startup splash screen for 3 seconds on launch before loading the Unity runtime.
 
 ### Admin & Save Editor Tool (`9d_admin.nro`)
 - **Bilingual UI (Vietnamese / English)**: Switch anytime via **`R3`** (Right Stick click), tapping `[VI] R3` / `[EN] R3` in the header, or row 0 in the **System** tab; language choice persists in `admin_lang.cfg`.
 - **7 Management Tabs**:
   - **Character (`Char`)**: Create, clone, switch, rename (Unicode), teleport across maps, edit Level, EXP, Gold, Cash (Kim Long), stats, HP/MP, injuries, Blood Points, bag & storage slots.
-  - **Titles (`Title`)**: Edit Fame/Infamy tiers, PK Wins/Losses, and browse/grant any of 656 game titles.
-  - **Items (`Bag`)**: Inspect Bag, Worn, and Account Storage; search the full item catalog (`items_vi.tsv` + embedded icons `icons.bin`) and spawn/refine/socket/delete items.
+  - **Titles (`Title`)**: Edit Fame/Infamy tiers, PK Wins/Losses, and browse/grant any of 656 game titles (with **Clan** filter).
+  - **Items (`Bag`)**: Inspect Bag, Worn, and Account Storage; search the full item catalog (`items_vi.tsv` + embedded icons `icons.bin`) with **Clan (`[-]`)** & **Gender (`[+]`)** filters to spawn/refine/socket/delete items.
   - **Server (`Server`)**: Tune EXP multipliers, skill EXP rate, drop rates, refine rate & break/downgrade protection, level cap, server phase, mob respawn, and boss room timers (`mod_rates.json`).
   - **Admin (`GM`)**: Toggle offline GM Panel, God Mode, Lock HP/MP, Max Damage, No Cooldown, No Elixir Toxicity, Auto Pickup, move speed, time scale, and compose/send system gift mails.
   - **Events (`Event`)**: Enable/disable or customize offline events and rewards.
@@ -62,6 +62,7 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 | **`B`** | Back / close active modal |
 | **`X`** | Add item/event/mail / open Item or Title catalog / keyword search inside pickers |
 | **`Y`** | Switch sub-tabs (Bag ↔ Worn ↔ Storage; Fame ↔ Titles; GM ↔ Mailbox) or quick action (apply VIP Pack on Char tab, reset search filter) |
+| **`-` / `+`** (inside Item/Title pickers) | Cycle **Clan** filter (`-`, or `L`/`R` in Title Picker) and **Gender** filter (`+` in Item Picker); touch filter pills also supported |
 | **`ZL`** | Open Character Manager modal (`A` Select, `X` Create New, `Y` Clone, `-` Delete) |
 | **`R3` (Right Stick Click)** or tap **`[VI] R3` / `[EN] R3`** | Toggle UI language **Vietnamese ↔ English** (persists to `admin_lang.cfg`) |
 | **`+` (Plus)** | Save all pending changes to SD card (`saves/`) |
@@ -70,11 +71,27 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 
 ---
 
+## Changelog — v1.0.1
+
+### Game Client (`9dragons_nx.nro` — NACP `1.0.1`)
+- **Combat, Saber & Auto-Combat Audio Fix**: Fixed hits against monsters playing swing-miss air whooshes during both manual combat and Auto-Hunt (especially on Saber / `_b_c_` combos and martial-arts skill cues), synchronized female shout voice lines (`CombatAudio.female`), moved 2D combat SFX onto a dedicated active `AudioSource`, and removed duplicate-suppression clipping so **Khinh Công** sprint audio loops seamlessly.
+- **Full Character Select Equipment & Refinement VFX**: Character selection models now display full weapon refinement + extreme glow, armor refinement aura (`Clothes >= +7`), and full equipped set-bonus visual effects.
+- **Peace ↔ Combat Stance Transition Animations**: Added proper draw/sheathe stance animations matched by weapon type, clan, and gender when toggling combat mode.
+- **Offline NPC Shop Buy / Sell Fix**: Fixed *"No server connection"* error when buying or selling items at NPC shops offline; directly updates inventory, currency, audio cues, and autosave.
+- **Vận Công (Meditation) ↔ Khinh Công (Sprint) Mutual Exclusion**: Prevented activating Khinh Công while meditating and vice versa across Joy-Con `ZR`/`ZL`, HUD touch buttons, and QuickBar slots (toggling OFF the active state still works normally).
+- **Performance, Map Loading & First-Action Stutter Elimination**: Fixed `ADRP` trampoline relocation restoring `5/5` skill cooldown hooks, upgraded `data_pack.bin` block cache to `128 MB`, replaced single-window read-ahead with a persistent `64 KB` block cache (`512 KB` sequential read-ahead), and added a low-priority background RAM prefetcher for all 14 action bundles (`~320.5 MB`), eliminating first-action ~1.5s freezes and speeding up map loads.
+- **Updated Default Graphics Preset (v2)**: Tuned default Switch graphics settings (`Medium` terrain, `Off` MSAA, keeping `High` resolution, `High` effects, `30 FPS`).
+
+### Admin Tool (`9d_admin.nro`)
+- **Clan & Gender Filters**: Expanded clan metadata tagging (`994` clan-tagged items across `7,797` entries in `items_vi.tsv`) and added bilingual VI/EN **Clan (`[-]`)** and **Gender (`[+]`)** filter pills in the Item Picker, plus **Clan** filter pills in the Title Picker.
+
+---
+
 ## Installation (Release Archives)
 
-Download **both** archives from the [Releases](../../releases) page:
-1. `9dragons_nx_v1.0.0_base.zip` — `9dragons_nx.nro`, `9d_admin.nro`, runtime `.so` libraries, fonts, configs, and base `assets/`.
-2. `9dragons_nx_v1.0.0_packs.zip` — packed game data (`assets/packs/`).
+Download **both** latest archives from the [Releases](../../releases) page (if upgrading from `v1.0.0`, only **`9dragons_nx_v1.0.1_base.zip`** is required):
+1. `9dragons_nx_v1.0.1_base.zip` — `9dragons_nx.nro`, `9d_admin.nro`, runtime `.so` libraries, fonts, configs, and base `assets/`.
+2. `9dragons_nx_v1.0.1_packs.zip` — packed game data (`assets/packs/`).
 
 Extract both archives directly to the root of your Switch microSD card (`sdmc:/`), merging folders when prompted so the final layout is:
 

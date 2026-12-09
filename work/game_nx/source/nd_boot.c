@@ -188,6 +188,8 @@ int nd_boot_and_run(void) {
                    (unsigned long long)frame_no, (unsigned long long)(rdt / 1000000ull), rendered);
 
     nd_il2cpp_try_install_runtime_hooks();
+    if (frame_no == 20)
+      ra_prefetch_start();
 
     if (rdt > 250000000ull) {
       uint64_t ra_hits = 0, ra_fills = 0, ra_sd = 0;
@@ -200,14 +202,14 @@ int nd_boot_and_run(void) {
       nd_oc_get_stats(&oc_l, &oc_p, &oc_o);
       unsigned nv_bo = 0, nv_pbo = 0, nv_mb = 0;
       cp_nvmap_stats(&nv_bo, &nv_pbo, &nv_mb);
-      LOGW("loop", "SLOW nativeRender: %llu ms (frame %llu) | stat(ram=%llu sd=%llu) open(dpk=%llu eno=%llu sd=%llu) dpk(h=%llu f=%llu %lluMB) ra(h=%llu f=%llu %lluMB) astc(%llu/%llums/%lluMB) gpua=%u/%uMB nv=%uBO/%uMB oc=%u/%uMB(+%uMB)",
+      LOGW("loop", "SLOW nativeRender: %llu ms (frame %llu) | stat(ram=%llu sd=%llu) open(dpk=%llu eno=%llu sd=%llu) dpk(h=%llu f=%llu %lluMB) ra(h=%llu f=%llu %lluMB) astc(%llu/%llums/%lluMB) gpua=%u/%uMB nv=%uBO/%uMB oc=%u/%uMB(+%uMB) last=%s",
            (unsigned long long)(rdt / 1000000ull), (unsigned long long)frame_no,
            (unsigned long long)st.stat_ram, (unsigned long long)st.stat_sd,
            (unsigned long long)st.open_dpk, (unsigned long long)st.open_enoent, (unsigned long long)st.open_sd,
            (unsigned long long)dpk_h, (unsigned long long)dpk_f, (unsigned long long)(dpk_b >> 20),
            (unsigned long long)ra_hits, (unsigned long long)ra_fills, (unsigned long long)(ra_sd >> 20),
            (unsigned long long)st.astc_calls, (unsigned long long)(st.astc_ns / 1000000ull), (unsigned long long)(st.astc_bytes >> 20),
-           cp_gpua_live_mb(), cp_gpua_peak_mb(), nv_bo, nv_mb, oc_l, oc_p, oc_o);
+           cp_gpua_live_mb(), cp_gpua_peak_mb(), nv_bo, nv_mb, oc_l, oc_p, oc_o, st.last_open);
     }
 
     if (!rendered) {
@@ -262,6 +264,7 @@ int nd_boot_and_run(void) {
   }
 
   g_loop_running = 0;
+  ra_prefetch_stop();
   LOGI("boot", "Shutting down Unity loop at frame %llu (calling U.pause)", (unsigned long long)frame_no);
   debug_log_flush();
   if (U.pause) U.pause(fake_env, fake_unityplayer_thiz);

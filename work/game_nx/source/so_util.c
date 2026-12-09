@@ -50,15 +50,19 @@ void hook_arm64(uintptr_t addr, uintptr_t dst) {
   so_patch_code((void *)addr, stub, sizeof stub);
 }
 
-#define TRAMP_PAGE_SIZE 0x1000u
-#define TRAMP_SLOT_SIZE 32u
+#define TRAMP_PAGE_SIZE 0x2000u
+#define TRAMP_SLOT_SIZE 96u
 #define TRAMP_MAX_SLOTS (TRAMP_PAGE_SIZE / TRAMP_SLOT_SIZE)
 
 static uint8_t *g_tramp_rx   = NULL;
 static size_t   g_tramp_used = 0;
 
+static int is_arm64_adrp(uint32_t w) {
+  return (w & 0x9F000000u) == 0x90000000u; /* ADRP Xd, #page */
+}
+
 static int is_arm64_pc_relative(uint32_t w) {
-  if ((w & 0x1F000000u) == 0x10000000u) return 1; /* ADR / ADRP */
+  if ((w & 0x9F000000u) == 0x10000000u) return 1; /* ADR (ADRP is relocated) */
   if ((w & 0x7C000000u) == 0x14000000u) return 1; /* B / BL */
   if ((w & 0xFF000010u) == 0x54000000u) return 1; /* B.cond */
   if ((w & 0x7E000000u) == 0x34000000u) return 1; /* CBZ / CBNZ */
@@ -80,7 +84,7 @@ void *hook_arm64_trampoline(uintptr_t addr, uintptr_t dst) {
   }
 
   if (!g_tramp_rx) {
-    void *backing = memalign(TRAMP_PAGE_SIZE, TRAMP_PAGE_SIZE);
+    void *backing = memalign(0x1000u, TRAMP_PAGE_SIZE);
     if (!backing) return NULL;
     memset(backing, 0, TRAMP_PAGE_SIZE);
 
@@ -116,20 +120,38 @@ void *hook_arm64_trampoline(uintptr_t addr, uintptr_t dst) {
   }
 
   uint8_t *slot = g_tramp_rx + g_tramp_used * TRAMP_SLOT_SIZE;
-  g_tramp_used++;
+  uint32_t tramp[TRAMP_SLOT_SIZE / 4u];
+  size_t n = 0;
+  for (int i = 0; i < 4; i++) {
+    if (is_arm64_adrp(orig[i])) {
+      uint32_t rd = orig[i] & 31u;
+      uint32_t immlo = (orig[i] >> 29) & 3u;
+      uint32_t immhi = (orig[i] >> 5) & 0x7FFFFu;
+      int64_t imm21 = (int64_t)((immhi << 2) | immlo);
+      if (imm21 & 0x100000LL) imm21 |= ~0x1FFFFFLL;
+      uint64_t pc = (uint64_t)(addr + (uintptr_t)i * 4u);
+      uint64_t page = (pc & ~0xFFFull) + (uint64_t)(imm21 << 12);
+      if (rd != 31u) {
+        tramp[n++] = 0xD2800000u | (uint32_t)(((page >>  0) & 0xFFFFu) << 5) | rd; /* MOVZ */
+        tramp[n++] = 0xF2A00000u | (uint32_t)(((page >> 16) & 0xFFFFu) << 5) | rd; /* MOVK LSL#16 */
+        tramp[n++] = 0xF2C00000u | (uint32_t)(((page >> 32) & 0xFFFFu) << 5) | rd; /* MOVK LSL#32 */
+        tramp[n++] = 0xF2E00000u | (uint32_t)(((page >> 48) & 0xFFFFu) << 5) | rd; /* MOVK LSL#48 */
+      }
+    } else {
+      tramp[n++] = orig[i];
+    }
+  }
+  if (n & 1u) tramp[n++] = 0xD503201Fu; /* NOP align for .quad */
+  if ((n + 4u) * 4u > TRAMP_SLOT_SIZE) return NULL;
+  tramp[n++] = 0x58000051u; /* LDR X17, #8 */
+  tramp[n++] = 0xd61f0220u; /* BR  X17 */
+  *(uint64_t *)(tramp + n) = (uint64_t)(addr + 16);
+  n += 2;
 
-  uint32_t tramp[8];
-  tramp[0] = orig[0];
-  tramp[1] = orig[1];
-  tramp[2] = orig[2];
-  tramp[3] = orig[3];
-  tramp[4] = 0x58000051u; /* LDR X17, #8 */
-  tramp[5] = 0xd61f0220u; /* BR  X17 */
-  *(uint64_t *)(tramp + 6) = (uint64_t)(addr + 16);
-
-  if (so_patch_code(slot, tramp, sizeof(tramp)) != 0)
+  if (so_patch_code(slot, tramp, n * 4u) != 0)
     return NULL;
 
+  g_tramp_used++;
   hook_arm64(addr, dst);
   return (void *)slot;
 }

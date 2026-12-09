@@ -413,6 +413,19 @@ def build_items_tsv(icon_map: dict):
             continue
 
         gender, clan = equip_rules.get(key, (0, 0))
+        if clan == 0 and cat in ("Clothes", "Book", "Weapon", "Accessory"):
+            txt = (name + " " + desc_vn).lower()
+            clan_kws = (
+                (1, ("cái bang", "cai bang")),
+                (2, ("bí cung", "bi cung")),
+                (3, ("thiếu lâm", "thieu lam")),
+                (4, ("lục lâm", "luc lam")),
+                (5, ("võ đang", "vo dang")),
+                (6, ("ma giáo", "ma giao")),
+            )
+            hits = [cid for cid, kws in clan_kws if any(kw in txt for kw in kws)]
+            if len(hits) == 1:
+                clan = hits[0]
         if cat == "Clothes" and gender == 0:
             nl = name.lower()
             has_nam = "(nam)" in nl or " nam)" in nl

@@ -516,7 +516,7 @@ Accessory	521	5	0	3	48	0	0	0	0	0	0	0	0	0	3	0	1000	200	0	Phụ Kiện	Bạch Ng�
 Accessory	522	5	0	4	17	0	0	0	0	0	0	0	0	0	3	0	1000	200	0	Phụ Kiện	Chuỗi hạt hộ mệnh		Những viên hạt này chứa đựng những suy nghĩ của một người phụ nữ mong muốn bạn được an toàn	0	0
 Accessory	523	5	0	5	128	0	0	0	0	0	0	0	0	0	3	0	1000	200	0	Phụ Kiện	Hộ Vệ Trang		Một biểu tượng được đeo bởi những người theo đuổi Kung Fu cực đoan.	0	0
 Accessory	524	5	0	6	274	0	0	0	0	0	0	0	0	0	3	0	1000	200	0	Phụ Kiện	Huy Hiệu Võ Thuật		Dây chuyền của Tiểu Chân Lai. Cái này trông quá nữ tính để một chàng trai đeo.	0	0
-Accessory	525	5	0	7	16	0	0	0	0	0	0	0	0	0	3	0	1000	200	0	Phụ Kiện	Vòng Cổ Của Tiểu Chấn Lai		Hạt tràng được sử dụng bởi thiền sư Thiếu Lâm Quách Lương	0	0
+Accessory	525	5	0	7	16	0	0	0	0	0	0	0	0	0	3	0	1000	200	0	Phụ Kiện	Vòng Cổ Của Tiểu Chấn Lai		Hạt tràng được sử dụng bởi thiền sư Thiếu Lâm Quách Lương	0	3
 Accessory	526	5	0	7	143	0	0	0	0	0	0	0	0	0	3	0	1500	300	0	Phụ Kiện	Toàn Chân Kính		Tấm gương thường mang theo của đạo sĩ toàn chân giáo. Rất khó kiếm.	0	0
 Accessory	531	5	0	0	275	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Phụ Kiện	Cờ Xích Long		Cờ hiệu mang đậm khí tức của Xích Long	0	0
 Accessory	532	5	0	0	276	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Phụ Kiện	Cờ Bạch Long		Cờ hiệu mang đậm khí tức của Bạch Long	0	0
@@ -763,38 +763,38 @@ Book	21	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Túy bát
 Book	22	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Ly mị bộ pháp võ công thư		Đây là cách đi bộ, ngoài ra còn là sự kết nối võ công	0	0
 Book	23	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Thiền Môn bộ pháp võ công thư		Đây là cách đi bộ, ngoài ra còn là sự kết nối võ công.	0	0
 Book	24	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Võ công thư Càn khôn mê ly bộ		Đây là cách đi bộ, ngoài ra còn là sự kết nối võ công.	0	0
-Book	25	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Võ Đang		Đây là cách đi bộ, ngoài ra còn là sự kết nối võ công.	0	0
-Book	26	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Ma giáo		Đây là cách đi bộ ngoài ra còn là sự kết nối võ công	0	0
+Book	25	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Võ Đang		Đây là cách đi bộ, ngoài ra còn là sự kết nối võ công.	0	5
+Book	26	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Ma giáo		Đây là cách đi bộ ngoài ra còn là sự kết nối võ công	0	6
 Book	27	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Bách kết thần công võ công thư		Bảo vệ thân thể là điều kiện đầu tiên để thắng lợi.	0	0
 Book	28	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Cửu hồ bì võ công thư		Bảo vệ thân thể là điều kiện đầu tiên để thắng lợi	0	0
 Book	29	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	La Hán khí công võ công thư		Bảo vệ thân thể là điều kiện đầu tiên để thắng lợi.	0	0
 Book	30	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Thập tam thái bảo hoành luyện võ công thư		Bảo vệ thân thể là điều kiện đầu tiên để thắng lợi.	0	0
-Book	31	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Võ Đang		Bảo vệ thân thể là điểu kiện đầu tiên để thắng lợi	0	0
-Book	32	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Ma giáo		Bảo vệ thân thể là điểu kiện đầu tiên để thắng lợi	0	0
-Book	33	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Cái bang võ công thư cao cấp <Nhất>		Trong cái mềm mại có cái sắc bén.	0	0
-Book	34	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Bí cung võ công thư cao cấp <Nhất>		Sự rực rỡ tượng trưng cho sức mạnh.	0	0
-Book	35	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư cao cấp <Nhất>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật.	0	0
-Book	36	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư cao cấp <Nhất>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	0
-Book	37	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Võ Đang võ công thư cao cấp <Nhất>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	0
-Book	38	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Ma giáo võ công thư cao cấp <Nhất>		Đánh thức sức mạnh và lý tưởng tàn bạo.	0	0
-Book	39	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Cái bang võ công thư cao cấp <Nhị>		Trong cái mềm mại có cái sắc bén	0	0
-Book	40	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Bí cung võ công thư cao cấp <Nhị>		Sự rực rỡ tượng trưng cho sức mạnh	0	0
-Book	41	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư cao cấp <Nhị>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật	0	0
-Book	42	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư cao cấp <Nhị>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	0
-Book	43	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Võ Đang võ công thư cao cấp <Nhị>		Đánh thức lòng tự hào và sự di chuyển có điều độ.	0	0
-Book	44	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Ma giáo võ công thư cao cấp <Nhị>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	0
-Book	45	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Cái bang võ công thư cao cấp <Tam>		Trong cái mềm mại có cái sắc bén	0	0
-Book	46	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Bí cung võ công thư cao cấp <Tam>		Sự rực rỡ tượng trưng cho sức mạnh	0	0
-Book	47	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư cao cấp <Tam>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của Đức Phật	0	0
-Book	48	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư cao cấp <Tam>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	0
-Book	49	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Võ Đang võ công thư cao cấp <Tam>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	0
-Book	50	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Ma giáo võ công thư cao cấp <Tam>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	0
-Book	51	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Cái bang võ công thư cao cấp <Tứ>		Trong cái mềm mại có cái sắc bén	0	0
-Book	52	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Bí cung võ công thư cao cấp <Tứ>		Sự rực rỡ tượng trưng cho sức mạnh	0	0
-Book	53	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư cao cấp <Tứ>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của Đức Phật	0	0
-Book	54	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư cao cấp <Tứ>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	0
-Book	55	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Võ Đang võ công thư cao cấp <Tứ>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	0
-Book	56	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Ma giáo võ công thư cao cấp <Tứ>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	0
+Book	31	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Võ Đang		Bảo vệ thân thể là điểu kiện đầu tiên để thắng lợi	0	5
+Book	32	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Ma giáo		Bảo vệ thân thể là điểu kiện đầu tiên để thắng lợi	0	6
+Book	33	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Cái bang võ công thư cao cấp <Nhất>		Trong cái mềm mại có cái sắc bén.	0	1
+Book	34	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Bí cung võ công thư cao cấp <Nhất>		Sự rực rỡ tượng trưng cho sức mạnh.	0	2
+Book	35	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư cao cấp <Nhất>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật.	0	3
+Book	36	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư cao cấp <Nhất>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	4
+Book	37	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Võ Đang võ công thư cao cấp <Nhất>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	5
+Book	38	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Ma giáo võ công thư cao cấp <Nhất>		Đánh thức sức mạnh và lý tưởng tàn bạo.	0	6
+Book	39	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Cái bang võ công thư cao cấp <Nhị>		Trong cái mềm mại có cái sắc bén	0	1
+Book	40	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Bí cung võ công thư cao cấp <Nhị>		Sự rực rỡ tượng trưng cho sức mạnh	0	2
+Book	41	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư cao cấp <Nhị>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật	0	3
+Book	42	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư cao cấp <Nhị>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	4
+Book	43	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Võ Đang võ công thư cao cấp <Nhị>		Đánh thức lòng tự hào và sự di chuyển có điều độ.	0	5
+Book	44	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Ma giáo võ công thư cao cấp <Nhị>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	6
+Book	45	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Cái bang võ công thư cao cấp <Tam>		Trong cái mềm mại có cái sắc bén	0	1
+Book	46	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Bí cung võ công thư cao cấp <Tam>		Sự rực rỡ tượng trưng cho sức mạnh	0	2
+Book	47	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư cao cấp <Tam>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của Đức Phật	0	3
+Book	48	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư cao cấp <Tam>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	4
+Book	49	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Võ Đang võ công thư cao cấp <Tam>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	5
+Book	50	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Ma giáo võ công thư cao cấp <Tam>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	6
+Book	51	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Cái bang võ công thư cao cấp <Tứ>		Trong cái mềm mại có cái sắc bén	0	1
+Book	52	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Bí cung võ công thư cao cấp <Tứ>		Sự rực rỡ tượng trưng cho sức mạnh	0	2
+Book	53	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư cao cấp <Tứ>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của Đức Phật	0	3
+Book	54	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư cao cấp <Tứ>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	4
+Book	55	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Võ Đang võ công thư cao cấp <Tứ>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	5
+Book	56	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Ma giáo võ công thư cao cấp <Tứ>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	6
 Book	57	8	0	0	319	0	0	0	0	0	0	0	0	0	0	0	700	140	0	Bí Kíp / Võ Học	Võ công thư đặc trưng của Chiến vệ cái		Hoả hầu của bạn đã đạt đến đỉnh cao.	0	0
 Book	58	8	0	0	319	0	0	0	0	0	0	0	0	0	0	0	700	140	0	Bí Kíp / Võ Học	Võ công thư đặc trưng của Chương minh cái		Hoả hầu của bạn đã đạt đến đỉnh cao.	0	0
 Book	59	8	0	0	319	0	0	0	0	0	0	0	0	0	0	0	700	140	0	Bí Kíp / Võ Học	Võ công thư đặc trưng của Đấu hồn cái		Hoả hầu của bạn đã đạt đến đỉnh cao.	0	0
@@ -823,19 +823,19 @@ Book	81	8	0	0	320	0	0	0	0	0	0	0	0	0	0	0	50	10	0	Bí Kíp / Võ Học	3 - Cuộn 
 Book	82	8	0	0	321	0	0	0	0	0	0	0	0	0	0	0	50	10	0	Bí Kíp / Võ Học	4 - Sách bình thường		Đây là quyển sách viết bất cứ cái gì. Hãy thử mở ra xem.	0	0
 Book	83	8	0	0	322	0	0	0	0	0	0	0	0	0	0	0	50	10	0	Bí Kíp / Võ Học	5 - Giấy		Đây là tờ giấy viết cái gì đó. Hãy mau trải ra xem.	0	0
 Book	84	8	0	0	323	0	0	0	0	0	0	0	0	0	0	0	50	10	0	Bí Kíp / Võ Học	TEST		Đây là tờ giấy viết cái gì đó. Hãy mau trải ra xem.	0	0
-Book	85	8	0	0	323	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	[Bí kíp] Phi thiên vô ảnh thân pháp		Bí kíp viết về Phi thiên vô ảnh thân pháp, khinh công cấp cao của Cái Bang.	0	0
-Book	86	8	0	0	324	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	[Bí kíp] Phi dực quỷ công		Bí kíp viết về Phi dực quỷ công, khinh công cấp cao của Bí Cung.	0	0
-Book	87	8	0	0	325	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	[Bí kíp] Đại nã di thân pháp		Bí kíp viết về Đại nã di thân pháp, khinh công cấp cao của Thiếu Lâm Tự.	0	0
-Book	88	8	0	0	326	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	[Bí kíp] Cước ngự phong		Bí kíp viết về Cước ngự phong, khinh công cấp cao của Lục Lâm.	0	0
-Book	89	8	0	0	327	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	[Bí kíp] Thanh vân thân phiêu		Bí kíp viết về Thanh vân thân phiêu, khinh công cấp cao của Võ Đang.	0	0
-Book	90	8	0	0	328	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	[Bí kíp] Ma hỏa thần pháp		Bí kíp viết về Ma hỏa thần pháp, khinh công cấp cao của Ma Giáo.	0	0
+Book	85	8	0	0	323	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	[Bí kíp] Phi thiên vô ảnh thân pháp		Bí kíp viết về Phi thiên vô ảnh thân pháp, khinh công cấp cao của Cái Bang.	0	1
+Book	86	8	0	0	324	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	[Bí kíp] Phi dực quỷ công		Bí kíp viết về Phi dực quỷ công, khinh công cấp cao của Bí Cung.	0	2
+Book	87	8	0	0	325	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	[Bí kíp] Đại nã di thân pháp		Bí kíp viết về Đại nã di thân pháp, khinh công cấp cao của Thiếu Lâm Tự.	0	3
+Book	88	8	0	0	326	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	[Bí kíp] Cước ngự phong		Bí kíp viết về Cước ngự phong, khinh công cấp cao của Lục Lâm.	0	4
+Book	89	8	0	0	327	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	[Bí kíp] Thanh vân thân phiêu		Bí kíp viết về Thanh vân thân phiêu, khinh công cấp cao của Võ Đang.	0	5
+Book	90	8	0	0	328	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	[Bí kíp] Ma hỏa thần pháp		Bí kíp viết về Ma hỏa thần pháp, khinh công cấp cao của Ma Giáo.	0	6
 Book	91	8	0	0	320	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	TEST		Đây là cuộn giấy viết bất cứ cái gì. Hãy thử trải ra xem.	0	0
-Book	92	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Lời chỉ dẫn của Trường Xuân Thái		Lời chỉ dẫn ghi lại những nhiệm vụ mà Trường Xuân Thái của Cái Bang được giao.	0	0
-Book	93	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Lời chỉ dẫn của Nha Khương		Lời chỉ dẫn ghi lại những nhiệm vụ mà Nha Khương của Bí Cung được giao.	0	0
-Book	94	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Lời chỉ dẫn của Giác Tịnh		Lời chỉ dẫn ghi lại những nhiệm vụ mà Giác Tịnh của Thiếu Lâm Tự được giao.	0	0
-Book	95	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Lời chỉ dẫn của Câu Lang		Lời chỉ dẫn ghi lại những nhiệm vụ mà Câu Lang của Lục Lâm Minh được giao.	0	0
-Book	96	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Lời chỉ dẫn của Quân Phong Tử		Lời chỉ dẫn ghi lại những nhiệm vụ mà Quân Phong Tử của Võ Đang được giao.	0	0
-Book	97	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Lời chỉ dẫn của Tây Môn Báo		Lời chỉ dẫn ghi lại những nhiệm vụ mà Tây Môn Báo của Ma Giáo được giao.	0	0
+Book	92	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Lời chỉ dẫn của Trường Xuân Thái		Lời chỉ dẫn ghi lại những nhiệm vụ mà Trường Xuân Thái của Cái Bang được giao.	0	1
+Book	93	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Lời chỉ dẫn của Nha Khương		Lời chỉ dẫn ghi lại những nhiệm vụ mà Nha Khương của Bí Cung được giao.	0	2
+Book	94	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Lời chỉ dẫn của Giác Tịnh		Lời chỉ dẫn ghi lại những nhiệm vụ mà Giác Tịnh của Thiếu Lâm Tự được giao.	0	3
+Book	95	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Lời chỉ dẫn của Câu Lang		Lời chỉ dẫn ghi lại những nhiệm vụ mà Câu Lang của Lục Lâm Minh được giao.	0	4
+Book	96	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Lời chỉ dẫn của Quân Phong Tử		Lời chỉ dẫn ghi lại những nhiệm vụ mà Quân Phong Tử của Võ Đang được giao.	0	5
+Book	97	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Lời chỉ dẫn của Tây Môn Báo		Lời chỉ dẫn ghi lại những nhiệm vụ mà Tây Môn Báo của Ma Giáo được giao.	0	6
 Book	98	8	0	0	330	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Bảng của Đàm Thái Phượng		Đây là bảng mà Đàm Thái Phượng ở Nam Xương định thuê người của võ lâm bạch đạo.	0	0
 Book	99	8	0	0	330	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Bảng của Đức Hy		Đây là bảng mà Đức Hy ở Hàng Châu định thuê người của võ lâm hắc đạo.	0	0
 Book	100	8	0	0	330	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Bảng của Chương Thứ Quân		Đây là bảng mà Chương Thứ Quân ở Nam Xương định thuê người của võ lâm bạch đạo.	0	0
@@ -847,115 +847,115 @@ Book	105	8	0	0	330	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Thông c
 Book	106	8	0	0	330	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Thông cáo của Vạn Tùng Niên		Đây là mảnh giấy Vạn Tùng Niên ở Tế Nam viết để thuê võ lâm nhân của hắc đạo.	0	0
 Book	107	8	0	0	330	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Thông cáo của Khúc Di Hương		Đây là mảnh giấy Khúc Di Hương ở Nam Xương viết để thuê võ lâm nhân của bạch đạo.	0	0
 Book	108	8	0	0	330	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Thông cáo của Liễu Ngọc Tiêu		Đây là mảnh giấy Liễu Ngọc Tiêu ở Hàng Châu viết để thuê võ lâm nhân của hắc đạo.	0	0
-Book	109	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Mật chỉ của Vương Trọng Hành		Bản chỉ dẫn về nhiệm vụ mà Vương Trọng Hành của Cái Bang giao.	0	0
-Book	110	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Mật chỉ của Uý Tần		Bản chỉ dẫn về nhiệm vụ mà Uý Tần của Bí Cung giao.	0	0
-Book	111	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Mật chỉ của Quảng Vân		Bản chỉ dẫn về nhiệm vụ mà Quảng Vân của Thiếu Lâm được giao.	0	0
-Book	112	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Mật chỉ của Quan Hạo Cẩn		Bản chỉ dẫn về nhiệm vụ mà Quan Hạo Cẩn của Lục Lâm giao.	0	0
-Book	113	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Mật chỉ của Giang Vân Tử		Bản chỉ dẫn về nhiệm vụ mà Giang Vân Tử của Võ Đang giao.	0	0
-Book	114	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Mật chỉ của Vạn Tiệm Gia		Bản chỉ dẫn về nhiệm vụ mà Vạn Tiệm Gia của Ma Giáo giao.	0	0
+Book	109	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Mật chỉ của Vương Trọng Hành		Bản chỉ dẫn về nhiệm vụ mà Vương Trọng Hành của Cái Bang giao.	0	1
+Book	110	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Mật chỉ của Uý Tần		Bản chỉ dẫn về nhiệm vụ mà Uý Tần của Bí Cung giao.	0	2
+Book	111	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Mật chỉ của Quảng Vân		Bản chỉ dẫn về nhiệm vụ mà Quảng Vân của Thiếu Lâm được giao.	0	3
+Book	112	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Mật chỉ của Quan Hạo Cẩn		Bản chỉ dẫn về nhiệm vụ mà Quan Hạo Cẩn của Lục Lâm giao.	0	4
+Book	113	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Mật chỉ của Giang Vân Tử		Bản chỉ dẫn về nhiệm vụ mà Giang Vân Tử của Võ Đang giao.	0	5
+Book	114	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Mật chỉ của Vạn Tiệm Gia		Bản chỉ dẫn về nhiệm vụ mà Vạn Tiệm Gia của Ma Giáo giao.	0	6
 Book	115	8	0	0	322	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Mảnh giấy được tìm thấy ở Thiên Ngân Điện		Đây là tờ giấy viết cái gì đó. Hãy mau trải ra xem.	0	0
 Book	116	8	0	0	322	0	0	0	0	0	0	0	0	0	0	0	500	100	0	Bí Kíp / Võ Học	Tờ giấy được tìm thấy ở Mãnh Thú Các		Đây là tờ giấy viết cái gì đó. Hãy mau trải ra xem.	0	0
 Book	117	8	0	0	-1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Bí Kíp / Võ Học	TEST		Đây là tờ giấy viết cái gì đó. Hãy mau trải ra xem.	0	0
-Book	118	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 1 chung		118 118 1 Chung	0	0
-Book	119	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 2 Nội công tâm pháp		2 Nội công tâm pháp	0	0
-Book	120	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 3 Khinh công		3 Khinh công	0	0
-Book	121	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 4 Lạc bổng thuật		4 Lạc bổng thuật	0	0
-Book	122	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 5 Huy bổng thuật		Huy bổng thuật	0	0
-Book	123	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm(Cái bang) 6 Túy quyền		6 Túy quyền	0	0
-Book	124	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái Bang) 7 Khiếu hóa công		7 Khiếu hóa công	0	0
-Book	125	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 8 Giáng long công		8 Giáng long công	0	0
-Book	126	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 9 Chương minh công		9 Chương minh công	0	0
-Book	127	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm( Cái bang) 10 Túy tiên công		10 Túy tiên công	0	0
-Book	128	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 11 Hỗn nguyên công		Hỗn nguyên công 11	0	0
-Book	129	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 12 Tửu tiễn công		129 129 12 Tửu tiễn công	0	0
-Book	130	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Bộ pháp 13 nhóm (Cái bang)		130 130 13 Bộ pháp	0	0
-Book	131	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Bí cung) 1 Chung		131 131 1 Việc bình thường	0	0
-Book	132	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Bí cung) 2 Nội công tâm pháp		2 2 2 Nội công tâm pháp	0	0
-Book	133	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm(Bí cung) 3 Khinh công		33 33 3 Khinh công	0	0
-Book	134	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Hồ điệp kỹ 4 nhóm (Bí cung)		Hồ điệp kỹ 4	0	0
-Book	135	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Phi điệp kỹ 5 nhóm (Bí cung)		Phi điệp kỹ 5	0	0
-Book	136	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Đoản kiếm thuật 6 nhóm (Bí cung)		Đoản kiếm thuật 6	0	0
-Book	137	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Bí cung) 7 Thần nữ công		Thần nữ công 7	0	0
-Book	138	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Bí cung) 8 Âm hàn công		Âm hàn công 8	0	0
-Book	139	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm(Bí cung) 9 Nhiếp hồn công		Nhiếp hồn công 9	0	0
-Book	140	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Bí cung) 10 Thiên hoán công		Thiên hoán công 10	0	0
-Book	141	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Bí cung) 11 Nhân hoán công		Nhân hoán công 11	0	0
-Book	142	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Bí cung) 12 Địa hoán công		Địa hoán công 12	0	0
-Book	143	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Bí cung) 13 Bộ pháp		Bộ pháp 13	0	0
-Book	144	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 1 Chung		144 144 1 Chung	0	0
-Book	145	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 2 Nội công tâm pháp		2 Nội công tâm pháp	0	0
-Book	146	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 3 Khinh công		3 Khinh công	0	0
-Book	147	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 4 Phá côn thuật		47 47 4 Phá côn thuật	0	0
-Book	148	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 5 Bão côn thuật		5 Bão côn thuật	0	0
-Book	149	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 6 Quyền cước thuật		6 Quyền cước thuật	0	0
-Book	150	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 7 Như Lai công		7 Như Lai công	0	0
-Book	151	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 8 Thiên Phật công		8 Thiên Phật công	0	0
-Book	152	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 9 Tu di công		9 Tu di công	0	0
-Book	153	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Đầu Đà công 10 nhóm (Thiếu Lâm tự)		Đầu Đà công 10	0	0
-Book	154	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Kim cương công 11 nhóm (Thiếu Lâm tự)		Kim cương công 11	0	0
-Book	155	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Hàng ma công 12 nhóm (Thiếu Lâm tự)		Hàng ma công 12	0	0
-Book	156	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Bộ pháp 13 nhóm (Thiếu Lâm tự)		Bộ pháp 13	0	0
-Book	157	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 1 chung		157 157 1 chung	0	0
-Book	158	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 2 Nội công tâm pháp		2 Nội công tâm pháp	0	0
-Book	159	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục lâm minh) 3 Khinh công		3 Khinh công	0	0
-Book	160	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 4 Chấn thương thế		4 Chấn thương thế	0	0
-Book	161	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 5 Khởi thương thế		5 Khởi thương thế	0	0
-Book	162	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 6 Kích phủ thế		62 6 Kích phủ thế	0	0
-Book	163	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 7 Đại lực công		7 Đại lực công	0	0
-Book	164	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 8 Đế vương công		8 Đế vương công	0	0
-Book	165	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 9 Bá vương công		9 Bá vương công	0	0
-Book	166	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 10 Thiên thu công		10 Thiên thu công	0	0
-Book	167	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 11 Giáp thân công		11 Giáp thân công	0	0
-Book	168	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 12 Phá toái công		12 Phá toái công	0	0
-Book	169	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 13 Bộ pháp		Bộ pháp 13	0	0
-Book	170	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1000	200	0	Bí Kíp / Võ Học	Cái bang võ công thư sơ cấp <Nhất>		Trong cái mềm mại có cái sắc bén	0	0
-Book	171	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1000	200	0	Bí Kíp / Võ Học	Bí cung võ công thư sơ cấp <Nhất>		Sự rực rỡ tượng trưng cho sức mạnh	0	0
-Book	172	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1000	200	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư sơ cấp <Nhất>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật.	0	0
-Book	173	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1000	200	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư sơ cấp <Nhất>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	0
-Book	174	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1000	200	0	Bí Kíp / Võ Học	Võ Đang võ công thư sơ cấp <Nhất>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	0
-Book	175	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1000	200	0	Bí Kíp / Võ Học	Ma giáo võ công thư sơ cấp <Nhất>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	0
-Book	176	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1500	300	0	Bí Kíp / Võ Học	Cái bang võ công thư sơ cấp <Nhất>		Trong cái mềm mại có cái sắc bén	0	0
-Book	177	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1500	300	0	Bí Kíp / Võ Học	Bí cung võ công thư sơ cấp <Nhị>		Sự rực rỡ tượng trưng cho sức mạnh	0	0
-Book	178	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1500	300	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư sơ cấp <Nhị>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật	0	0
-Book	179	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1500	300	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư sơ cấp <Nhị>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	0
-Book	180	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1500	300	0	Bí Kíp / Võ Học	Võ Đang võ công thư sơ cấp <Nhị>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	0
-Book	181	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1500	300	0	Bí Kíp / Võ Học	Ma giáo võ công thư sơ cấp <Nhị>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	0
-Book	182	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2000	400	0	Bí Kíp / Võ Học	Cái bang võ công thư sơ cấp <Tam>		Trong cái mềm mại có cái sắc bén	0	0
-Book	183	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2000	400	0	Bí Kíp / Võ Học	Bí cung võ công thư sơ cấp <Tam>		Sự rực rỡ tượng trưng cho sức mạnh	0	0
-Book	184	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2000	400	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư sơ cấp <Tam>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật	0	0
-Book	185	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2000	400	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư sơ cấp <Tam>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	0
-Book	186	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2000	400	0	Bí Kíp / Võ Học	Võ Đang võ công thư sơ cấp <Tam>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	0
-Book	187	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2000	400	0	Bí Kíp / Võ Học	Ma giáo võ công thư sơ cấp <Tam>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	0
-Book	188	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2500	500	0	Bí Kíp / Võ Học	Cái bang võ công thư sơ cấp <Tứ>		Trong cái mềm mại có cái sắc bén	0	0
-Book	189	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2500	500	0	Bí Kíp / Võ Học	Bí cung võ công thư sơ cấp <Tứ>		Sự rực rỡ tượng trưng cho sức mạnh	0	0
-Book	190	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2500	500	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư sơ cấp <Tứ>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật	0	0
-Book	191	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2500	500	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư sơ cấp <Tứ>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	0
-Book	192	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2500	500	0	Bí Kíp / Võ Học	Võ Đang võ công thư sơ cấp <Tứ>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	0
-Book	193	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2500	500	0	Bí Kíp / Võ Học	Ma giáo võ công thư sơ cấp <Tứ>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	0
-Book	194	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1200	240	0	Bí Kíp / Võ Học	Cái bang võ công thư trung cấp <Nhất>		Trong cái mềm mại có cái sắc bén	0	0
-Book	195	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1200	240	0	Bí Kíp / Võ Học	Bí cung võ công thư trung cấp <Nhất>		Sự rực rỡ tượng trưng cho sức mạnh	0	0
-Book	196	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1200	240	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư trung cấp <Nhất>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật	0	0
-Book	197	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1200	240	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư trung cấp <Nhất>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	0
-Book	198	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1200	240	0	Bí Kíp / Võ Học	Võ Đang võ công thư trung cấp <Nhất>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	0
-Book	199	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1200	240	0	Bí Kíp / Võ Học	Ma giáo võ công thư trung cấp <Nhất>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	0
-Book	200	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1800	360	0	Bí Kíp / Võ Học	Cái bang võ công thư trung cấp <Nhị>		Trong cái mềm mại có cái sắc bén	0	0
-Book	201	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1800	360	0	Bí Kíp / Võ Học	Bí cung võ công thư trung cấp <Nhị>		Sự rực rỡ tượng trưng cho sức mạnh	0	0
-Book	202	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1800	360	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư trung cấp <Nhị>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật	0	0
-Book	203	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1800	360	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư trung cấp <Nhị>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	0
-Book	204	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1800	360	0	Bí Kíp / Võ Học	Võ Đang võ công thư trung cấp <Nhị>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	0
-Book	205	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1800	360	0	Bí Kíp / Võ Học	Ma giáo võ công thư trung cấp <Nhị>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	0
-Book	206	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2400	480	0	Bí Kíp / Võ Học	Cái bang võ công thư trung cấp <Tam>		Trong cái mềm mại có cái sắc bén	0	0
-Book	207	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2400	480	0	Bí Kíp / Võ Học	Bí cung võ công thư trung cấp <Tam>		Sự rực rỡ tượng trưng cho sức mạnh	0	0
-Book	208	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2400	480	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư trung cấp <Tam>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật	0	0
-Book	209	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2400	480	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư trung cấp <Tam>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	0
-Book	210	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2400	480	0	Bí Kíp / Võ Học	Võ Đang võ công thư trung cấp <Tam>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	0
-Book	211	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2400	480	0	Bí Kíp / Võ Học	Ma giáo võ công thư trung cấp <Tam>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	0
-Book	212	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Cái bang võ công thư trung cấp <Tứ>		Trong cái mềm mại có cái sắc bén.	0	0
-Book	213	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Bí cung võ công thư trung cấp <Tứ>		Sự rực rỡ tượng trưng cho sức mạnh.	0	0
-Book	214	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư trung cấp <Tứ>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật.	0	0
-Book	215	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư trung cấp <Tứ>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	0
-Book	216	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Võ Đang võ công thư trung cấp <Tứ>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	0
-Book	217	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Ma giáo võ công thư trung cấp <Tứ>		Đánh thức sức mạnh và lý tưởng tàn bạo.	0	0
+Book	118	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 1 chung		118 118 1 Chung	0	1
+Book	119	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 2 Nội công tâm pháp		2 Nội công tâm pháp	0	1
+Book	120	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 3 Khinh công		3 Khinh công	0	1
+Book	121	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 4 Lạc bổng thuật		4 Lạc bổng thuật	0	1
+Book	122	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 5 Huy bổng thuật		Huy bổng thuật	0	1
+Book	123	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm(Cái bang) 6 Túy quyền		6 Túy quyền	0	1
+Book	124	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái Bang) 7 Khiếu hóa công		7 Khiếu hóa công	0	1
+Book	125	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 8 Giáng long công		8 Giáng long công	0	1
+Book	126	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 9 Chương minh công		9 Chương minh công	0	1
+Book	127	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm( Cái bang) 10 Túy tiên công		10 Túy tiên công	0	1
+Book	128	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 11 Hỗn nguyên công		Hỗn nguyên công 11	0	1
+Book	129	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Cái bang) 12 Tửu tiễn công		129 129 12 Tửu tiễn công	0	1
+Book	130	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Bộ pháp 13 nhóm (Cái bang)		130 130 13 Bộ pháp	0	1
+Book	131	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Bí cung) 1 Chung		131 131 1 Việc bình thường	0	2
+Book	132	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Bí cung) 2 Nội công tâm pháp		2 2 2 Nội công tâm pháp	0	2
+Book	133	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm(Bí cung) 3 Khinh công		33 33 3 Khinh công	0	2
+Book	134	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Hồ điệp kỹ 4 nhóm (Bí cung)		Hồ điệp kỹ 4	0	2
+Book	135	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Phi điệp kỹ 5 nhóm (Bí cung)		Phi điệp kỹ 5	0	2
+Book	136	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Đoản kiếm thuật 6 nhóm (Bí cung)		Đoản kiếm thuật 6	0	2
+Book	137	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Bí cung) 7 Thần nữ công		Thần nữ công 7	0	2
+Book	138	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Bí cung) 8 Âm hàn công		Âm hàn công 8	0	2
+Book	139	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm(Bí cung) 9 Nhiếp hồn công		Nhiếp hồn công 9	0	2
+Book	140	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Bí cung) 10 Thiên hoán công		Thiên hoán công 10	0	2
+Book	141	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Bí cung) 11 Nhân hoán công		Nhân hoán công 11	0	2
+Book	142	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Bí cung) 12 Địa hoán công		Địa hoán công 12	0	2
+Book	143	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Bí cung) 13 Bộ pháp		Bộ pháp 13	0	2
+Book	144	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 1 Chung		144 144 1 Chung	0	3
+Book	145	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 2 Nội công tâm pháp		2 Nội công tâm pháp	0	3
+Book	146	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 3 Khinh công		3 Khinh công	0	3
+Book	147	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 4 Phá côn thuật		47 47 4 Phá côn thuật	0	3
+Book	148	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 5 Bão côn thuật		5 Bão côn thuật	0	3
+Book	149	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 6 Quyền cước thuật		6 Quyền cước thuật	0	3
+Book	150	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 7 Như Lai công		7 Như Lai công	0	3
+Book	151	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 8 Thiên Phật công		8 Thiên Phật công	0	3
+Book	152	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Thiếu Lâm tự) 9 Tu di công		9 Tu di công	0	3
+Book	153	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Đầu Đà công 10 nhóm (Thiếu Lâm tự)		Đầu Đà công 10	0	3
+Book	154	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Kim cương công 11 nhóm (Thiếu Lâm tự)		Kim cương công 11	0	3
+Book	155	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Hàng ma công 12 nhóm (Thiếu Lâm tự)		Hàng ma công 12	0	3
+Book	156	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Bộ pháp 13 nhóm (Thiếu Lâm tự)		Bộ pháp 13	0	3
+Book	157	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 1 chung		157 157 1 chung	0	4
+Book	158	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 2 Nội công tâm pháp		2 Nội công tâm pháp	0	4
+Book	159	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục lâm minh) 3 Khinh công		3 Khinh công	0	4
+Book	160	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 4 Chấn thương thế		4 Chấn thương thế	0	4
+Book	161	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 5 Khởi thương thế		5 Khởi thương thế	0	4
+Book	162	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 6 Kích phủ thế		62 6 Kích phủ thế	0	4
+Book	163	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 7 Đại lực công		7 Đại lực công	0	4
+Book	164	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 8 Đế vương công		8 Đế vương công	0	4
+Book	165	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 9 Bá vương công		9 Bá vương công	0	4
+Book	166	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 10 Thiên thu công		10 Thiên thu công	0	4
+Book	167	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 11 Giáp thân công		11 Giáp thân công	0	4
+Book	168	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 12 Phá toái công		12 Phá toái công	0	4
+Book	169	8	0	0	317	0	0	0	0	0	0	0	0	0	0	0	5	1	0	Bí Kíp / Võ Học	Nhóm (Lục Lâm minh) 13 Bộ pháp		Bộ pháp 13	0	4
+Book	170	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1000	200	0	Bí Kíp / Võ Học	Cái bang võ công thư sơ cấp <Nhất>		Trong cái mềm mại có cái sắc bén	0	1
+Book	171	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1000	200	0	Bí Kíp / Võ Học	Bí cung võ công thư sơ cấp <Nhất>		Sự rực rỡ tượng trưng cho sức mạnh	0	2
+Book	172	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1000	200	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư sơ cấp <Nhất>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật.	0	3
+Book	173	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1000	200	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư sơ cấp <Nhất>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	4
+Book	174	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1000	200	0	Bí Kíp / Võ Học	Võ Đang võ công thư sơ cấp <Nhất>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	5
+Book	175	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1000	200	0	Bí Kíp / Võ Học	Ma giáo võ công thư sơ cấp <Nhất>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	6
+Book	176	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1500	300	0	Bí Kíp / Võ Học	Cái bang võ công thư sơ cấp <Nhất>		Trong cái mềm mại có cái sắc bén	0	1
+Book	177	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1500	300	0	Bí Kíp / Võ Học	Bí cung võ công thư sơ cấp <Nhị>		Sự rực rỡ tượng trưng cho sức mạnh	0	2
+Book	178	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1500	300	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư sơ cấp <Nhị>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật	0	3
+Book	179	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1500	300	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư sơ cấp <Nhị>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	4
+Book	180	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1500	300	0	Bí Kíp / Võ Học	Võ Đang võ công thư sơ cấp <Nhị>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	5
+Book	181	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1500	300	0	Bí Kíp / Võ Học	Ma giáo võ công thư sơ cấp <Nhị>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	6
+Book	182	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2000	400	0	Bí Kíp / Võ Học	Cái bang võ công thư sơ cấp <Tam>		Trong cái mềm mại có cái sắc bén	0	1
+Book	183	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2000	400	0	Bí Kíp / Võ Học	Bí cung võ công thư sơ cấp <Tam>		Sự rực rỡ tượng trưng cho sức mạnh	0	2
+Book	184	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2000	400	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư sơ cấp <Tam>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật	0	3
+Book	185	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2000	400	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư sơ cấp <Tam>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	4
+Book	186	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2000	400	0	Bí Kíp / Võ Học	Võ Đang võ công thư sơ cấp <Tam>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	5
+Book	187	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2000	400	0	Bí Kíp / Võ Học	Ma giáo võ công thư sơ cấp <Tam>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	6
+Book	188	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2500	500	0	Bí Kíp / Võ Học	Cái bang võ công thư sơ cấp <Tứ>		Trong cái mềm mại có cái sắc bén	0	1
+Book	189	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2500	500	0	Bí Kíp / Võ Học	Bí cung võ công thư sơ cấp <Tứ>		Sự rực rỡ tượng trưng cho sức mạnh	0	2
+Book	190	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2500	500	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư sơ cấp <Tứ>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật	0	3
+Book	191	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2500	500	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư sơ cấp <Tứ>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	4
+Book	192	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2500	500	0	Bí Kíp / Võ Học	Võ Đang võ công thư sơ cấp <Tứ>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	5
+Book	193	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2500	500	0	Bí Kíp / Võ Học	Ma giáo võ công thư sơ cấp <Tứ>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	6
+Book	194	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1200	240	0	Bí Kíp / Võ Học	Cái bang võ công thư trung cấp <Nhất>		Trong cái mềm mại có cái sắc bén	0	1
+Book	195	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1200	240	0	Bí Kíp / Võ Học	Bí cung võ công thư trung cấp <Nhất>		Sự rực rỡ tượng trưng cho sức mạnh	0	2
+Book	196	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1200	240	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư trung cấp <Nhất>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật	0	3
+Book	197	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1200	240	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư trung cấp <Nhất>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	4
+Book	198	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1200	240	0	Bí Kíp / Võ Học	Võ Đang võ công thư trung cấp <Nhất>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	5
+Book	199	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1200	240	0	Bí Kíp / Võ Học	Ma giáo võ công thư trung cấp <Nhất>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	6
+Book	200	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1800	360	0	Bí Kíp / Võ Học	Cái bang võ công thư trung cấp <Nhị>		Trong cái mềm mại có cái sắc bén	0	1
+Book	201	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1800	360	0	Bí Kíp / Võ Học	Bí cung võ công thư trung cấp <Nhị>		Sự rực rỡ tượng trưng cho sức mạnh	0	2
+Book	202	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1800	360	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư trung cấp <Nhị>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật	0	3
+Book	203	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1800	360	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư trung cấp <Nhị>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	4
+Book	204	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1800	360	0	Bí Kíp / Võ Học	Võ Đang võ công thư trung cấp <Nhị>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	5
+Book	205	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	1800	360	0	Bí Kíp / Võ Học	Ma giáo võ công thư trung cấp <Nhị>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	6
+Book	206	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2400	480	0	Bí Kíp / Võ Học	Cái bang võ công thư trung cấp <Tam>		Trong cái mềm mại có cái sắc bén	0	1
+Book	207	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2400	480	0	Bí Kíp / Võ Học	Bí cung võ công thư trung cấp <Tam>		Sự rực rỡ tượng trưng cho sức mạnh	0	2
+Book	208	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2400	480	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư trung cấp <Tam>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật	0	3
+Book	209	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2400	480	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư trung cấp <Tam>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	4
+Book	210	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2400	480	0	Bí Kíp / Võ Học	Võ Đang võ công thư trung cấp <Tam>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	5
+Book	211	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	2400	480	0	Bí Kíp / Võ Học	Ma giáo võ công thư trung cấp <Tam>		Đánh thức sức mạnh và lý tưởng tàn bạo	0	6
+Book	212	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Cái bang võ công thư trung cấp <Tứ>		Trong cái mềm mại có cái sắc bén.	0	1
+Book	213	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Bí cung võ công thư trung cấp <Tứ>		Sự rực rỡ tượng trưng cho sức mạnh.	0	2
+Book	214	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thiếu Lâm tự võ công thư trung cấp <Tứ>		Ở đây có vẻ uy nghi của ngàn năm và sự từ bi của đức Phật.	0	3
+Book	215	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Lục Lâm minh võ công thư trung cấp <Tứ>		Ở đây có sự mênh mông của thiên nhiên hùng vĩ và sức mạnh của bá vương.	0	4
+Book	216	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Võ Đang võ công thư trung cấp <Tứ>		Đánh thức lòng tự hào và sự di chuyển điều độ.	0	5
+Book	217	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Ma giáo võ công thư trung cấp <Tứ>		Đánh thức sức mạnh và lý tưởng tàn bạo.	0	6
 Book	218	8	0	0	331	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Cầm nã thủ 2		Võ công thư chứa đựng diệu lý của Cầm nã thủ.	0	0
 Book	219	8	0	0	331	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Cầm nã thủ 3		Võ công thư chứa đựng diệu lý của Cầm nã thủ.	0	0
 Book	220	8	0	0	331	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Cầm nã thủ 4		Võ công thư chứa đựng diệu lý của Cầm nã thủ.	0	0
@@ -966,19 +966,19 @@ Book	224	8	0	0	331	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Cầm 
 Book	225	8	0	0	331	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Cầm nã thủ 9		Võ công thư chứa đựng diệu lý của Cầm nã thủ.	0	0
 Book	226	8	0	0	331	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Cầm nã thủ 10		Võ công thư chứa đựng diệu lý của Cầm nã thủ.	0	0
 Book	227	8	0	0	323	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Phi thiên vô ảnh thân pháp (Test)		Dùng để Third Type Test.	0	0
-Book	228	8	0	0	323	0	0	0	0	0	0	0	0	0	0	0	500000	100000	0	Bí Kíp / Võ Học	[Bí kíp] Bát tiên chân quyết		Nội công tâm pháp gia tăng của Cái bang đã bị bọn phản loạn lấy đi mất.	0	0
-Book	229	8	0	0	323	0	0	0	0	0	0	0	0	0	0	0	200000	40000	0	Bí Kíp / Võ Học	[Bí kíp] Bát tiên đại tuý bộ		Bộ pháp gia tăng của Cái bang đã bị bọn phản loạn lấy đi mất.	0	0
-Book	230	8	0	0	324	0	0	0	0	0	0	0	0	0	0	0	500000	100000	0	Bí Kíp / Võ Học	[Bí kíp] Tam âm tâm công		Nội công tâm pháp gia tăng của Bí cung đã bị bọn phản loạn lấy đi mất.	0	0
-Book	231	8	0	0	324	0	0	0	0	0	0	0	0	0	0	0	200000	40000	0	Bí Kíp / Võ Học	[Bí kíp] Bát thập nhất bộ		Bộ pháp gia tăng của Bí cung đã bị bọn phản loạn lấy đi mất.	0	0
-Book	232	8	0	0	325	0	0	0	0	0	0	0	0	0	0	0	500000	100000	0	Bí Kíp / Võ Học	[Bí kíp] La Hán chân quyết		Nội công tâm pháp gia tăng của Thiếu Lâm đã bị bọn phản loạn lấy đi mất.	0	0
-Book	233	8	0	0	325	0	0	0	0	0	0	0	0	0	0	0	200000	40000	0	Bí Kíp / Võ Học	[Bí kíp] La Hán thân pháp		Bộ pháp gia tăng của Thiếu Lâm đã bị bọn phản loạn lấy đi mất.	0	0
-Book	234	8	0	0	326	0	0	0	0	0	0	0	0	0	0	0	500000	100000	0	Bí Kíp / Võ Học	[Bí kíp] Bắc Đẩu tâm quyết		Nội công tâm pháp gia tăng của Lục Lâm đã bị bọn phản loạn lấy đi mất.	0	0
-Book	235	8	0	0	326	0	0	0	0	0	0	0	0	0	0	0	200000	40000	0	Bí Kíp / Võ Học	[Bí kíp] Bắc Đẩu thần bộ		Bộ pháp gia tăng của Lục Lâm đã bị bọn phản loạn lấy đi mất.	0	0
-Book	236	8	0	0	327	0	0	0	0	0	0	0	0	0	0	0	500000	100000	0	Bí Kíp / Võ Học	[Bí kíp] Càn khôn thần công		Nội công tâm pháp gia tăng của Võ Đang đã bị bọn phản loạn lấy đi mất.	0	0
-Book	237	8	0	0	327	0	0	0	0	0	0	0	0	0	0	0	200000	40000	0	Bí Kíp / Võ Học	[Bí kíp] Càn khôn thần bộ		Bộ pháp gia tăng của Võ Đang đã bị bọn phản loạn lấy đi mất.	0	0
-Book	238	8	0	0	328	0	0	0	0	0	0	0	0	0	0	0	500000	100000	0	Bí Kíp / Võ Học	[Bí kíp] Kình thiên tâm pháp		Gia tăng nội công tâm pháp của Ma giáo đã bị quân phản loạn của Ma giáo lấy đi mất.	0	0
-Book	239	8	0	0	328	0	0	0	0	0	0	0	0	0	0	0	200000	40000	0	Bí Kíp / Võ Học	[Bí kíp] Kình thiên thần bộ		Bộ pháp gia tăng của Ma Giáo đã bị bọn phản loạn lấy đi mất.	0	0
-Book	240	8	0	0	332	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Bí Kíp / Võ Học	Thần Tăng võ công thư		Bí kíp trong truyền thuyết do Học tăng của Thiếu Lâm để lại.	0	0
+Book	228	8	0	0	323	0	0	0	0	0	0	0	0	0	0	0	500000	100000	0	Bí Kíp / Võ Học	[Bí kíp] Bát tiên chân quyết		Nội công tâm pháp gia tăng của Cái bang đã bị bọn phản loạn lấy đi mất.	0	1
+Book	229	8	0	0	323	0	0	0	0	0	0	0	0	0	0	0	200000	40000	0	Bí Kíp / Võ Học	[Bí kíp] Bát tiên đại tuý bộ		Bộ pháp gia tăng của Cái bang đã bị bọn phản loạn lấy đi mất.	0	1
+Book	230	8	0	0	324	0	0	0	0	0	0	0	0	0	0	0	500000	100000	0	Bí Kíp / Võ Học	[Bí kíp] Tam âm tâm công		Nội công tâm pháp gia tăng của Bí cung đã bị bọn phản loạn lấy đi mất.	0	2
+Book	231	8	0	0	324	0	0	0	0	0	0	0	0	0	0	0	200000	40000	0	Bí Kíp / Võ Học	[Bí kíp] Bát thập nhất bộ		Bộ pháp gia tăng của Bí cung đã bị bọn phản loạn lấy đi mất.	0	2
+Book	232	8	0	0	325	0	0	0	0	0	0	0	0	0	0	0	500000	100000	0	Bí Kíp / Võ Học	[Bí kíp] La Hán chân quyết		Nội công tâm pháp gia tăng của Thiếu Lâm đã bị bọn phản loạn lấy đi mất.	0	3
+Book	233	8	0	0	325	0	0	0	0	0	0	0	0	0	0	0	200000	40000	0	Bí Kíp / Võ Học	[Bí kíp] La Hán thân pháp		Bộ pháp gia tăng của Thiếu Lâm đã bị bọn phản loạn lấy đi mất.	0	3
+Book	234	8	0	0	326	0	0	0	0	0	0	0	0	0	0	0	500000	100000	0	Bí Kíp / Võ Học	[Bí kíp] Bắc Đẩu tâm quyết		Nội công tâm pháp gia tăng của Lục Lâm đã bị bọn phản loạn lấy đi mất.	0	4
+Book	235	8	0	0	326	0	0	0	0	0	0	0	0	0	0	0	200000	40000	0	Bí Kíp / Võ Học	[Bí kíp] Bắc Đẩu thần bộ		Bộ pháp gia tăng của Lục Lâm đã bị bọn phản loạn lấy đi mất.	0	4
+Book	236	8	0	0	327	0	0	0	0	0	0	0	0	0	0	0	500000	100000	0	Bí Kíp / Võ Học	[Bí kíp] Càn khôn thần công		Nội công tâm pháp gia tăng của Võ Đang đã bị bọn phản loạn lấy đi mất.	0	5
+Book	237	8	0	0	327	0	0	0	0	0	0	0	0	0	0	0	200000	40000	0	Bí Kíp / Võ Học	[Bí kíp] Càn khôn thần bộ		Bộ pháp gia tăng của Võ Đang đã bị bọn phản loạn lấy đi mất.	0	5
+Book	238	8	0	0	328	0	0	0	0	0	0	0	0	0	0	0	500000	100000	0	Bí Kíp / Võ Học	[Bí kíp] Kình thiên tâm pháp		Gia tăng nội công tâm pháp của Ma giáo đã bị quân phản loạn của Ma giáo lấy đi mất.	0	6
+Book	239	8	0	0	328	0	0	0	0	0	0	0	0	0	0	0	200000	40000	0	Bí Kíp / Võ Học	[Bí kíp] Kình thiên thần bộ		Bộ pháp gia tăng của Ma Giáo đã bị bọn phản loạn lấy đi mất.	0	6
+Book	240	8	0	0	332	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Bí Kíp / Võ Học	Thần Tăng võ công thư		Bí kíp trong truyền thuyết do Học tăng của Thiếu Lâm để lại.	0	3
 Book	241	8	0	0	333	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Bí Kíp / Võ Học	Võ công thư Hộp sách (tháng 5)		Võ công thư	0	0
 Book	242	8	0	0	334	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Bí Kíp / Võ Học	Võ công thư Hộp sách (tháng 6)		Võ công thư	0	0
 Book	243	8	0	0	335	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Bí Kíp / Võ Học	Võ công thư Hộp sách (tháng 7)		Võ công thư	0	0
@@ -991,126 +991,126 @@ Book	249	8	0	0	341	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Bí Kíp / Võ Học	Võ công th
 Book	250	8	0	0	342	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Bí Kíp / Võ Học	Võ công thư Hộp sách (tháng 2)		Võ công thư	0	0
 Book	251	8	0	0	343	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Bí Kíp / Võ Học	Võ công thư Hộp sách (tháng 3)		Võ công thư	0	0
 Book	252	8	0	0	-1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Bí Kíp / Võ Học	Item_Table_SeedBook_252		Tạm thời sử dụng	0	0
-Book	253	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Cái Bang <1>		Trong sự mềm mại có sự sắc bén	0	0
-Book	254	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Bí Cung <1>		Sự rực rỡ tượng trưng cho sự mạnh mẽ	0	0
-Book	255	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Võ công thư cap cấp của Thiếu lâm tự <1>		Ở đây có sự từ bi của Đức Phật và sự uy nghi của ngàn năm	0	0
-Book	256	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Lục Lâm Minh <1>		Ở đây có sức mạnh của bá vương và sự hùng vĩ của thiên nhiên	0	0
-Book	257	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Võ Đang <1>		Lưu ý đến lòng kiêu hãnh và sự di chuyển điều độ	0	0
-Book	258	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Ma Giáo <1>		Lưu ý đến đỉnh cao của sự tàn bạo và sức mạnh	0	0
-Book	259	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Cái Bang <2>		Trong sự mềm mại có sự sắc bén	0	0
-Book	260	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Bí Cung <2>		Sự rực rỡ tượng trưng cho sự mạnh mẽ	0	0
-Book	261	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Thiếu Lâm Tự <2>		Ở đây có sự từ bi của Đức Phật và sự uy nghi của ngàn năm	0	0
-Book	262	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Lục Lâm Minh <2>		Ở đây có sức mạnh của bá vương và sự hùng vĩ của thiên nhiên	0	0
-Book	263	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Võ Đang <2>		Lưu ý đến lòng kiêu hãnh và sự di chuyển điều độ	0	0
-Book	264	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Ma Giáo <2>		Lưu ý đến đỉnh cao của sự tàn bạo và sức mạnh	0	0
-Book	265	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Cái BAng <3>		Trong sự mềm mại có sự sắc bén	0	0
-Book	266	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Bí Cung <3>		Sự rực rỡ tượng trưng cho sự mạnh mẽ	0	0
-Book	267	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Thiếu Lâm Tự <3>		Ở đây có sự từ bi của Đức Phật và sự uy nghi của ngàn năm	0	0
-Book	268	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Lục Lâm Minh <3>		Ở đây có sức mạnh của bá vương và sự hùng vĩ của thiên nhiên	0	0
-Book	269	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Võ Đang <3>		Lưu ý đến lòng kiêu hãnh và sự di chuyển điều độ	0	0
-Book	270	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Ma Giáo <3>		Lưu ý đến đỉnh cao của sự tàn bạo và sức mạnh	0	0
-Book	271	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Cái Bang <4>		Trong sự mềm mại có sự sắc bén	0	0
-Book	272	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Bí Cung <4>		Sự rực rỡ tượng trưng cho sự mạnh mẽ	0	0
-Book	273	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Thiếu Lâm Tự <4>		Ở đây có sự từ bi của Đức Phật và sự uy nghi của ngàn năm	0	0
-Book	274	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Lục Lâm Minh <4>		Ở đây có sức mạnh của bá vương và sự hùng vĩ của thiên nhiên	0	0
-Book	275	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Võ Đang <4>		Lưu ý đến lòng kiêu hãnh và sự di chuyển điều độ	0	0
-Book	276	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Ma Giáo <4>		Lưu ý đến đỉnh cao của sự tàn bạo và sức mạnh	0	0
-Book	277	8	0	96	321	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Cái Bang		Vượt khỏi ranh giới võ công của Cái Bang.	0	0
+Book	253	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Cái Bang <1>		Trong sự mềm mại có sự sắc bén	0	1
+Book	254	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Bí Cung <1>		Sự rực rỡ tượng trưng cho sự mạnh mẽ	0	2
+Book	255	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Võ công thư cap cấp của Thiếu lâm tự <1>		Ở đây có sự từ bi của Đức Phật và sự uy nghi của ngàn năm	0	3
+Book	256	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Lục Lâm Minh <1>		Ở đây có sức mạnh của bá vương và sự hùng vĩ của thiên nhiên	0	4
+Book	257	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Võ Đang <1>		Lưu ý đến lòng kiêu hãnh và sự di chuyển điều độ	0	5
+Book	258	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	4000	800	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Ma Giáo <1>		Lưu ý đến đỉnh cao của sự tàn bạo và sức mạnh	0	6
+Book	259	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Cái Bang <2>		Trong sự mềm mại có sự sắc bén	0	1
+Book	260	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Bí Cung <2>		Sự rực rỡ tượng trưng cho sự mạnh mẽ	0	2
+Book	261	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Thiếu Lâm Tự <2>		Ở đây có sự từ bi của Đức Phật và sự uy nghi của ngàn năm	0	3
+Book	262	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Lục Lâm Minh <2>		Ở đây có sức mạnh của bá vương và sự hùng vĩ của thiên nhiên	0	4
+Book	263	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Võ Đang <2>		Lưu ý đến lòng kiêu hãnh và sự di chuyển điều độ	0	5
+Book	264	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	6000	1200	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Ma Giáo <2>		Lưu ý đến đỉnh cao của sự tàn bạo và sức mạnh	0	6
+Book	265	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Cái BAng <3>		Trong sự mềm mại có sự sắc bén	0	1
+Book	266	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Bí Cung <3>		Sự rực rỡ tượng trưng cho sự mạnh mẽ	0	2
+Book	267	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Thiếu Lâm Tự <3>		Ở đây có sự từ bi của Đức Phật và sự uy nghi của ngàn năm	0	3
+Book	268	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Lục Lâm Minh <3>		Ở đây có sức mạnh của bá vương và sự hùng vĩ của thiên nhiên	0	4
+Book	269	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Võ Đang <3>		Lưu ý đến lòng kiêu hãnh và sự di chuyển điều độ	0	5
+Book	270	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	8000	1600	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Ma Giáo <3>		Lưu ý đến đỉnh cao của sự tàn bạo và sức mạnh	0	6
+Book	271	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Cái Bang <4>		Trong sự mềm mại có sự sắc bén	0	1
+Book	272	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Bí Cung <4>		Sự rực rỡ tượng trưng cho sự mạnh mẽ	0	2
+Book	273	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Thiếu Lâm Tự <4>		Ở đây có sự từ bi của Đức Phật và sự uy nghi của ngàn năm	0	3
+Book	274	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Lục Lâm Minh <4>		Ở đây có sức mạnh của bá vương và sự hùng vĩ của thiên nhiên	0	4
+Book	275	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Võ Đang <4>		Lưu ý đến lòng kiêu hãnh và sự di chuyển điều độ	0	5
+Book	276	8	0	0	318	0	0	0	0	0	0	0	0	0	0	0	10000	2000	0	Bí Kíp / Võ Học	Võ công thư cao cấp của Ma Giáo <4>		Lưu ý đến đỉnh cao của sự tàn bạo và sức mạnh	0	6
+Book	277	8	0	96	321	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Cái Bang		Vượt khỏi ranh giới võ công của Cái Bang.	0	1
 Book	278	8	0	96	321	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Cái Bang		Vượt khỏi ranh giới võ công của Bí Cung.	0	0
 Book	279	8	0	96	321	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Cái Bang		Vượt khỏi ranh giới võ công của Thiếu Lâm.	0	0
 Book	280	8	0	100	321	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Cái Bang		Vượt khỏi ranh giới võ công của Lục Lâm.	0	0
 Book	281	8	0	0	321	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Cái Bang		Vượt khỏi ranh giới võ công của Võ Đang.	0	0
 Book	282	8	0	0	321	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Cái Bang		Vượt khỏi ranh giới võ công của Ma Giáo.	0	0
-Book	283	8	0	0	321	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Cái Bang		Đạt đến cảnh giới tuyệt đỉnh của võ công Cái Bang.	0	0
+Book	283	8	0	0	321	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Cái Bang		Đạt đến cảnh giới tuyệt đỉnh của võ công Cái Bang.	0	1
 Book	284	8	0	96	321	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Cái Bang		Đạt đến cảnh giới tuyệt đỉnh của võ công Bí Cung.	0	0
 Book	285	8	0	96	344	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Bí Cung		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm.	0	0
 Book	286	8	0	96	344	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Bí Cung		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm.	0	0
 Book	287	8	0	96	344	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Bí Cung		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang.	0	0
 Book	288	8	0	100	344	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Bí Cung		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo.	0	0
-Book	289	8	0	0	344	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Bí Cung		Đạt đến cảnh giới tuyệt đỉnh của võ công Bí Cung (dòng cận chiến, hoàn hảo)	0	0
-Book	290	8	0	0	344	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Bí Cung		Đạt đến cảnh giới tuyệt đỉnh của võ công Bí Cung (dòng cận chiến, hoàn hảo, hỗ trợ)	0	0
-Book	291	8	0	0	344	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Bí Cung		Đạt đến cảnh giới tuyệt đỉnh của võ công Bí Cung (dòng chưởng pháp, hỗ trợ)	0	0
-Book	292	8	0	96	344	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Bí Cung		Đạt đến cảnh giới tuyệt đỉnh của võ công Bí Cung (dòng hoàn hảo, hỗ trợ)	0	0
-Book	293	8	0	96	345	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Thiếu Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm (dòng cận chiến)	0	0
-Book	294	8	0	96	345	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Thiếu Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm (dòng chưởng pháp)	0	0
-Book	295	8	0	96	345	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Thiếu Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm (dòng hoàn hảo)	0	0
-Book	296	8	0	100	345	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Thiếu Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm (dòng hỗ trợ)	0	0
-Book	297	8	0	0	345	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Thiếu Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm (dòng cận chiến, hoàn hảo)	0	0
-Book	298	8	0	0	345	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Thiếu Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm (dòng cận chiến, hoàn hảo, hỗ trợ)	0	0
-Book	299	8	0	0	345	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Thiếu Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm (dòng chưởng pháp, hỗ trợ)	0	0
-Book	300	8	0	96	345	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Thiếu Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm (dòng hoàn hảo, hỗ trợ)	0	0
-Book	301	8	0	96	346	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Lục Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm (dòng cận chiến)	0	0
-Book	302	8	0	96	346	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Lục Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm (dòng chưởng pháp)	0	0
-Book	303	8	0	96	346	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Lục Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm (dòng hoàn hảo)	0	0
-Book	304	8	0	100	346	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Lục Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm (dòng hỗ trợ)	0	0
-Book	305	8	0	0	346	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Lục Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm (dòng cận chiến, hoàn hảo)	0	0
-Book	306	8	0	0	346	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Lục Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm (dòng cận chiến, hoàn hảo, hỗ trợ)	0	0
-Book	307	8	0	0	346	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Lục Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm (dòng chưởng pháp, hỗ trợ)	0	0
-Book	308	8	0	96	346	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Lục Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm (dòng hoàn hảo, hỗ trợ)	0	0
-Book	309	8	0	96	347	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Võ Đang		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang (dòng cận chiến)	0	0
-Book	310	8	0	96	347	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Võ Đang		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang (dòng chưởng pháp)	0	0
-Book	311	8	0	96	347	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Võ Đang		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang (dòng hoàn hảo)	0	0
-Book	312	8	0	100	347	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Võ Đang		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang (dòng hỗ trợ)	0	0
-Book	313	8	0	0	347	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Võ Đang		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang (dòng cận chiến, hoàn hảo)	0	0
-Book	314	8	0	0	347	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Võ Đang		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang (dòng cận chiến, hoàn hảo, hỗ trợ)	0	0
-Book	315	8	0	0	347	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Võ Đang		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang (dòng chưởng pháp, hỗ trợ)	0	0
-Book	316	8	0	96	347	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Võ Đang		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang (dòng hoàn hảo, hỗ trợ)	0	0
-Book	317	8	0	96	329	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Ma Giáo		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo (dòng cận chiến)	0	0
-Book	318	8	0	96	329	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Ma Giáo		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo (dòng chưởng pháp)	0	0
-Book	319	8	0	96	329	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Ma Giáo		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo (dòng hoàn hảo)	0	0
-Book	320	8	0	100	329	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Ma Giáo		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo (dòng hỗ trợ)	0	0
-Book	321	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Ma Giáo		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo (dòng cận chiến, hoàn hảo)	0	0
-Book	322	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Ma Giáo		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo (dòng cận chiến, hoàn hảo, hỗ trợ)	0	0
-Book	323	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Ma Giáo		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo (dòng chưởng pháp, hỗ trợ)	0	0
-Book	324	8	0	96	329	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Ma Giáo		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo (dòng hoàn hảo, hỗ trợ)	0	0
-Book	325	8	0	96	321	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Cái Bang		Vượt qua giới hạn của võ công Cái Bang (dòng cận chiến)	0	0
-Book	326	8	0	96	321	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Cái Bang		Vượt qua giới hạn của võ công Cái Bang (dòng chưởng pháp)	0	0
-Book	327	8	0	96	321	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Cái Bang		Vượt qua giới hạn của võ công Cái Bang (dòng hoàn hảo)	0	0
-Book	328	8	0	100	321	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Cái Bang		Vượt qua giới hạn của võ công Cái Bang (dòng hỗ trợ)	0	0
-Book	329	8	0	0	321	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Cái Bang		Vượt qua giới hạn của võ công Cái Bang (dòng cận chiến, hoàn hảo)	0	0
-Book	330	8	0	0	321	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Cái Bang		Vượt qua giới hạn của võ công Cái Bang (dòng cận chiến, hoàn hảo, hỗ trợ)	0	0
-Book	331	8	0	0	321	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Cái Bang		Vượt qua giới hạn của võ công Cái Bang (dòng chưởng pháp, hỗ trợ)	0	0
-Book	332	8	0	96	321	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Cái Bang		Vượt qua giới hạn của võ công Cái Bang (dòng hoàn hảo, hỗ trợ)	0	0
-Book	333	8	0	96	344	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Bí Cung		Vượt qua giới hạn của võ công Bí Cung (dòng cận chiến)	0	0
-Book	334	8	0	96	344	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Bí Cung		Vượt qua giới hạn của võ công Bí Cung (dòng chưởng pháp)	0	0
-Book	335	8	0	96	344	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Bí Cung		Vượt qua giới hạn của võ công Bí Cung (dòng hoàn hảo)	0	0
-Book	336	8	0	100	344	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Bí Cung		Vượt qua giới hạn của võ công Bí Cung (dòng hỗ trợ)	0	0
-Book	337	8	0	0	344	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Bí Cung		Vượt qua giới hạn của võ công Bí Cung (dòng cận chiến, hoàn hảo)	0	0
-Book	338	8	0	0	344	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Bí Cung		Vượt qua giới hạn của võ công Bí Cung (dòng cận chiến, hoàn hảo, hỗ trợ)	0	0
-Book	339	8	0	0	344	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Bí Cung		Vượt qua giới hạn của võ công Bí Cung (dòng chưởng pháp, hỗ trợ)	0	0
-Book	340	8	0	96	344	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Bí Cung		Vượt qua giới hạn của võ công Bí Cung (dòng hoàn hảo, hỗ trợ)	0	0
-Book	341	8	0	96	345	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Thiếu Lâm		Vượt qua giới hạn của võ công Thiếu Lâm (dòng cận chiến)	0	0
-Book	342	8	0	96	345	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Thiếu Lâm		Vượt qua giới hạn của võ công Thiếu Lâm (dòng chưởng pháp)	0	0
-Book	343	8	0	96	345	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Thiếu Lâm		Vượt qua giới hạn của võ công Thiếu Lâm (dòng hoàn hảo)	0	0
-Book	344	8	0	100	345	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Thiếu Lâm		Vượt qua giới hạn của võ công Thiếu Lâm (dòng hỗ trợ)	0	0
-Book	345	8	0	0	345	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Thiếu Lâm		Vượt qua giới hạn của võ công Thiếu Lâm (dòng cận chiến, hoàn hảo)	0	0
-Book	346	8	0	0	345	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Thiếu Lâm		Vượt qua giới hạn của võ công Thiếu Lâm (dòng cận chiến, hoàn hảo, hỗ trợ)	0	0
-Book	347	8	0	0	345	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Thiếu Lâm		Vượt qua giới hạn của võ công Thiếu Lâm (dòng chưởng pháp, hỗ trợ)	0	0
-Book	348	8	0	96	345	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Thiếu Lâm		Vượt qua giới hạn của võ công Thiếu Lâm (dòng hoàn hảo, hỗ trợ)	0	0
-Book	349	8	0	96	346	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Lục Lâm		Vượt qua giới hạn của võ công Lục Lâm (dòng cận chiến)	0	0
-Book	350	8	0	96	346	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Lục Lâm		Vượt qua giới hạn của võ công Lục Lâm (dòng chưởng pháp)	0	0
-Book	351	8	0	96	346	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Lục Lâm		Vượt qua giới hạn của võ công Lục Lâm (dòng hoàn hảo)	0	0
-Book	352	8	0	100	346	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Lục Lâm		Vượt qua giới hạn của võ công Lục Lâm (dòng hỗ trợ)	0	0
-Book	353	8	0	0	346	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Lục Lâm		Vượt qua giới hạn của võ công Lục Lâm (dòng cận chiến, hoàn hảo)	0	0
-Book	354	8	0	0	346	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Lục Lâm		Vượt qua giới hạn của võ công Lục Lâm (dòng cận chiến, hoàn hảo, hỗ trợ)	0	0
-Book	355	8	0	0	346	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Lục Lâm		Vượt qua giới hạn của võ công Lục Lâm (dòng chưởng pháp, hỗ trợ)	0	0
-Book	356	8	0	96	346	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Lục Lâm		Vượt qua giới hạn của võ công Lục Lâm (dòng hoàn hảo, hỗ trợ)	0	0
-Book	357	8	0	96	347	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Võ Đang		Vượt qua giới hạn của võ công Võ Đang (dòng cận chiến)	0	0
-Book	358	8	0	96	347	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Võ Đang		Vượt qua giới hạn của võ công Võ Đang (dòng chưởng pháp)	0	0
-Book	359	8	0	96	347	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Võ Đang		Vượt qua giới hạn của võ công Võ Đang (dòng hoàn hảo)	0	0
-Book	360	8	0	100	347	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Võ Đang		Vượt qua giới hạn của võ công Võ Đang (dòng hỗ trợ)	0	0
-Book	361	8	0	0	347	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Võ Đang		Vượt qua giới hạn của võ công Võ Đang (dòng cận chiến, hoàn hảo)	0	0
-Book	362	8	0	0	347	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Võ Đang		Vượt qua giới hạn của võ công Võ Đang (dòng cận chiến, hoàn hảo, hỗ trợ)	0	0
-Book	363	8	0	0	347	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Võ Đang		Vượt qua giới hạn của võ công Võ Đang (dòng chưởng pháp, hỗ trợ)	0	0
-Book	364	8	0	96	347	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Võ Đang		Vượt qua giới hạn của võ công Võ Đang (dòng hoàn hảo, hỗ trợ)	0	0
-Book	365	8	0	96	329	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Ma Giáo		Vượt qua giới hạn của võ công Ma Giáo (dòng cận chiến)	0	0
-Book	366	8	0	96	329	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Ma Giáo		Vượt qua giới hạn của võ công Ma Giáo (dòng chưởng pháp)	0	0
-Book	367	8	0	96	329	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Ma Giáo		Vượt qua giới hạn của võ công Ma Giáo (dòng hoàn hảo)	0	0
-Book	368	8	0	100	329	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Ma Giáo		Vượt qua giới hạn của võ công Ma Giáo (dòng hỗ trợ)	0	0
-Book	369	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Ma Giáo		Vượt qua giới hạn của võ công Ma Giáo (dòng cận chiến, hoàn hảo)	0	0
-Book	370	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Ma Giáo		Vượt qua giới hạn của võ công Ma Giáo (dòng cận chiến, hoàn hảo, hỗ trợ)	0	0
-Book	371	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Ma Giáo		Vượt qua giới hạn của võ công Ma Giáo (dòng chưởng pháp, hỗ trợ)	0	0
-Book	372	8	0	96	329	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Ma Giáo		Vượt qua giới hạn của võ công Ma Giáo (dòng hoàn hảo, hỗ trợ)	0	0
+Book	289	8	0	0	344	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Bí Cung		Đạt đến cảnh giới tuyệt đỉnh của võ công Bí Cung (dòng cận chiến, hoàn hảo)	0	2
+Book	290	8	0	0	344	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Bí Cung		Đạt đến cảnh giới tuyệt đỉnh của võ công Bí Cung (dòng cận chiến, hoàn hảo, hỗ trợ)	0	2
+Book	291	8	0	0	344	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Bí Cung		Đạt đến cảnh giới tuyệt đỉnh của võ công Bí Cung (dòng chưởng pháp, hỗ trợ)	0	2
+Book	292	8	0	96	344	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Bí Cung		Đạt đến cảnh giới tuyệt đỉnh của võ công Bí Cung (dòng hoàn hảo, hỗ trợ)	0	2
+Book	293	8	0	96	345	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Thiếu Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm (dòng cận chiến)	0	3
+Book	294	8	0	96	345	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Thiếu Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm (dòng chưởng pháp)	0	3
+Book	295	8	0	96	345	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Thiếu Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm (dòng hoàn hảo)	0	3
+Book	296	8	0	100	345	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Thiếu Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm (dòng hỗ trợ)	0	3
+Book	297	8	0	0	345	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Thiếu Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm (dòng cận chiến, hoàn hảo)	0	3
+Book	298	8	0	0	345	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Thiếu Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm (dòng cận chiến, hoàn hảo, hỗ trợ)	0	3
+Book	299	8	0	0	345	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Thiếu Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm (dòng chưởng pháp, hỗ trợ)	0	3
+Book	300	8	0	96	345	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Thiếu Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Thiếu Lâm (dòng hoàn hảo, hỗ trợ)	0	3
+Book	301	8	0	96	346	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Lục Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm (dòng cận chiến)	0	4
+Book	302	8	0	96	346	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Lục Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm (dòng chưởng pháp)	0	4
+Book	303	8	0	96	346	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Lục Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm (dòng hoàn hảo)	0	4
+Book	304	8	0	100	346	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Lục Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm (dòng hỗ trợ)	0	4
+Book	305	8	0	0	346	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Lục Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm (dòng cận chiến, hoàn hảo)	0	4
+Book	306	8	0	0	346	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Lục Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm (dòng cận chiến, hoàn hảo, hỗ trợ)	0	4
+Book	307	8	0	0	346	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Lục Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm (dòng chưởng pháp, hỗ trợ)	0	4
+Book	308	8	0	96	346	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Lục Lâm		Đạt đến cảnh giới tuyệt đỉnh của võ công Lục Lâm (dòng hoàn hảo, hỗ trợ)	0	4
+Book	309	8	0	96	347	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Võ Đang		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang (dòng cận chiến)	0	5
+Book	310	8	0	96	347	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Võ Đang		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang (dòng chưởng pháp)	0	5
+Book	311	8	0	96	347	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Võ Đang		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang (dòng hoàn hảo)	0	5
+Book	312	8	0	100	347	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Võ Đang		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang (dòng hỗ trợ)	0	5
+Book	313	8	0	0	347	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Võ Đang		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang (dòng cận chiến, hoàn hảo)	0	5
+Book	314	8	0	0	347	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Võ Đang		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang (dòng cận chiến, hoàn hảo, hỗ trợ)	0	5
+Book	315	8	0	0	347	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Võ Đang		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang (dòng chưởng pháp, hỗ trợ)	0	5
+Book	316	8	0	96	347	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Võ Đang		Đạt đến cảnh giới tuyệt đỉnh của võ công Võ Đang (dòng hoàn hảo, hỗ trợ)	0	5
+Book	317	8	0	96	329	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Ma Giáo		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo (dòng cận chiến)	0	6
+Book	318	8	0	96	329	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Ma Giáo		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo (dòng chưởng pháp)	0	6
+Book	319	8	0	96	329	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Ma Giáo		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo (dòng hoàn hảo)	0	6
+Book	320	8	0	100	329	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Ma Giáo		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo (dòng hỗ trợ)	0	6
+Book	321	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Ma Giáo		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo (dòng cận chiến, hoàn hảo)	0	6
+Book	322	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Ma Giáo		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo (dòng cận chiến, hoàn hảo, hỗ trợ)	0	6
+Book	323	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Thư bị thất lạc của Ma Giáo		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo (dòng chưởng pháp, hỗ trợ)	0	6
+Book	324	8	0	96	329	0	0	0	0	0	0	0	0	0	0	0	3000	600	0	Bí Kíp / Võ Học	Thư bị thất lạc của Ma Giáo		Đạt đến cảnh giới tuyệt đỉnh của võ công Ma Giáo (dòng hoàn hảo, hỗ trợ)	0	6
+Book	325	8	0	96	321	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Cái Bang		Vượt qua giới hạn của võ công Cái Bang (dòng cận chiến)	0	1
+Book	326	8	0	96	321	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Cái Bang		Vượt qua giới hạn của võ công Cái Bang (dòng chưởng pháp)	0	1
+Book	327	8	0	96	321	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Cái Bang		Vượt qua giới hạn của võ công Cái Bang (dòng hoàn hảo)	0	1
+Book	328	8	0	100	321	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Cái Bang		Vượt qua giới hạn của võ công Cái Bang (dòng hỗ trợ)	0	1
+Book	329	8	0	0	321	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Cái Bang		Vượt qua giới hạn của võ công Cái Bang (dòng cận chiến, hoàn hảo)	0	1
+Book	330	8	0	0	321	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Cái Bang		Vượt qua giới hạn của võ công Cái Bang (dòng cận chiến, hoàn hảo, hỗ trợ)	0	1
+Book	331	8	0	0	321	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Cái Bang		Vượt qua giới hạn của võ công Cái Bang (dòng chưởng pháp, hỗ trợ)	0	1
+Book	332	8	0	96	321	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Cái Bang		Vượt qua giới hạn của võ công Cái Bang (dòng hoàn hảo, hỗ trợ)	0	1
+Book	333	8	0	96	344	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Bí Cung		Vượt qua giới hạn của võ công Bí Cung (dòng cận chiến)	0	2
+Book	334	8	0	96	344	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Bí Cung		Vượt qua giới hạn của võ công Bí Cung (dòng chưởng pháp)	0	2
+Book	335	8	0	96	344	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Bí Cung		Vượt qua giới hạn của võ công Bí Cung (dòng hoàn hảo)	0	2
+Book	336	8	0	100	344	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Bí Cung		Vượt qua giới hạn của võ công Bí Cung (dòng hỗ trợ)	0	2
+Book	337	8	0	0	344	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Bí Cung		Vượt qua giới hạn của võ công Bí Cung (dòng cận chiến, hoàn hảo)	0	2
+Book	338	8	0	0	344	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Bí Cung		Vượt qua giới hạn của võ công Bí Cung (dòng cận chiến, hoàn hảo, hỗ trợ)	0	2
+Book	339	8	0	0	344	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Bí Cung		Vượt qua giới hạn của võ công Bí Cung (dòng chưởng pháp, hỗ trợ)	0	2
+Book	340	8	0	96	344	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Bí Cung		Vượt qua giới hạn của võ công Bí Cung (dòng hoàn hảo, hỗ trợ)	0	2
+Book	341	8	0	96	345	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Thiếu Lâm		Vượt qua giới hạn của võ công Thiếu Lâm (dòng cận chiến)	0	3
+Book	342	8	0	96	345	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Thiếu Lâm		Vượt qua giới hạn của võ công Thiếu Lâm (dòng chưởng pháp)	0	3
+Book	343	8	0	96	345	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Thiếu Lâm		Vượt qua giới hạn của võ công Thiếu Lâm (dòng hoàn hảo)	0	3
+Book	344	8	0	100	345	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Thiếu Lâm		Vượt qua giới hạn của võ công Thiếu Lâm (dòng hỗ trợ)	0	3
+Book	345	8	0	0	345	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Thiếu Lâm		Vượt qua giới hạn của võ công Thiếu Lâm (dòng cận chiến, hoàn hảo)	0	3
+Book	346	8	0	0	345	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Thiếu Lâm		Vượt qua giới hạn của võ công Thiếu Lâm (dòng cận chiến, hoàn hảo, hỗ trợ)	0	3
+Book	347	8	0	0	345	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Thiếu Lâm		Vượt qua giới hạn của võ công Thiếu Lâm (dòng chưởng pháp, hỗ trợ)	0	3
+Book	348	8	0	96	345	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Thiếu Lâm		Vượt qua giới hạn của võ công Thiếu Lâm (dòng hoàn hảo, hỗ trợ)	0	3
+Book	349	8	0	96	346	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Lục Lâm		Vượt qua giới hạn của võ công Lục Lâm (dòng cận chiến)	0	4
+Book	350	8	0	96	346	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Lục Lâm		Vượt qua giới hạn của võ công Lục Lâm (dòng chưởng pháp)	0	4
+Book	351	8	0	96	346	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Lục Lâm		Vượt qua giới hạn của võ công Lục Lâm (dòng hoàn hảo)	0	4
+Book	352	8	0	100	346	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Lục Lâm		Vượt qua giới hạn của võ công Lục Lâm (dòng hỗ trợ)	0	4
+Book	353	8	0	0	346	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Lục Lâm		Vượt qua giới hạn của võ công Lục Lâm (dòng cận chiến, hoàn hảo)	0	4
+Book	354	8	0	0	346	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Lục Lâm		Vượt qua giới hạn của võ công Lục Lâm (dòng cận chiến, hoàn hảo, hỗ trợ)	0	4
+Book	355	8	0	0	346	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Lục Lâm		Vượt qua giới hạn của võ công Lục Lâm (dòng chưởng pháp, hỗ trợ)	0	4
+Book	356	8	0	96	346	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Lục Lâm		Vượt qua giới hạn của võ công Lục Lâm (dòng hoàn hảo, hỗ trợ)	0	4
+Book	357	8	0	96	347	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Võ Đang		Vượt qua giới hạn của võ công Võ Đang (dòng cận chiến)	0	5
+Book	358	8	0	96	347	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Võ Đang		Vượt qua giới hạn của võ công Võ Đang (dòng chưởng pháp)	0	5
+Book	359	8	0	96	347	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Võ Đang		Vượt qua giới hạn của võ công Võ Đang (dòng hoàn hảo)	0	5
+Book	360	8	0	100	347	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Võ Đang		Vượt qua giới hạn của võ công Võ Đang (dòng hỗ trợ)	0	5
+Book	361	8	0	0	347	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Võ Đang		Vượt qua giới hạn của võ công Võ Đang (dòng cận chiến, hoàn hảo)	0	5
+Book	362	8	0	0	347	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Võ Đang		Vượt qua giới hạn của võ công Võ Đang (dòng cận chiến, hoàn hảo, hỗ trợ)	0	5
+Book	363	8	0	0	347	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Võ Đang		Vượt qua giới hạn của võ công Võ Đang (dòng chưởng pháp, hỗ trợ)	0	5
+Book	364	8	0	96	347	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Võ Đang		Vượt qua giới hạn của võ công Võ Đang (dòng hoàn hảo, hỗ trợ)	0	5
+Book	365	8	0	96	329	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Ma Giáo		Vượt qua giới hạn của võ công Ma Giáo (dòng cận chiến)	0	6
+Book	366	8	0	96	329	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Ma Giáo		Vượt qua giới hạn của võ công Ma Giáo (dòng chưởng pháp)	0	6
+Book	367	8	0	96	329	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Ma Giáo		Vượt qua giới hạn của võ công Ma Giáo (dòng hoàn hảo)	0	6
+Book	368	8	0	100	329	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Ma Giáo		Vượt qua giới hạn của võ công Ma Giáo (dòng hỗ trợ)	0	6
+Book	369	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Ma Giáo		Vượt qua giới hạn của võ công Ma Giáo (dòng cận chiến, hoàn hảo)	0	6
+Book	370	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Ma Giáo		Vượt qua giới hạn của võ công Ma Giáo (dòng cận chiến, hoàn hảo, hỗ trợ)	0	6
+Book	371	8	0	0	329	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Ma Giáo		Vượt qua giới hạn của võ công Ma Giáo (dòng chưởng pháp, hỗ trợ)	0	6
+Book	372	8	0	96	329	0	0	0	0	0	0	0	0	0	0	0	5000	1000	0	Bí Kíp / Võ Học	Bí kíp bị thất truyền của Ma Giáo		Vượt qua giới hạn của võ công Ma Giáo (dòng hoàn hảo, hỗ trợ)	0	6
 Book	373	8	0	0	323	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Võ công thư Phi thiên vô ảnh thân pháp <Thượng>		Bí kíp kéo dài giới hạn của Phi thiên vô ảnh thân pháp (quyển 1).	0	0
 Book	374	8	0	0	324	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Võ công thư Phi dực quỷ công <Thượng>		Bí kíp kéo dài giới hạn của Phi dực công (quyển 1).	0	0
 Book	375	8	0	0	326	0	0	0	0	0	0	0	0	0	0	0	100000	20000	0	Bí Kíp / Võ Học	Võ công thư Đại nã di thân pháp <Thượng>		Bí kíp kéo dài giới hạn của Đại nã di thân pháp (quyển 1).	0	0
@@ -2533,114 +2533,114 @@ Clothes	1804	3	0	0	716	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Quần (Hạ Khố)	Thá
 Clothes	1805	5	0	0	737	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Đai Lưng (Phụ Kiện)	Thái Sơn miên đai (Nữ)		Y phục dành cho tân thủ 9D VNG. Vật phẩm rớt tại quái map thôn Thường trúc.	2	0
 Clothes	1806	4	0	0	758	0	0	0	0	0	0	0	0	0	3	0	1500	300	0	Giày / Hài	Thái Sơn miên ngoa (Nữ)		Y phục dành cho tân thủ 9D VNG. Vật phẩm rớt tại quái map thôn Thường trúc.	2	0
 Clothes	1807	5	0	0	774	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Mũ / Nón (Phụ Kiện)	Thái Sơn miên mạo (Nữ)		Y phục dành cho tân thủ 9D VNG. Vật phẩm rớt tại quái map thôn Thường trúc.	2	0
-Clothes	1808	2	0	0	684	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Áo (Thượng Y)	Bách Kết Y		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1809	3	0	0	706	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Quần (Hạ Khố)	Hành Khất Y		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1810	5	0	0	727	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Đai Lưng (Phụ Kiện)	Thượng Cái Y		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1811	4	0	0	748	0	0	0	0	0	0	0	0	0	3	0	1500	300	0	Giày / Hài	Ngọc Huyền Y		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1812	5	0	0	766	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Mũ / Nón (Phụ Kiện)	Yến Vân Y		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1813	2	0	0	695	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Áo (Thượng Y)	Thanh Vân Y		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1814	3	0	0	716	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Quần (Hạ Khố)	Bách Kết Y		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1815	5	0	0	737	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Đai Lưng (Phụ Kiện)	Hành Khất Y		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1816	4	0	0	758	0	0	0	0	0	0	0	0	0	3	0	1500	300	0	Giày / Hài	Thượng Cái Y		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1817	5	0	0	774	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Mũ / Nón (Phụ Kiện)	Ngọc Huyền Y		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1818	2	0	0	684	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Áo (Thượng Y)	Yến Vân Y		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1819	3	0	0	706	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Quần (Hạ Khố)	Thanh Vân Y		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1820	5	0	0	727	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Đai Lưng (Phụ Kiện)	Bách Kết Khố		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1821	4	0	0	748	0	0	0	0	0	0	0	0	0	3	0	1500	300	0	Giày / Hài	Hành Khất Khố		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1822	5	0	0	766	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Mũ / Nón (Phụ Kiện)	Thượng Cái Khố		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1823	2	0	0	695	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Áo (Thượng Y)	Ngọc Huyền Khố		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1824	3	0	0	716	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Quần (Hạ Khố)	Yến Vân Khố		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1825	5	0	0	737	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Đai Lưng (Phụ Kiện)	Thanh Vân Khố		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1826	4	0	0	758	0	0	0	0	0	0	0	0	0	3	0	1500	300	0	Giày / Hài	Bách Kết Khố		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1827	5	0	0	774	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Mũ / Nón (Phụ Kiện)	Hành Khất Khố		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1828	2	0	0	684	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Áo (Thượng Y)	Thượng Cái Khố		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1829	3	0	0	706	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Quần (Hạ Khố)	Ngọc Huyền Khố		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1830	5	0	0	727	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Đai Lưng (Phụ Kiện)	Yến Vân Khố		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1831	4	0	0	748	0	0	0	0	0	0	0	0	0	3	0	1500	300	0	Giày / Hài	Thanh Vân Khố		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1832	5	0	0	766	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Mũ / Nón (Phụ Kiện)	Bách Kết Đai		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1833	2	0	0	695	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Áo (Thượng Y)	Hành Khất Đai		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1834	3	0	0	716	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Quần (Hạ Khố)	Thượng Cái Đai		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1835	5	0	0	737	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Đai Lưng (Phụ Kiện)	Ngọc Huyền Đai		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1836	4	0	0	758	0	0	0	0	0	0	0	0	0	3	0	1500	300	0	Giày / Hài	Yến Vân Đai		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1837	5	0	0	774	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Mũ / Nón (Phụ Kiện)	Thanh Vân Đai		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1838	2	0	0	685	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Áo (Thượng Y)	Bách Kết Đai		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1839	3	0	0	707	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Quần (Hạ Khố)	Hành Khất Đai		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1840	5	0	0	728	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Đai Lưng (Phụ Kiện)	Thượng Cái Đai		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1841	4	0	0	749	0	0	0	0	0	0	0	0	0	3	0	4500	900	0	Giày / Hài	Ngọc Huyền Đai		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1842	5	0	0	767	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Mũ / Nón (Phụ Kiện)	Yến Vân Đai		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1843	2	0	0	696	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Áo (Thượng Y)	Thanh Vân Đai		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1844	3	0	0	717	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Quần (Hạ Khố)	Bách Kết Ngoa		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1845	5	0	0	738	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Đai Lưng (Phụ Kiện)	Hành Khất Ngoa		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1846	4	0	0	759	0	0	0	0	0	0	0	0	0	3	0	4500	900	0	Giày / Hài	Thượng Cái Ngoa		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1847	5	0	0	775	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Mũ / Nón (Phụ Kiện)	Ngọc Huyền Ngoa		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1848	2	0	0	685	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Áo (Thượng Y)	Yến Vân Ngoa		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1849	3	0	0	707	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Quần (Hạ Khố)	Thanh Vân Ngoa		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1850	5	0	0	728	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Đai Lưng (Phụ Kiện)	Bách Kết Ngoa		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1851	4	0	0	749	0	0	0	0	0	0	0	0	0	3	0	4500	900	0	Giày / Hài	Hành Khất Ngoa		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1852	5	0	0	767	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Mũ / Nón (Phụ Kiện)	Thượng Cái Ngoa		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1853	2	0	0	696	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Áo (Thượng Y)	Ngọc Huyền Ngoa		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1854	3	0	0	717	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Quần (Hạ Khố)	Yến Vân Ngoa		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1855	5	0	0	738	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Đai Lưng (Phụ Kiện)	Thanh Vân Ngoa		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1856	4	0	0	759	0	0	0	0	0	0	0	0	0	3	0	4500	900	0	Giày / Hài	Bách Kết Mạo		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1857	5	0	0	775	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Mũ / Nón (Phụ Kiện)	Hành Khất Mạo		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1858	2	0	0	685	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Áo (Thượng Y)	Thượng Cái Mạo		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1859	3	0	0	707	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Quần (Hạ Khố)	Ngọc Huyền Mạo		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1860	5	0	0	728	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Đai Lưng (Phụ Kiện)	Yến Vân Mạo		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1861	4	0	0	749	0	0	0	0	0	0	0	0	0	3	0	4500	900	0	Giày / Hài	Thanh Vân Mạo		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1862	5	0	0	767	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Mũ / Nón (Phụ Kiện)	Bách Kết Mạo		Y phục cao cấp của phái Cái Bang	1	0
-Clothes	1863	2	0	0	696	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Áo (Thượng Y)	Hành Khất Mạo		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1864	3	0	0	717	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Quần (Hạ Khố)	Thượng Cái Mạo		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1865	5	0	0	738	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Đai Lưng (Phụ Kiện)	Ngọc Huyền Mạo		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1866	4	0	0	759	0	0	0	0	0	0	0	0	0	3	0	4500	900	0	Giày / Hài	Yến Vân Mạo		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1867	5	0	0	775	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Mũ / Nón (Phụ Kiện)	Thanh Vân Mạo		Y phục cao cấp của phái Cái Bang	2	0
-Clothes	1868	2	0	0	685	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Áo (Thượng Y)	Hồng Diễm Bí Y		Y phục cao cấp của phái Bí Cung	1	0
-Clothes	1869	3	0	0	707	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Quần (Hạ Khố)	Hắc Diễm Bí Y		Y phục cao cấp của phái Bí Cung	1	0
-Clothes	1870	5	0	0	728	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Đai Lưng (Phụ Kiện)	Bạch Tử Ngọc Y		Y phục cao cấp của phái Bí Cung	1	0
-Clothes	1871	4	0	0	749	0	0	0	0	0	0	0	0	0	3	0	4500	900	0	Giày / Hài	Đan Tử Ngọc Y		Y phục cao cấp của phái Bí Cung	1	0
-Clothes	1872	5	0	0	767	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Mũ / Nón (Phụ Kiện)	Tử Hà Quỷ Y		Y phục cao cấp của phái Bí Cung	1	0
-Clothes	1873	2	0	0	696	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Áo (Thượng Y)	Chế Linh Quỷ Y		Y phục cao cấp của phái Bí Cung	2	0
-Clothes	1874	3	0	0	717	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Quần (Hạ Khố)	Hồng Diễm Bí Khố		Y phục cao cấp của phái Bí Cung	2	0
-Clothes	1875	5	0	0	738	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Đai Lưng (Phụ Kiện)	Hắc Diễm Bí Khố		Y phục cao cấp của phái Bí Cung	2	0
-Clothes	1876	4	0	0	759	0	0	0	0	0	0	0	0	0	3	0	4500	900	0	Giày / Hài	Bạch Tử Ngọc Khố		Y phục cao cấp của phái Bí Cung	2	0
-Clothes	1877	5	0	0	775	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Mũ / Nón (Phụ Kiện)	Đan Tử Ngọc Khố		Y phục cao cấp của phái Bí Cung	2	0
-Clothes	1878	2	0	0	686	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Áo (Thượng Y)	Tử Hà Quỷ Khố		Y phục cao cấp của phái Bí Cung	1	0
-Clothes	1879	3	0	0	708	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Quần (Hạ Khố)	Chế Linh Quỷ Khố		Y phục cao cấp của phái Bí Cung	1	0
-Clothes	1880	5	0	0	729	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Đai Lưng (Phụ Kiện)	Hồng Diễm Bí Đai		Y phục cao cấp của phái Bí Cung	1	0
-Clothes	1881	4	0	0	750	0	0	0	0	0	0	0	0	0	3	0	13500	2700	0	Giày / Hài	Hắc Diễm Bí Đai		Y phục cao cấp của phái Bí Cung	1	0
-Clothes	1882	5	0	0	768	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Mũ / Nón (Phụ Kiện)	Bạch Tử Ngọc Đai		Y phục cao cấp của phái Bí Cung	1	0
-Clothes	1883	2	0	0	697	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Áo (Thượng Y)	Đan Tử Ngọc Đai		Y phục cao cấp của phái Bí Cung	2	0
-Clothes	1884	3	0	0	718	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Quần (Hạ Khố)	Tử Hà Quỷ Đai		Y phục cao cấp của phái Bí Cung	2	0
-Clothes	1885	5	0	0	739	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Đai Lưng (Phụ Kiện)	Chế Linh Quỷ Đai		Y phục cao cấp của phái Bí Cung	2	0
-Clothes	1886	4	0	0	760	0	0	0	0	0	0	0	0	0	3	0	13500	2700	0	Giày / Hài	Hồng Diễm Bí Ngoa		Y phục cao cấp của phái Bí Cung	2	0
-Clothes	1887	5	0	0	776	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Mũ / Nón (Phụ Kiện)	Hắc Diễm Bí Ngoa		Y phục cao cấp của phái Bí Cung	2	0
-Clothes	1888	2	0	0	686	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Áo (Thượng Y)	Bạch Tử Ngọc Ngoa		Y phục cao cấp của phái Bí Cung	1	0
-Clothes	1889	3	0	0	708	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Quần (Hạ Khố)	Đan Tử Ngọc Ngoa		Y phục cao cấp của phái Bí Cung	1	0
-Clothes	1890	5	0	0	729	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Đai Lưng (Phụ Kiện)	Tử Hà Quỷ Ngoa		Y phục cao cấp của phái Bí Cung	1	0
-Clothes	1891	4	0	0	750	0	0	0	0	0	0	0	0	0	3	0	13500	2700	0	Giày / Hài	Chế Linh Quỷ Ngoa		Y phục cao cấp của phái Bí Cung	1	0
-Clothes	1892	5	0	0	768	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Mũ / Nón (Phụ Kiện)	Hồng Diễm Bí Mạo		Y phục cao cấp của phái Bí Cung	1	0
-Clothes	1893	2	0	0	697	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Áo (Thượng Y)	Hắc Diễm Bí Mạo		Y phục cao cấp của phái Bí Cung	2	0
-Clothes	1894	3	0	0	718	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Quần (Hạ Khố)	Bạch Tử Ngọc Mạo		Y phục cao cấp của phái Bí Cung	2	0
-Clothes	1895	5	0	0	739	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Đai Lưng (Phụ Kiện)	Đan Tử Ngọc Mạo		Y phục cao cấp của phái Bí Cung	2	0
-Clothes	1896	4	0	0	760	0	0	0	0	0	0	0	0	0	3	0	13500	2700	0	Giày / Hài	Tử Hà Quỷ Mạo		Y phục cao cấp của phái Bí Cung	2	0
-Clothes	1897	5	0	0	776	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Mũ / Nón (Phụ Kiện)	Chế Linh Quỷ Mạo		Y phục cao cấp của phái Bí Cung	2	0
-Clothes	1898	2	0	0	686	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Áo (Thượng Y)	Tu Tâm Y		Y phục cao cấp của phái Thiếu Lâm	1	0
-Clothes	1899	3	0	0	708	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Quần (Hạ Khố)	Ngộ Tâm Y		Y phục cao cấp của phái Thiếu Lâm	1	0
-Clothes	1900	5	0	0	729	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Đai Lưng (Phụ Kiện)	Tri Khách Y		Y phục cao cấp của phái Thiếu Lâm	1	0
-Clothes	1901	4	0	0	750	0	0	0	0	0	0	0	0	0	3	0	13500	2700	0	Giày / Hài	Nhất Tâm Y		Y phục cao cấp của phái Thiếu Lâm	1	0
-Clothes	1902	5	0	0	768	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Mũ / Nón (Phụ Kiện)	Hộ Viện Y		Y phục cao cấp của phái Thiếu Lâm	1	0
-Clothes	1903	2	0	0	697	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Áo (Thượng Y)	La Hán Y		Y phục cao cấp của phái Thiếu Lâm	2	0
-Clothes	1904	3	0	0	718	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Quần (Hạ Khố)	Tu Tâm Khố		Y phục cao cấp của phái Thiếu Lâm	2	0
-Clothes	1905	5	0	0	739	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Đai Lưng (Phụ Kiện)	Ngộ Tâm Khố		Y phục cao cấp của phái Thiếu Lâm	2	0
-Clothes	1906	4	0	0	760	0	0	0	0	0	0	0	0	0	3	0	13500	2700	0	Giày / Hài	Tri Khách Khố		Y phục cao cấp của phái Thiếu Lâm	2	0
-Clothes	1907	5	0	0	776	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Mũ / Nón (Phụ Kiện)	Nhất Tâm Khố		Y phục cao cấp của phái Thiếu Lâm	2	0
-Clothes	1908	2	0	0	686	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Áo (Thượng Y)	Hộ Viện Khố		Y phục cao cấp của phái Thiếu Lâm	1	0
-Clothes	1909	3	0	0	708	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Quần (Hạ Khố)	La Hán Khố		Y phục cao cấp của phái Thiếu Lâm	1	0
-Clothes	1910	5	0	0	729	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Đai Lưng (Phụ Kiện)	Tu Tâm Đai		Y phục cao cấp của phái Thiếu Lâm	1	0
-Clothes	1911	4	0	0	750	0	0	0	0	0	0	0	0	0	3	0	13500	2700	0	Giày / Hài	Ngộ Tâm Đai		Y phục cao cấp của phái Thiếu Lâm	1	0
-Clothes	1912	5	0	0	768	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Mũ / Nón (Phụ Kiện)	Tri Khách Đai		Y phục cao cấp của phái Thiếu Lâm	1	0
-Clothes	1913	2	0	0	697	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Áo (Thượng Y)	Nhất Tâm Đai		Y phục cao cấp của phái Thiếu Lâm	2	0
-Clothes	1914	3	0	0	718	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Quần (Hạ Khố)	Hộ Viện Đai		Y phục cao cấp của phái Thiếu Lâm	2	0
-Clothes	1915	5	0	0	739	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Đai Lưng (Phụ Kiện)	La Hán Đai		Y phục cao cấp của phái Thiếu Lâm	2	0
+Clothes	1808	2	0	0	684	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Áo (Thượng Y)	Bách Kết Y		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1809	3	0	0	706	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Quần (Hạ Khố)	Hành Khất Y		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1810	5	0	0	727	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Đai Lưng (Phụ Kiện)	Thượng Cái Y		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1811	4	0	0	748	0	0	0	0	0	0	0	0	0	3	0	1500	300	0	Giày / Hài	Ngọc Huyền Y		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1812	5	0	0	766	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Mũ / Nón (Phụ Kiện)	Yến Vân Y		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1813	2	0	0	695	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Áo (Thượng Y)	Thanh Vân Y		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1814	3	0	0	716	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Quần (Hạ Khố)	Bách Kết Y		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1815	5	0	0	737	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Đai Lưng (Phụ Kiện)	Hành Khất Y		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1816	4	0	0	758	0	0	0	0	0	0	0	0	0	3	0	1500	300	0	Giày / Hài	Thượng Cái Y		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1817	5	0	0	774	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Mũ / Nón (Phụ Kiện)	Ngọc Huyền Y		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1818	2	0	0	684	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Áo (Thượng Y)	Yến Vân Y		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1819	3	0	0	706	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Quần (Hạ Khố)	Thanh Vân Y		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1820	5	0	0	727	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Đai Lưng (Phụ Kiện)	Bách Kết Khố		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1821	4	0	0	748	0	0	0	0	0	0	0	0	0	3	0	1500	300	0	Giày / Hài	Hành Khất Khố		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1822	5	0	0	766	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Mũ / Nón (Phụ Kiện)	Thượng Cái Khố		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1823	2	0	0	695	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Áo (Thượng Y)	Ngọc Huyền Khố		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1824	3	0	0	716	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Quần (Hạ Khố)	Yến Vân Khố		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1825	5	0	0	737	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Đai Lưng (Phụ Kiện)	Thanh Vân Khố		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1826	4	0	0	758	0	0	0	0	0	0	0	0	0	3	0	1500	300	0	Giày / Hài	Bách Kết Khố		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1827	5	0	0	774	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Mũ / Nón (Phụ Kiện)	Hành Khất Khố		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1828	2	0	0	684	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Áo (Thượng Y)	Thượng Cái Khố		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1829	3	0	0	706	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Quần (Hạ Khố)	Ngọc Huyền Khố		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1830	5	0	0	727	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Đai Lưng (Phụ Kiện)	Yến Vân Khố		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1831	4	0	0	748	0	0	0	0	0	0	0	0	0	3	0	1500	300	0	Giày / Hài	Thanh Vân Khố		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1832	5	0	0	766	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Mũ / Nón (Phụ Kiện)	Bách Kết Đai		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1833	2	0	0	695	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Áo (Thượng Y)	Hành Khất Đai		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1834	3	0	0	716	0	0	0	0	0	0	0	0	0	3	0	2000	400	0	Quần (Hạ Khố)	Thượng Cái Đai		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1835	5	0	0	737	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Đai Lưng (Phụ Kiện)	Ngọc Huyền Đai		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1836	4	0	0	758	0	0	0	0	0	0	0	0	0	3	0	1500	300	0	Giày / Hài	Yến Vân Đai		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1837	5	0	0	774	0	0	0	0	0	0	0	0	0	3	0	3000	600	0	Mũ / Nón (Phụ Kiện)	Thanh Vân Đai		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1838	2	0	0	685	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Áo (Thượng Y)	Bách Kết Đai		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1839	3	0	0	707	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Quần (Hạ Khố)	Hành Khất Đai		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1840	5	0	0	728	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Đai Lưng (Phụ Kiện)	Thượng Cái Đai		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1841	4	0	0	749	0	0	0	0	0	0	0	0	0	3	0	4500	900	0	Giày / Hài	Ngọc Huyền Đai		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1842	5	0	0	767	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Mũ / Nón (Phụ Kiện)	Yến Vân Đai		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1843	2	0	0	696	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Áo (Thượng Y)	Thanh Vân Đai		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1844	3	0	0	717	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Quần (Hạ Khố)	Bách Kết Ngoa		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1845	5	0	0	738	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Đai Lưng (Phụ Kiện)	Hành Khất Ngoa		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1846	4	0	0	759	0	0	0	0	0	0	0	0	0	3	0	4500	900	0	Giày / Hài	Thượng Cái Ngoa		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1847	5	0	0	775	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Mũ / Nón (Phụ Kiện)	Ngọc Huyền Ngoa		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1848	2	0	0	685	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Áo (Thượng Y)	Yến Vân Ngoa		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1849	3	0	0	707	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Quần (Hạ Khố)	Thanh Vân Ngoa		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1850	5	0	0	728	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Đai Lưng (Phụ Kiện)	Bách Kết Ngoa		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1851	4	0	0	749	0	0	0	0	0	0	0	0	0	3	0	4500	900	0	Giày / Hài	Hành Khất Ngoa		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1852	5	0	0	767	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Mũ / Nón (Phụ Kiện)	Thượng Cái Ngoa		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1853	2	0	0	696	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Áo (Thượng Y)	Ngọc Huyền Ngoa		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1854	3	0	0	717	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Quần (Hạ Khố)	Yến Vân Ngoa		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1855	5	0	0	738	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Đai Lưng (Phụ Kiện)	Thanh Vân Ngoa		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1856	4	0	0	759	0	0	0	0	0	0	0	0	0	3	0	4500	900	0	Giày / Hài	Bách Kết Mạo		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1857	5	0	0	775	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Mũ / Nón (Phụ Kiện)	Hành Khất Mạo		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1858	2	0	0	685	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Áo (Thượng Y)	Thượng Cái Mạo		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1859	3	0	0	707	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Quần (Hạ Khố)	Ngọc Huyền Mạo		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1860	5	0	0	728	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Đai Lưng (Phụ Kiện)	Yến Vân Mạo		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1861	4	0	0	749	0	0	0	0	0	0	0	0	0	3	0	4500	900	0	Giày / Hài	Thanh Vân Mạo		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1862	5	0	0	767	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Mũ / Nón (Phụ Kiện)	Bách Kết Mạo		Y phục cao cấp của phái Cái Bang	1	1
+Clothes	1863	2	0	0	696	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Áo (Thượng Y)	Hành Khất Mạo		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1864	3	0	0	717	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Quần (Hạ Khố)	Thượng Cái Mạo		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1865	5	0	0	738	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Đai Lưng (Phụ Kiện)	Ngọc Huyền Mạo		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1866	4	0	0	759	0	0	0	0	0	0	0	0	0	3	0	4500	900	0	Giày / Hài	Yến Vân Mạo		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1867	5	0	0	775	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Mũ / Nón (Phụ Kiện)	Thanh Vân Mạo		Y phục cao cấp của phái Cái Bang	2	1
+Clothes	1868	2	0	0	685	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Áo (Thượng Y)	Hồng Diễm Bí Y		Y phục cao cấp của phái Bí Cung	1	2
+Clothes	1869	3	0	0	707	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Quần (Hạ Khố)	Hắc Diễm Bí Y		Y phục cao cấp của phái Bí Cung	1	2
+Clothes	1870	5	0	0	728	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Đai Lưng (Phụ Kiện)	Bạch Tử Ngọc Y		Y phục cao cấp của phái Bí Cung	1	2
+Clothes	1871	4	0	0	749	0	0	0	0	0	0	0	0	0	3	0	4500	900	0	Giày / Hài	Đan Tử Ngọc Y		Y phục cao cấp của phái Bí Cung	1	2
+Clothes	1872	5	0	0	767	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Mũ / Nón (Phụ Kiện)	Tử Hà Quỷ Y		Y phục cao cấp của phái Bí Cung	1	2
+Clothes	1873	2	0	0	696	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Áo (Thượng Y)	Chế Linh Quỷ Y		Y phục cao cấp của phái Bí Cung	2	2
+Clothes	1874	3	0	0	717	0	0	0	0	0	0	0	0	0	3	0	4000	800	0	Quần (Hạ Khố)	Hồng Diễm Bí Khố		Y phục cao cấp của phái Bí Cung	2	2
+Clothes	1875	5	0	0	738	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Đai Lưng (Phụ Kiện)	Hắc Diễm Bí Khố		Y phục cao cấp của phái Bí Cung	2	2
+Clothes	1876	4	0	0	759	0	0	0	0	0	0	0	0	0	3	0	4500	900	0	Giày / Hài	Bạch Tử Ngọc Khố		Y phục cao cấp của phái Bí Cung	2	2
+Clothes	1877	5	0	0	775	0	0	0	0	0	0	0	0	0	3	0	9000	1800	0	Mũ / Nón (Phụ Kiện)	Đan Tử Ngọc Khố		Y phục cao cấp của phái Bí Cung	2	2
+Clothes	1878	2	0	0	686	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Áo (Thượng Y)	Tử Hà Quỷ Khố		Y phục cao cấp của phái Bí Cung	1	2
+Clothes	1879	3	0	0	708	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Quần (Hạ Khố)	Chế Linh Quỷ Khố		Y phục cao cấp của phái Bí Cung	1	2
+Clothes	1880	5	0	0	729	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Đai Lưng (Phụ Kiện)	Hồng Diễm Bí Đai		Y phục cao cấp của phái Bí Cung	1	2
+Clothes	1881	4	0	0	750	0	0	0	0	0	0	0	0	0	3	0	13500	2700	0	Giày / Hài	Hắc Diễm Bí Đai		Y phục cao cấp của phái Bí Cung	1	2
+Clothes	1882	5	0	0	768	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Mũ / Nón (Phụ Kiện)	Bạch Tử Ngọc Đai		Y phục cao cấp của phái Bí Cung	1	2
+Clothes	1883	2	0	0	697	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Áo (Thượng Y)	Đan Tử Ngọc Đai		Y phục cao cấp của phái Bí Cung	2	2
+Clothes	1884	3	0	0	718	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Quần (Hạ Khố)	Tử Hà Quỷ Đai		Y phục cao cấp của phái Bí Cung	2	2
+Clothes	1885	5	0	0	739	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Đai Lưng (Phụ Kiện)	Chế Linh Quỷ Đai		Y phục cao cấp của phái Bí Cung	2	2
+Clothes	1886	4	0	0	760	0	0	0	0	0	0	0	0	0	3	0	13500	2700	0	Giày / Hài	Hồng Diễm Bí Ngoa		Y phục cao cấp của phái Bí Cung	2	2
+Clothes	1887	5	0	0	776	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Mũ / Nón (Phụ Kiện)	Hắc Diễm Bí Ngoa		Y phục cao cấp của phái Bí Cung	2	2
+Clothes	1888	2	0	0	686	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Áo (Thượng Y)	Bạch Tử Ngọc Ngoa		Y phục cao cấp của phái Bí Cung	1	2
+Clothes	1889	3	0	0	708	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Quần (Hạ Khố)	Đan Tử Ngọc Ngoa		Y phục cao cấp của phái Bí Cung	1	2
+Clothes	1890	5	0	0	729	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Đai Lưng (Phụ Kiện)	Tử Hà Quỷ Ngoa		Y phục cao cấp của phái Bí Cung	1	2
+Clothes	1891	4	0	0	750	0	0	0	0	0	0	0	0	0	3	0	13500	2700	0	Giày / Hài	Chế Linh Quỷ Ngoa		Y phục cao cấp của phái Bí Cung	1	2
+Clothes	1892	5	0	0	768	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Mũ / Nón (Phụ Kiện)	Hồng Diễm Bí Mạo		Y phục cao cấp của phái Bí Cung	1	2
+Clothes	1893	2	0	0	697	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Áo (Thượng Y)	Hắc Diễm Bí Mạo		Y phục cao cấp của phái Bí Cung	2	2
+Clothes	1894	3	0	0	718	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Quần (Hạ Khố)	Bạch Tử Ngọc Mạo		Y phục cao cấp của phái Bí Cung	2	2
+Clothes	1895	5	0	0	739	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Đai Lưng (Phụ Kiện)	Đan Tử Ngọc Mạo		Y phục cao cấp của phái Bí Cung	2	2
+Clothes	1896	4	0	0	760	0	0	0	0	0	0	0	0	0	3	0	13500	2700	0	Giày / Hài	Tử Hà Quỷ Mạo		Y phục cao cấp của phái Bí Cung	2	2
+Clothes	1897	5	0	0	776	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Mũ / Nón (Phụ Kiện)	Chế Linh Quỷ Mạo		Y phục cao cấp của phái Bí Cung	2	2
+Clothes	1898	2	0	0	686	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Áo (Thượng Y)	Tu Tâm Y		Y phục cao cấp của phái Thiếu Lâm	1	3
+Clothes	1899	3	0	0	708	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Quần (Hạ Khố)	Ngộ Tâm Y		Y phục cao cấp của phái Thiếu Lâm	1	3
+Clothes	1900	5	0	0	729	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Đai Lưng (Phụ Kiện)	Tri Khách Y		Y phục cao cấp của phái Thiếu Lâm	1	3
+Clothes	1901	4	0	0	750	0	0	0	0	0	0	0	0	0	3	0	13500	2700	0	Giày / Hài	Nhất Tâm Y		Y phục cao cấp của phái Thiếu Lâm	1	3
+Clothes	1902	5	0	0	768	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Mũ / Nón (Phụ Kiện)	Hộ Viện Y		Y phục cao cấp của phái Thiếu Lâm	1	3
+Clothes	1903	2	0	0	697	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Áo (Thượng Y)	La Hán Y		Y phục cao cấp của phái Thiếu Lâm	2	3
+Clothes	1904	3	0	0	718	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Quần (Hạ Khố)	Tu Tâm Khố		Y phục cao cấp của phái Thiếu Lâm	2	3
+Clothes	1905	5	0	0	739	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Đai Lưng (Phụ Kiện)	Ngộ Tâm Khố		Y phục cao cấp của phái Thiếu Lâm	2	3
+Clothes	1906	4	0	0	760	0	0	0	0	0	0	0	0	0	3	0	13500	2700	0	Giày / Hài	Tri Khách Khố		Y phục cao cấp của phái Thiếu Lâm	2	3
+Clothes	1907	5	0	0	776	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Mũ / Nón (Phụ Kiện)	Nhất Tâm Khố		Y phục cao cấp của phái Thiếu Lâm	2	3
+Clothes	1908	2	0	0	686	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Áo (Thượng Y)	Hộ Viện Khố		Y phục cao cấp của phái Thiếu Lâm	1	3
+Clothes	1909	3	0	0	708	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Quần (Hạ Khố)	La Hán Khố		Y phục cao cấp của phái Thiếu Lâm	1	3
+Clothes	1910	5	0	0	729	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Đai Lưng (Phụ Kiện)	Tu Tâm Đai		Y phục cao cấp của phái Thiếu Lâm	1	3
+Clothes	1911	4	0	0	750	0	0	0	0	0	0	0	0	0	3	0	13500	2700	0	Giày / Hài	Ngộ Tâm Đai		Y phục cao cấp của phái Thiếu Lâm	1	3
+Clothes	1912	5	0	0	768	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Mũ / Nón (Phụ Kiện)	Tri Khách Đai		Y phục cao cấp của phái Thiếu Lâm	1	3
+Clothes	1913	2	0	0	697	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Áo (Thượng Y)	Nhất Tâm Đai		Y phục cao cấp của phái Thiếu Lâm	2	3
+Clothes	1914	3	0	0	718	0	0	0	0	0	0	0	0	0	3	0	8000	1600	0	Quần (Hạ Khố)	Hộ Viện Đai		Y phục cao cấp của phái Thiếu Lâm	2	3
+Clothes	1915	5	0	0	739	0	0	0	0	0	0	0	0	0	3	0	27000	5400	0	Đai Lưng (Phụ Kiện)	La Hán Đai		Y phục cao cấp của phái Thiếu Lâm	2	3
 Clothes	1940	7	0	0	1435	0	0	0	0	0	0	0	0	0	3	0	200000	40000	0	Ngoại Trang (Bộ Phục)	Hàn Tích Cái Bang (Nam)		Được dệt bằng vải lụa Hoàng Kim cao cấp nhất.	1	1
 Clothes	1941	7	0	0	1436	0	0	0	0	0	0	0	0	0	3	0	200000	40000	0	Ngoại Trang (Bộ Phục)	Hàn Tích Cái Bang (Nữ)		Được dệt bằng vải lụa Hoàng Kim cao cấp nhất.	2	1
 Clothes	1942	7	0	0	1437	0	0	0	0	0	0	0	0	0	3	0	200000	40000	0	Ngoại Trang (Bộ Phục)	Hàn Tích Bí Cung (Nữ)		Được dệt bằng vải lụa Hoàng Kim cao cấp nhất.	2	2
@@ -2690,9 +2690,9 @@ Clothes	1990	3	0	138	1397	0	0	0	0	0	0	0	0	0	3	0	10000	2000	0	Quần (Hạ Khố)
 Clothes	1991	5	0	138	1398	0	0	0	0	0	0	0	0	0	3	0	3500	700	0	Đai Lưng (Phụ Kiện)	[Sử Thi] Thăng Long Đai (Nam)		ItemTable_SeedInfoClothes_1991	3	0
 Clothes	1992	4	0	138	1399	0	0	0	0	0	0	0	0	0	3	0	2500	500	0	Giày / Hài	[Sử Thi] Thăng Long Ngoa (Nam)		ItemTable_SeedInfoClothes_1992	3	0
 Clothes	1993	7	0	0	1185	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Ngoại Trang (Bộ Phục)	[Sử Thi] Thăng Long Mão (Nam)		ItemTable_SeedInfoClothes_1993	1	0
-Clothes	1994	7	0	0	1186	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Ngoại Trang (Bộ Phục)	Hắc Ma Y		Y phục cao cấp của phái Ma Giáo	2	0
-Clothes	1995	7	0	0	1185	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Ngoại Trang (Bộ Phục)	Viêm Ma Y		Y phục cao cấp của phái Ma Giáo	1	0
-Clothes	1996	7	0	0	1186	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Ngoại Trang (Bộ Phục)	Kim Ma Y		Y phục cao cấp của phái Ma Giáo	2	0
+Clothes	1994	7	0	0	1186	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Ngoại Trang (Bộ Phục)	Hắc Ma Y		Y phục cao cấp của phái Ma Giáo	2	6
+Clothes	1995	7	0	0	1185	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Ngoại Trang (Bộ Phục)	Viêm Ma Y		Y phục cao cấp của phái Ma Giáo	1	6
+Clothes	1996	7	0	0	1186	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Ngoại Trang (Bộ Phục)	Kim Ma Y		Y phục cao cấp của phái Ma Giáo	2	6
 Clothes	2157	7	0	0	1447	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Ngoại Trang (Bộ Phục)	Đồ bơi xanh (Nam)		Deco sự kiện	1	0
 Clothes	2158	7	0	0	1448	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Ngoại Trang (Bộ Phục)	Đồ bơi xanh (Nữ)		Deco sự kiện	2	0
 Clothes	2159	7	0	0	1449	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Ngoại Trang (Bộ Phục)	Đồ bơi nhiệt đới (Nam)		Được sử dụng vào các kỳ nghỉ ở bãi biển	1	0
@@ -5915,12 +5915,12 @@ Socket	2166	9	0	0	-1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Đá Khảm / Bảo Thạch	Bù
 Weapon	1	1	1	5	3109	7	14	0	0	0	0	0	0	5	3	10001	100	20	0	Kiếm	Đồng kiếm	Bộ trang bị #10001 (7 cấp)	Kiếm làm bằng đồng.	0	0
 Weapon	2	1	1	10	3110	21	43	0	0	0	0	0	0	10	3	10002	1000	200	0	Kiếm	Thiết kiếm	Bộ trang bị #10002 (7 cấp)	Kiếm được làm bằng sắt.	0	0
 Weapon	3	1	1	15	3111	36	72	0	0	0	0	0	0	15	3	10003	2200	440	0	Kiếm	Ô kiếm	Bộ trang bị #10003 (12 cấp)	Kiếm được làm bằng sắt đen giống như con quạ.	0	0
-Weapon	4	1	1	20	3112	50	100	0	0	0	0	0	0	20	3	10004	5100	1020	0	Kiếm	Tùng văn kiếm	Bộ trang bị #10004 (43 cấp): Tang luc phong thu vat ly	Kiếm có khắc hoa văn cây tùng tượng trưng cho Võ Đang.	0	0
+Weapon	4	1	1	20	3112	50	100	0	0	0	0	0	0	20	3	10004	5100	1020	0	Kiếm	Tùng văn kiếm	Bộ trang bị #10004 (43 cấp): Tang luc phong thu vat ly	Kiếm có khắc hoa văn cây tùng tượng trưng cho Võ Đang.	0	5
 Weapon	5	1	1	25	3113	64	129	0	29	0	0	0	0	25	3	10005	10200	2040	0	Kiếm	Hiệp phong kiếm	Bộ trang bị #10005 (45 cấp): Tang luc phong thu vat ly	Kiếm có thân mỏng, được làm để đâm hơn là chém.	0	0
 Weapon	6	1	1	30	3114	79	158	23	35	0	0	0	0	30	3	10006	17100	3420	0	Kiếm	Xà kiếm	Bộ trang bị #10006 (5 cấp)	Kiếm có lưỡi bén nhọn như hàm răng của rắn.	0	0
 Weapon	7	1	1	35	3115	93	187	32	41	0	0	0	0	35	3	10007	28900	5780	0	Kiếm	Kim kiếm	Bộ trang bị #10007 (50 cấp): Tang luc phong thu vat ly	Kiếm có vẻ ngoài rực rỡ được làm bằng hợp kim vàng.	0	0
 Weapon	8	1	1	40	3116	108	216	38	46	0	0	0	0	40	3	10008	43800	8760	0	Kiếm	Nguyệt kiếm	Bộ trang bị #10008 (10 cấp)	Kiếm phát ra lãnh khí và lạnh lùng như mặt trăng.	0	0
-Weapon	9	1	1	45	3117	122	244	43	52	0	0	0	0	45	3	10008	61900	12380	0	Kiếm	Thanh vân kiếm	Bộ trang bị #10008 (10 cấp)	Mây xanh là biểu tượng độc môn của Võ Đang.	0	0
+Weapon	9	1	1	45	3117	122	244	43	52	0	0	0	0	45	3	10008	61900	12380	0	Kiếm	Thanh vân kiếm	Bộ trang bị #10008 (10 cấp)	Mây xanh là biểu tượng độc môn của Võ Đang.	0	5
 Weapon	10	1	1	52	3118	136	273	51	59	0	0	0	0	52	3	10009	94300	18860	0	Kiếm	Phá vân kiếm	Bộ trang bị #10009 (48 cấp): Tang luc phong thu vat ly	Kiếm sắc đến nỗi chém tan cả mây.	0	0
 Weapon	11	1	1	59	3119	151	302	59	67	0	0	0	0	59	3	10010	100000	20000	0	Kiếm	Thất tinh kiếm	Bộ trang bị #10010 (10 cấp)	Kiếm được chế tạo dựa trên sức mạnh huyền bí của Bắc Đẩu thất tinh.	0	0
 Weapon	12	1	1	66	3120	165	331	67	75	0	0	0	0	66	3	10010	113000	22600	0	Kiếm	Huyền vũ kiếm	Bộ trang bị #10010 (10 cấp)	Kiếm làm bằng sắt, có chứa trí tuệ của huyền vũ.	0	0
@@ -6122,8 +6122,8 @@ Weapon	207	1	1	35	3275	87	250	32	41	0	0	0	0	35	3	10472	28900	5780	0	Côn Chùy	K
 Weapon	208	1	1	40	3276	101	300	38	46	0	0	0	0	40	3	10473	43800	8760	0	Côn Chùy	Phương tiện sản	Bộ trang bị #10473 (64 cấp)	Vũ khí có mặt trước là sạn, mặt sau là khuyên.	0	0
 Weapon	209	1	1	45	3277	114	330	43	52	0	0	0	0	45	3	10474	61900	12380	0	Côn Chùy	Nguyệt nha sản	Bộ trang bị #10474 (10 cấp)	Vũ khí có lưỡi hình lưỡi liềm.	0	0
 Weapon	210	1	1	52	3278	128	370	51	59	0	0	0	0	52	3	10475	94300	18860	0	Côn Chùy	Tật lê trùy	Bộ trang bị #10475 (64 cấp)	Chuỳ có gắn thêm quả tật lê thô kệch và nặng chứa uy lực mạnh.	0	0
-Weapon	211	1	1	59	3279	141	410	59	67	0	0	0	0	59	3	10476	100000	20000	0	Côn Chùy	Thiếu Lâm thiết mộc côn	Bộ trang bị #10476 (64 cấp)	Côn được làm bằng sắt và gỗ, biểu tượng cho sự uy nghiêm của Thiếu Lâm.	0	0
-Weapon	212	1	1	66	3280	155	450	67	75	0	0	0	0	66	3	10477	113000	22600	0	Côn Chùy	Hổ bỉnh sản	Bộ trang bị #10477 (10 cấp)	Xẻng được các giới luật tăng của Thiếu Lâm sử dụng.	0	0
+Weapon	211	1	1	59	3279	141	410	59	67	0	0	0	0	59	3	10476	100000	20000	0	Côn Chùy	Thiếu Lâm thiết mộc côn	Bộ trang bị #10476 (64 cấp)	Côn được làm bằng sắt và gỗ, biểu tượng cho sự uy nghiêm của Thiếu Lâm.	0	3
+Weapon	212	1	1	66	3280	155	450	67	75	0	0	0	0	66	3	10477	113000	22600	0	Côn Chùy	Hổ bỉnh sản	Bộ trang bị #10477 (10 cấp)	Xẻng được các giới luật tăng của Thiếu Lâm sử dụng.	0	3
 Weapon	213	1	1	75	3281	168	490	83	94	0	0	0	0	75	3	10478	128000	25600	0	Côn Chùy	Đạt Ma thiền trượng	Bộ trang bị #10478 (64 cấp)	Trượng được làm mô phỏng theo hình dạng của cây thiền trượng mà tổ sư Đạt Ma sử dụng.	0	0
 Weapon	214	1	1	80	3282	182	520	88	100	0	0	0	0	80	3	10479	145000	29000	0	Côn Chùy	Long đầu trượng	Bộ trang bị #10479 (64 cấp)	Đầu của trượng giống như con rồng đang vút lên mây.	0	0
 Weapon	215	1	1	85	3283	195	570	94	106	0	0	0	0	85	3	10470	164000	32800	0	Côn Chùy	Phi kích côn	Bộ trang bị #10470 (64 cấp)	Côn mang ý nghĩa của sự bay vút lên bầu trời rộng lớn.	0	0
@@ -6379,10 +6379,10 @@ Weapon	464	1	0	37	3295	218	230	0	0	0	0	0	0	37	3	0	100000	20000	0	Phủ (Rìu)	Ch
 Weapon	465	1	0	37	3296	182	264	0	0	0	0	0	0	37	3	0	100000	20000	0	Thương	Truỳ mã đột thương		Công Tôn thế gia đã tạo ra Trùy mã đột thương trong thời Cửu Long đại loạn.	0	0
 Weapon	466	1	0	37	3297	225	350	0	0	0	0	0	0	37	3	0	100000	20000	0	Luân	Kim xà luân		Công Tôn thế gia đã tạo kim xà khuyên trong thời Cửu Long đại loạn.	0	0
 Weapon	467	1	0	37	3298	218	230	0	0	0	0	0	0	37	3	0	100000	20000	0	Đoản Kiếm/Chùy	Kim xà trủy thủ		Công tôn thế gia tạo ra kim xà trủy thủ trong thời Cửu Long đại loạn.	0	0
-Weapon	469	1	0	0	3109	1	2	0	0	0	0	0	0	0	3	0	10	2	0	Kiếm	Tu luyện đồng kiếm		Kiếm bằng đồng, được Võ đang sử dụng khi Cửu đại môn phái phong môn.	0	0
-Weapon	470	1	0	0	3129	1	2	0	0	0	0	0	0	0	3	0	10	2	0	Đao	Tu luyện đồng đao		Đao bằng đồng, được Ma giáo sử dụng khi Cửu đại môn phái phong môn.	0	0
+Weapon	469	1	0	0	3109	1	2	0	0	0	0	0	0	0	3	0	10	2	0	Kiếm	Tu luyện đồng kiếm		Kiếm bằng đồng, được Võ đang sử dụng khi Cửu đại môn phái phong môn.	0	5
+Weapon	470	1	0	0	3129	1	2	0	0	0	0	0	0	0	3	0	10	2	0	Đao	Tu luyện đồng đao		Đao bằng đồng, được Ma giáo sử dụng khi Cửu đại môn phái phong môn.	0	6
 Weapon	471	1	0	0	3172	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Quyền/Triển Thủ	Găng tay hàn thiết		Bao tay bằng sắt dùng để lấy khoáng thạch đen ở các vách đá đen.	0	0
-Weapon	472	1	0	25	3299	188	352	0	29	0	0	0	0	25	3	0	500000	100000	0	Kiếm	Long kiếm		Bảo kiếm tượng trưng cho các đạo nhân của Võ Đang Sơn.	0	0
+Weapon	472	1	0	25	3299	188	352	0	29	0	0	0	0	25	3	0	500000	100000	0	Kiếm	Long kiếm		Bảo kiếm tượng trưng cho các đạo nhân của Võ Đang Sơn.	0	5
 Weapon	473	1	0	25	3300	164	376	0	29	0	0	0	0	25	3	0	500000	100000	0	Trường Binh	Bạo phong đao		Đao tượng trưng cho các ma đạo của Viêm Ma sơn.	0	0
 Weapon	474	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Bát giác bổng		Bổng có tám cạnh, được làm bằng gỗ tử đàn nên rất chắc.	0	0
 Weapon	475	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Tử thần thủ		Bao tay có hình dạng như bàn tay thần chết	0	0
@@ -6416,7 +6416,7 @@ Weapon	502	1	0	1	3238	160	250	0	0	0	0	0	0	60	3	0	109300	21860	0	Luân	Âm dươn
 Weapon	503	1	0	40	3256	101	300	0	0	0	0	0	0	40	3	0	55300	11060	0	Thương	Xà vĩ kích		Binh khí yêu thích của Bất quy thần thương.	0	0
 Weapon	504	1	0	45	3257	114	330	0	0	0	0	0	0	45	3	0	77900	15580	0	Thương	Song câu thương		Thương từng được Hoàn thương thần thương Viêm Cái, cao thủ của hắc đạo sử dụng.	0	0
 Weapon	505	1	0	1	3258	128	370	0	0	0	0	0	0	60	3	0	109300	21860	0	Thương	Tất thương		Tất thương được Bạch Hổ thần quân, một trong Tứ phương thần môn, sử dụng.	0	0
-Weapon	506	1	0	40	3276	101	300	0	0	0	0	0	0	40	3	0	55300	11060	0	Côn Chùy	Phương tiện sản		Thất tinh đầu đà, Phá Kế tăng của Thiếu Lâm từng sử dụng nó.	0	0
+Weapon	506	1	0	40	3276	101	300	0	0	0	0	0	0	40	3	0	55300	11060	0	Côn Chùy	Phương tiện sản		Thất tinh đầu đà, Phá Kế tăng của Thiếu Lâm từng sử dụng nó.	0	3
 Weapon	507	1	0	45	3277	114	330	0	0	0	0	0	0	45	3	0	77900	15580	0	Côn Chùy	Nguyệt nha sản		Binh khí yêu thích của Bao Vũ Thiết, Thập phương vô địch, cao thủ của Giang Nam.	0	0
 Weapon	508	1	0	1	3278	128	370	0	0	0	0	0	0	60	3	0	109300	21860	0	Côn Chùy	Tật lê truỳ		Tật lê truỳ từng được Thanh Long thần quân, thành viên của Tứ phương thần môn, sử dụng.	0	0
 Weapon	509	1	0	5	3149	8	11	0	0	0	0	0	0	5	3	0	700	140	0	Bổng	Đoản bổng		Bổng thấm đẫm mồ hôi của chiến binh đã từng quyết chiến trong võ lâm.	0	0
@@ -6566,13 +6566,13 @@ Weapon	652	1	0	25	3273	60	180	0	29	0	0	0	0	25	3	0	11452	2290	0	Bổng	Phụng th
 Weapon	653	1	0	30	3274	74	210	23	35	0	0	0	0	30	3	0	17230	3446	0	Bổng	Lang nha truỳ		Chùy được Hán Đoàn, cao thủ xuất thân ở Trường Bách Sơn sử dụng.	0	0
 Weapon	654	1	0	30	3274	74	210	23	35	0	0	0	0	30	3	0	17360	3472	0	Bổng	Lang nha truỳ		Chùy từng được Công Tôn Chu, gia chủ của Công Tôn thế gia sử dụng.	0	0
 Weapon	655	1	0	35	3275	87	250	32	41	0	0	0	0	35	3	0	29500	5900	0	Bổng	Kim chung sản		Binh khí yêu thích của Cung La Hán, bậc thầy về Côn pháp.	0	0
-Weapon	656	1	0	40	3276	101	300	38	46	0	0	0	0	40	3	0	44130	8826	0	Bổng	Phương tiện sản		Cây sản từng được Thất Tinh đầu đà, Phá Kế tăng của Thiếu Lâm sử dụng.	0	0
-Weapon	657	1	0	59	3279	141	154	59	67	0	0	0	0	59	3	0	100380	20076	0	Bổng	Thiếu Lâm thiết mộc côn		Binh khí yêu thích của Cung La Hán, bậc thầy về côn pháp.	0	0
-Weapon	658	1	0	66	3280	155	194	67	75	0	0	0	0	66	3	0	113600	22720	0	Bổng	Hổ bỉnh sản		Cây sản từng được Thất Tinh đầu đà, Phá Kế tăng của Thiếu Lâm sử dụng.	0	0
+Weapon	656	1	0	40	3276	101	300	38	46	0	0	0	0	40	3	0	44130	8826	0	Bổng	Phương tiện sản		Cây sản từng được Thất Tinh đầu đà, Phá Kế tăng của Thiếu Lâm sử dụng.	0	3
+Weapon	657	1	0	59	3279	141	154	59	67	0	0	0	0	59	3	0	100380	20076	0	Bổng	Thiếu Lâm thiết mộc côn		Binh khí yêu thích của Cung La Hán, bậc thầy về côn pháp.	0	3
+Weapon	658	1	0	66	3280	155	194	67	75	0	0	0	0	66	3	0	113600	22720	0	Bổng	Hổ bỉnh sản		Cây sản từng được Thất Tinh đầu đà, Phá Kế tăng của Thiếu Lâm sử dụng.	0	3
 Weapon	659	1	0	75	3281	168	234	83	94	0	0	0	0	75	3	0	129200	25840	0	Bổng	Đạt Ma thiền trượng		Binh khí yêu thích của Bao Vũ Thiết, Thập phương vô địch, cao thủ của Giang Nam.	0	0
 Weapon	660	1	0	80	3282	182	264	88	100	0	0	0	0	80	3	0	145330	29066	0	Bổng	Long đầu trượng		Long đầu trượng từng được Thanh Long thần quân, một phân môn của Tứ phương thần môn sử dụng.	0	0
-Weapon	661	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Kiếm - Dự ước 100 cấp		Kiếm được Võ Đang sử dụng khi Cửu đại môn phái phong môn	0	0
-Weapon	662	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Đao - Dự ước 100 cấp		Đao được Ma Giáo sử dụng khi Cửu đại môn phái phong môn	0	0
+Weapon	661	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Kiếm - Dự ước 100 cấp		Kiếm được Võ Đang sử dụng khi Cửu đại môn phái phong môn	0	5
+Weapon	662	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Đao - Dự ước 100 cấp		Đao được Ma Giáo sử dụng khi Cửu đại môn phái phong môn	0	6
 Weapon	663	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Lôi kích bổng		Tương truyền gậy này vung lên có thể dậy sấm đến thiên cung.	0	0
 Weapon	664	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Bổng - dự ước 100 cấp		0	0	0
 Weapon	665	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Lôi kích thủ		Bao tay có thể gọi cả sấm sét	0	0
@@ -6849,16 +6849,16 @@ Weapon	935	1	0	93	3244	4	106	102	115	0	0	0	0	93	3	0	100800	20160	0	Luân	Lôi k�
 Weapon	936	1	0	93	3264	209	344	102	115	0	0	0	0	93	3	0	100800	20160	0	Thương	Lôi kích thương		Lôi kích thương là biểu tượng của người hiệp khách giữ tín nghĩa.	0	0
 Weapon	937	1	0	93	3284	209	344	102	115	0	0	0	0	93	3	0	100800	20160	0	Côn Chùy	Lôi kích côn		Lôi kích côn là biểu tượng của người hiệp khách giữ tín nghĩa.	0	0
 Weapon	938	1	0	93	3304	4	73	115	328	0	0	0	0	93	3	0	100800	20160	0	Kiếm	Lôi kích cương		Lôi kích pháp luân là biểu tượng của người hiệp khách giữ tín nghĩa.	0	0
-Weapon	939	1	0	0	3109	20	29	0	0	0	0	0	0	0	3	0	100	20	0	Kiếm	Tu luyện đồng kiếm		Kiếm mà Võ Đang, một trong Cửu đại phái đã sử dụng trong khi phong môn (có thể điều chế, thu thập).	0	0
+Weapon	939	1	0	0	3109	20	29	0	0	0	0	0	0	0	3	0	100	20	0	Kiếm	Tu luyện đồng kiếm		Kiếm mà Võ Đang, một trong Cửu đại phái đã sử dụng trong khi phong môn (có thể điều chế, thu thập).	0	5
 Weapon	940	1	0	18	3109	40	58	36	36	0	0	0	0	18	3	0	700	140	0	Kiếm	Đồng kiếm		Kiếm làm bằng đồng (có thể điều chế, thu thập).	0	0
 Weapon	941	1	0	30	3110	80	116	53	53	0	0	0	0	30	3	0	2700	540	0	Kiếm	Thiết kiếm		Kiếm làm bằng sắt (có thể điều chế, thu thập).	0	0
 Weapon	942	1	0	42	3111	120	174	70	70	0	0	0	0	42	3	0	11000	2200	0	Kiếm	Ô kiếm		Kiếm được làm bằng sắt đen (có thể điều chế, thu thập).	0	0
-Weapon	943	1	0	54	3112	160	232	87	87	0	0	0	0	54	3	0	30000	6000	0	Kiếm	Tùng văn kiếm		Kiếm khắc hình cây tùng, tượng trưng cho Võ Đang kiếm phái (có thể điều chế, thu thập).	0	0
+Weapon	943	1	0	54	3112	160	232	87	87	0	0	0	0	54	3	0	30000	6000	0	Kiếm	Tùng văn kiếm		Kiếm khắc hình cây tùng, tượng trưng cho Võ Đang kiếm phái (có thể điều chế, thu thập).	0	5
 Weapon	944	1	0	66	3113	200	290	104	104	0	0	0	0	66	3	0	65000	13000	0	Kiếm	Hiệp phong kiếm		Kiếm lưỡi mỏng, dùng để đâm hơn là chém (có thể điều chế, thu thập).	0	0
 Weapon	945	1	0	78	3114	240	348	120	120	0	0	0	0	78	3	0	105000	21000	0	Kiếm	Xà kiếm		Kiếm có lưỡi sắc như răng rắn độc (có thể điều chế, thu thập).	0	0
 Weapon	946	1	0	84	3115	280	406	128	128	0	0	0	0	84	3	0	135000	27000	0	Kiếm	Kim kiếm		Kiếm làm bằng vàng, toả ra ánh sáng rực rỡ (có thể điều chế, thu thập).	0	0
 Weapon	947	1	0	90	3116	64	208	137	137	0	0	0	0	90	3	0	170000	34000	0	Kiếm	Nguyệt kiếm		Kiếm phát ra sinh khí lạnh như mặt trăng (có thể điều chế, thu thập).	0	0
-Weapon	948	1	0	96	3117	104	266	145	145	0	0	0	0	96	3	0	220000	44000	0	Kiếm	Thanh vân kiếm		Kiếm có khắc hình mây xanh, biểu tượng độc môn của Võ Đang (có thể điều chế, thu thập).	0	0
+Weapon	948	1	0	96	3117	104	266	145	145	0	0	0	0	96	3	0	220000	44000	0	Kiếm	Thanh vân kiếm		Kiếm có khắc hình mây xanh, biểu tượng độc môn của Võ Đang (có thể điều chế, thu thập).	0	5
 Weapon	949	1	0	102	3118	144	324	154	154	0	0	0	0	102	3	0	280000	56000	0	Kiếm	Ỷ Thiên Kiếm		Kiếm sắc đến mức có thể chém cả mây (có thể điều chế, thu thập).	0	0
 Weapon	950	1	0	108	3119	184	382	162	162	0	0	0	0	108	3	0	290000	58000	0	Kiếm	Thất tinh kiếm		Kiếm có sức mạnh huyền bí của Bắc đẩu thất tinh (có thể điều chế, thu thập).	0	0
 Weapon	951	1	0	114	3120	224	440	171	171	0	0	0	0	114	3	0	320000	64000	0	Kiếm	Huyền Vũ Kiếm		Kiếm làm bằng sắt, có chứa trí tuệ của huyền vũ (có thể điều chế, thu thập).	0	0
@@ -6870,7 +6870,7 @@ Weapon	956	1	0	6	3125	168	218	213	213	0	0	0	0	144	3	0	450000	90000	0	Kiếm	Côn
 Weapon	957	1	0	150	3126	208	276	222	222	0	0	0	0	150	3	0	482000	96400	0	Kiếm	Kim cang kiếm		Kiếm nổi tiếng với đường cong thanh nhã (có thể điều chế, thu thập).	0	0
 Weapon	958	1	0	7	3127	248	334	230	230	0	0	0	0	156	3	0	516000	103200	0	Kiếm	Huyền thiết kiếm		Kiếm được làm từ huyền thiết nên vô cùng cứng chắc (có thể điều chế, thu thập).	0	0
 Weapon	959	1	0	162	3128	288	392	239	239	0	0	0	0	162	3	0	553000	110600	0	Kiếm	Thiên long kiếm		Kiếm có uy lực mạnh như binh khí của trời (có thể điều chế, thu thập).	0	0
-Weapon	960	1	0	0	3129	20	29	0	0	0	0	0	0	0	3	0	100	20	0	Đao	Tu luyện đồng đao		Đao được Ma giáo sử dụng khi Cửu đại môn phái phong môn (có thể điều chế, thu thập).	0	0
+Weapon	960	1	0	0	3129	20	29	0	0	0	0	0	0	0	3	0	100	20	0	Đao	Tu luyện đồng đao		Đao được Ma giáo sử dụng khi Cửu đại môn phái phong môn (có thể điều chế, thu thập).	0	6
 Weapon	961	1	0	18	3129	40	58	36	36	0	0	0	0	18	3	0	700	140	0	Đao	Đồng đao		Đao làm bằng đồng (có thể điều chế, thu thập).	0	0
 Weapon	962	1	0	30	3130	80	116	53	53	0	0	0	0	30	3	0	2700	540	0	Đao	Thiết đao		Đao làm bằng sắt (có thể điều chế, thu thập).	0	0
 Weapon	963	1	0	42	3131	120	174	70	70	0	0	0	0	42	3	0	11000	2200	0	Đao	Yêu đao		Đao có sinh khí yêu tà (có thể điều chế, thu thập).	0	0
@@ -7028,8 +7028,8 @@ Weapon	1114	1	0	84	3275	252	462	128	128	0	0	0	0	84	3	0	135000	27000	0	Côn Chùy
 Weapon	1115	1	0	90	3276	288	528	137	137	0	0	0	0	90	3	0	170000	34000	0	Côn Chùy	Phương biện sạn		Vũ khí có lưỡi tròn ở mặt sau, rất lợi hại (có thể điều chế, thu thập).	0	0
 Weapon	1116	1	0	96	3277	68	82	145	145	0	0	0	0	96	3	0	220000	44000	0	Côn Chùy	Nguyệt nha sản		Vũ khí có lưỡi hình lưỡi liềm (có thể điều chế, thu thập).	0	0
 Weapon	1117	1	0	102	3278	104	148	154	154	0	0	0	0	102	3	0	280000	56000	0	Côn Chùy	Phục Ma Côn		Nặng nhưng có uy lực lớn (có thể điều chế, thu thập).	0	0
-Weapon	1118	1	0	108	3279	140	214	162	162	0	0	0	0	108	3	0	300000	60000	0	Côn Chùy	Thiếu Lâm thiết mộc côn		Được làm bằng thiết mộc, tượng trưng cho sự trang nghiêm của Thiếu Lâm (có thể điều chế, thu thập).	0	0
-Weapon	1119	1	0	114	3280	176	280	171	171	0	0	0	0	114	3	0	320000	64000	0	Côn Chùy	Hổ Bỉnh Sản		Xẻng được các giới luật tăng của Thiếu Lâm sử dụng (có thể điều chế, thu thập).	0	0
+Weapon	1118	1	0	108	3279	140	214	162	162	0	0	0	0	108	3	0	300000	60000	0	Côn Chùy	Thiếu Lâm thiết mộc côn		Được làm bằng thiết mộc, tượng trưng cho sự trang nghiêm của Thiếu Lâm (có thể điều chế, thu thập).	0	3
+Weapon	1119	1	0	114	3280	176	280	171	171	0	0	0	0	114	3	0	320000	64000	0	Côn Chùy	Hổ Bỉnh Sản		Xẻng được các giới luật tăng của Thiếu Lâm sử dụng (có thể điều chế, thu thập).	0	3
 Weapon	1120	1	0	120	3281	212	346	179	179	0	0	0	0	120	3	0	342000	68400	0	Côn Chùy	Đạt Ma thiền trượng		Giống thiền trượng mà Đạt Ma từng sử dụng (có thể điều chế, thu thập).	0	0
 Weapon	1121	1	0	126	3282	248	412	188	188	0	0	0	0	126	3	0	366000	73200	0	Côn Chùy	Long đầu trượng		Thiền trượng được làm mô phỏng theo hình đầu rồng (có thể điều chế, thu thập).	0	0
 Weapon	1122	1	0	5	3283	284	478	196	196	0	0	0	0	132	3	0	392000	78400	0	Côn Chùy	Phi kích côn		Côn mang ý nghĩa của sự bay vút lên bầu trời rộng lớn (có thể điều chế, thu thập).	0	0
@@ -7055,16 +7055,16 @@ Weapon	1141	1	0	144	3313	816	1054	182	122	0	0	0	0	144	3	0	1200000	240000	0	Kiế
 Weapon	1142	1	0	150	3314	864	1116	190	127	0	0	0	0	150	3	0	1400000	280000	0	Kiếm	Kim cương cương		Vòng tay lấp lánh đến chói mắt (có thể điều chế, thu thập).	0	0
 Weapon	1143	1	0	156	3315	912	1178	197	132	0	0	0	0	156	3	0	1700000	340000	0	Kiếm	Huyền thiết cương		Cương làm bằng huyền thiết cứng chắc nhất trên đời (có thể điều chế, thu thập).	0	0
 Weapon	1144	1	0	162	3316	960	1240	205	137	0	0	0	0	162	3	0	2000000	400000	0	Kiếm	Thiên long cương		Cương có uy lực mạnh như binh khí của trời (có thể điều chế, thu thập).	0	0
-Weapon	1145	1	0	0	3109	20	29	0	0	0	0	0	0	0	3	0	100	20	0	Kiếm	Tu luyện đồng kiếm		Kiếm mà Võ Đang, một trong Cửu đại phái đã sử dụng trong khi phong môn.	0	0
+Weapon	1145	1	0	0	3109	20	29	0	0	0	0	0	0	0	3	0	100	20	0	Kiếm	Tu luyện đồng kiếm		Kiếm mà Võ Đang, một trong Cửu đại phái đã sử dụng trong khi phong môn.	0	5
 Weapon	1146	1	0	0	3109	40	58	36	36	0	0	0	0	18	3	0	700	140	0	Kiếm	Đồng kiếm		Kiếm được làm bằng đồng.	0	0
 Weapon	1147	1	0	0	3110	80	116	49	49	0	0	0	0	26	3	0	1200	240	0	Kiếm	Thiết kiếm		Kiếm được làm bằng sắt.	0	0
 Weapon	1148	1	0	0	3111	120	174	66	66	0	0	0	0	38	3	0	3600	720	0	Kiếm	Ô kiếm		Kiếm được làm bằng sắt đen giống như con quạ.	0	0
-Weapon	1149	1	0	0	3112	160	232	83	83	0	0	0	0	50	3	0	11000	2200	0	Kiếm	Tùng văn kiếm		Kiếm có khắc hoa văn cây tùng tượng trưng cho Võ Đang.	0	0
+Weapon	1149	1	0	0	3112	160	232	83	83	0	0	0	0	50	3	0	11000	2200	0	Kiếm	Tùng văn kiếm		Kiếm có khắc hoa văn cây tùng tượng trưng cho Võ Đang.	0	5
 Weapon	1150	1	0	0	3113	200	290	100	100	0	0	0	0	62	3	0	25000	5000	0	Kiếm	Hiệp phong kiếm		Kiếm có thân mỏng, được làm để đâm hơn là chém.	0	0
 Weapon	1151	1	0	0	3114	240	348	116	116	0	0	0	0	74	3	0	63000	12600	0	Kiếm	Xà kiếm		Kiếm có lưỡi sắc như răng rắn độc.	0	0
 Weapon	1152	1	0	1	3115	24	150	124	124	0	0	0	0	80	3	0	88000	17600	0	Kiếm	Kim kiếm		Kiếm làm bằng vàng, toả ra ánh sáng rực rỡ.	0	0
 Weapon	1153	1	0	1	3116	64	208	133	133	0	0	0	0	86	3	0	120000	24000	0	Kiếm	Nguyệt kiếm		Kiếm phát ra sinh khí lạnh như mặt trăng.	0	0
-Weapon	1154	1	0	2	3117	104	266	141	141	0	0	0	0	92	3	0	160000	32000	0	Kiếm	Thanh vân kiếm		Kiếm có khắc hình mây xanh, biểu tượng độc môn của Võ Đang.	0	0
+Weapon	1154	1	0	2	3117	104	266	141	141	0	0	0	0	92	3	0	160000	32000	0	Kiếm	Thanh vân kiếm		Kiếm có khắc hình mây xanh, biểu tượng độc môn của Võ Đang.	0	5
 Weapon	1155	1	0	3	3118	144	324	150	150	0	0	0	0	98	3	0	220000	44000	0	Kiếm	Phá vân kiếm		Kiếm sắc đến mức có thể chém cả mây.	0	0
 Weapon	1156	1	0	4	3119	184	382	158	158	0	0	0	0	104	3	0	290000	58000	0	Kiếm	Thất tinh kiếm		Kiếm có sức mạnh huyền bí của Bắc đẩu thất tinh.	0	0
 Weapon	1157	1	0	5	3120	224	440	167	167	0	0	0	0	110	3	0	380000	76000	0	Kiếm	Huyền vũ kiếm		Kiếm làm bằng sắt, có chứa trí tuệ của huyền vũ.	0	0
@@ -7076,7 +7076,7 @@ Weapon	1162	1	0	18	3125	168	218	209	209	0	0	0	0	140	3	0	1200000	240000	0	Kiếm	
 Weapon	1163	1	0	21	3126	208	276	218	218	0	0	0	0	146	3	0	1400000	280000	0	Kiếm	Kim cang kiếm		Kiếm nổi tiếng với đường cong thanh nhã.	0	0
 Weapon	1164	1	0	25	3127	248	334	226	226	0	0	0	0	152	3	0	1700000	340000	0	Kiếm	Huyền thiết kiếm		Kiếm được làm từ huyền thiết nên vô cùng cứng chắc.	0	0
 Weapon	1165	1	0	30	3128	32	136	235	235	0	0	0	0	158	3	0	2000000	400000	0	Kiếm	Thiên long kiếm		Kiếm có uy lực mạnh như binh khí của trời.	0	0
-Weapon	1166	1	0	0	3129	20	29	0	0	0	0	0	0	0	3	0	100	20	0	Đao	Tu luyện đồng đao		Đao được Ma giáo sử dụng khi Cửu đại môn phái phong môn.	0	0
+Weapon	1166	1	0	0	3129	20	29	0	0	0	0	0	0	0	3	0	100	20	0	Đao	Tu luyện đồng đao		Đao được Ma giáo sử dụng khi Cửu đại môn phái phong môn.	0	6
 Weapon	1167	1	0	0	3129	40	58	32	32	0	0	0	0	14	3	0	700	140	0	Đao	Đồng đao		Đao được làm bằng đồng.	0	0
 Weapon	1168	1	0	0	3130	80	116	49	49	0	0	0	0	26	3	0	1200	240	0	Đao	Thiết đao		Đao được làm bằng sắt.	0	0
 Weapon	1169	1	0	0	3131	120	174	66	66	0	0	0	0	38	3	0	3600	720	0	Đao	Yêu đao		Đao phát ra ma lực	0	0
@@ -7234,8 +7234,8 @@ Weapon	1320	1	0	1	3275	252	462	124	124	0	0	0	0	80	3	0	88000	17600	0	Côn Chùy	K
 Weapon	1321	1	0	1	3276	32	272	133	133	0	0	0	0	86	3	0	120000	24000	0	Côn Chùy	Phương biện sạn		Vũ khí có mặt trước là sạn, mặt sau là khuyên.	0	0
 Weapon	1322	1	0	2	3277	68	82	141	141	0	0	0	0	92	3	0	160000	32000	0	Côn Chùy	Nguyệt nha sản		Vũ khí có lưỡi hình lưỡi liềm.	0	0
 Weapon	1323	1	0	3	3278	104	148	150	150	0	0	0	0	98	3	0	220000	44000	0	Côn Chùy	Tật lê truỳ		Nặng nhưng có uy lực lớn	0	0
-Weapon	1324	1	0	4	3279	140	214	158	158	0	0	0	0	104	3	0	290000	58000	0	Côn Chùy	Thiếu Lâm thiết mộc côn		Được làm bằng thiết mộc, tượng trưng cho sự trang nghiêm của Thiếu Lâm	0	0
-Weapon	1325	1	0	5	3280	176	280	167	167	0	0	0	0	110	3	0	380000	76000	0	Côn Chùy	Hổ bỉnh sản		Xẻng được các giới luật tăng của Thiếu Lâm sử dụng.	0	0
+Weapon	1324	1	0	4	3279	140	214	158	158	0	0	0	0	104	3	0	290000	58000	0	Côn Chùy	Thiếu Lâm thiết mộc côn		Được làm bằng thiết mộc, tượng trưng cho sự trang nghiêm của Thiếu Lâm	0	3
+Weapon	1325	1	0	5	3280	176	280	167	167	0	0	0	0	110	3	0	380000	76000	0	Côn Chùy	Hổ bỉnh sản		Xẻng được các giới luật tăng của Thiếu Lâm sử dụng.	0	3
 Weapon	1326	1	0	7	3281	212	346	175	175	0	0	0	0	116	3	0	500000	100000	0	Côn Chùy	Đạt Ma thiền trượng		Thiền trượng giống hình dáng của thiền trượng mà Đạt Ma sử dụng.	0	0
 Weapon	1327	1	0	9	3282	248	412	184	184	0	0	0	0	122	3	0	640000	128000	0	Côn Chùy	Long đầu trượng		Thiền trượng mô phỏng đầu rồng.	0	0
 Weapon	1328	1	0	12	3283	28	222	192	192	0	0	0	0	128	3	0	820000	164000	0	Côn Chùy	Phi kích côn		Côn mang ý nghĩa của sự bay vút lên bầu trời rộng lớn.	0	0
@@ -7299,7 +7299,7 @@ Weapon	1385	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Mai hoa đoản kiếm
 Weapon	1386	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Nguyệt ảnh phủ		Vũ khí được thương nhân làm bằng tay (có thể thu thập).	0	0
 Weapon	1387	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Tử mẫu uyên ương việt		Vũ khí được thương nhân làm bằng tay (có thể thu thập).	0	0
 Weapon	1388	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Tật lê thương		Vũ khí được thương nhân làm bằng tay (có thể thu thập).	0	0
-Weapon	1389	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Thiếu Lâm thiết mộc côn		Vũ khí được thương nhân làm bằng tay (có thể thu thập).	0	0
+Weapon	1389	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Thiếu Lâm thiết mộc côn		Vũ khí được thương nhân làm bằng tay (có thể thu thập).	0	3
 Weapon	1390	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Mãnh hổ cương		Vũ khí được thương nhân làm bằng tay (có thể thu thập).	0	0
 Weapon	1391	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Thiên tinh kiếm		Vũ khí được thương nhân làm bằng tay (có thể thu thập).	0	0
 Weapon	1392	1	0	0	-1	0	0	0	0	0	0	0	0	0	3	0	0	0	0	Vũ Khí	Phá phong đao		Vũ khí được thương nhân làm bằng tay (có thể thu thập).	0	0
@@ -7520,20 +7520,20 @@ Weapon	1606	1	0	210	3341	0	0	0	0	0	0	0	0	0	3	0	5000000	1000000	0	Vũ Khí	Hắc 
 Weapon	1607	1	0	210	3342	0	0	0	0	0	0	0	0	0	3	0	5000000	1000000	0	Vũ Khí	Hắc long phủ		Không có một vũ khí nào của nghệ Nhân Kim Siêu Nhi là thất bại. Khi thấy cây rìu này của ông, nhiều người đã nói "nó sẽ không giết được ai", ông chỉ bình thản trả lời "đơn giản, nó chỉ dùng để giết hắc long".	0	0
 Weapon	1608	1	0	210	3343	0	0	0	0	0	0	0	0	0	3	0	5000000	1000000	0	Vũ Khí	Hắc Long song hoàn		Nghệ Nhân Kim Siêu Nhi đã thiết kế những càn khôn ấn tượng cho người yêu Giang Cao Liên của ông. Nhưng Cao Liên lại bỏ rơi ông mà đi theo người khác. Vào sinh nhật thứ 60 của Cao Lien, Nhân Kim Siêu đã tới thăm Cao Liên với Càn Khôn này,...	0	0
 Weapon	1609	1	0	210	3344	0	0	0	0	0	0	0	0	0	3	0	5000000	1000000	0	Vũ Khí	Hắc long thương		Lôi đế với cây thần binh Phi Kích Thương, vì không muốn có một cây vũ khí nào có thể sáng ngang vũ khí của mình, ông ta đã chặt tay người thợ rèn Suy kiều Tang. Nhiều năm sau, xuất hiện một cây thương truyền thuyết làm từ người kì nhân t...	0	0
-Weapon	1610	1	0	210	3345	0	0	0	0	0	0	0	0	0	3	0	5000000	1000000	0	Vũ Khí	Hắc long côn		Thiếu Lâm Tự đã mời 2 cao nhân cùng rèn chiếc Côn này để bảo vệ chùa, tuy nhiên 1 trong 2 thợ rèn đó không bao giờ trở lại Thiếu Lâm Tự nữa. Tương truyền chỉ khi Thiếu lâm gặp nguy, côn này mới xuất hiện trở lại	0	0
+Weapon	1610	1	0	210	3345	0	0	0	0	0	0	0	0	0	3	0	5000000	1000000	0	Vũ Khí	Hắc long côn		Thiếu Lâm Tự đã mời 2 cao nhân cùng rèn chiếc Côn này để bảo vệ chùa, tuy nhiên 1 trong 2 thợ rèn đó không bao giờ trở lại Thiếu Lâm Tự nữa. Tương truyền chỉ khi Thiếu lâm gặp nguy, côn này mới xuất hiện trở lại	0	3
 Weapon	1611	1	0	210	3346	0	0	0	0	0	0	0	0	0	3	0	5000000	1000000	0	Vũ Khí	Hắc long cương		Tổ Sư Lạt Ma đệ tam để lại lời tiên tri trước khi vào cõi niết bàn "Sẽ có ngày Hắc Long sẽ vào Tây Tạng gây sóng gió, ta để lại một vũ khí có thể tiêu diệt hắc long". 3 Năm sau, vũ khí này được tìm thấy bên cạnh Tổ Sư Lạt Ma đệ tứ	0	0
 Weapon	1612	1	0	0	3347	114	330	0	0	0	0	0	0	0	3	0	4000000	800000	0	Thương	Bá Vương thương		“Một thương giáng xuống tan thành mộng, Bá nghiệp chưa thành máu đã loang.” Thương dài 1 trượng, 3 thước, 7 tấc, 3 phân, nặng 73 cân 7 lượng 3 tiền, thân thương ánh ngân tuyền, mũi thương lạnh buốt như băng giá nghìn năm. Tương truyền đâ...	0	0
 Weapon	1613	1	0	0	3348	122	244	0	0	0	0	0	0	0	3	0	4000000	800000	0	Đao	Đoạn tình đao		“Một đao cắt mạch duyên trần, Lưỡi qua tim lạnh như băng nghìn đời.” Thanh đao mang lời thề của kẻ đoạn tuyệt nhân duyên. Mỗi nhát vung lên là một lần lòng người tan vỡ. Không phải không yêu, mà là không thể không chém. Đao không nhuốm m...	0	0
-Weapon	1614	1	0	0	3127	0	0	0	0	0	0	0	0	0	3	0	2550000	510000	0	Vũ Khí	Thần Long kiếm Võ Đang (Nhất phẩm)		Thanh kiếm ngâm trong thần hỏa, đại diện cho ý chí sắc bén của Long Hồn.	0	0
-Weapon	1615	1	0	0	3128	0	0	0	0	0	0	0	0	0	3	0	3000000	600000	0	Vũ Khí	Thần Long kiếm Võ Đang (Nhị phẩm)		Thanh kiếm ngâm trong thần hỏa, đại diện cho ý chí sắc bén của Long Hồn.	0	0
-Weapon	1616	1	0	0	3317	0	0	0	0	0	0	0	0	0	3	0	3500000	700000	0	Vũ Khí	Thần Long kiếm Võ Đang (Tam phẩm)		Thanh kiếm ngâm trong thần hỏa, đại diện cho ý chí sắc bén của Long Hồn.	0	0
-Weapon	1617	1	0	0	3327	0	0	0	0	0	0	0	0	0	3	0	4000000	800000	0	Vũ Khí	Thần Long kiếm Võ Đang (Tứ phẩm)		Thanh kiếm ngâm trong thần hỏa, đại diện cho ý chí sắc bén của Long Hồn.	0	0
-Weapon	1618	1	0	0	3147	0	0	0	0	0	0	0	0	0	3	0	2550000	510000	0	Vũ Khí	Thần Long đao Ma Giáo (Nhất phẩm)		Thanh đao vang vọng tiếng gầm trời cao, chém tan muôn kẻ như rồng lướt mây.	0	0
-Weapon	1619	1	0	0	3148	0	0	0	0	0	0	0	0	0	3	0	3000000	600000	0	Vũ Khí	Thần Long đao Ma Giáo (Nhị phẩm)		Thanh đao vang vọng tiếng gầm trời cao, chém tan muôn kẻ như rồng lướt mây.	0	0
-Weapon	1620	1	0	0	3318	0	0	0	0	0	0	0	0	0	3	0	3500000	700000	0	Vũ Khí	Thần Long đao Ma Giáo (Tam phẩm)		Thanh đao vang vọng tiếng gầm trời cao, chém tan muôn kẻ như rồng lướt mây.	0	0
-Weapon	1621	1	0	0	3328	0	0	0	0	0	0	0	0	0	3	0	4000000	800000	0	Vũ Khí	Thần Long đao Ma Giáo (Tứ phẩm)		Thanh đao vang vọng tiếng gầm trời cao, chém tan muôn kẻ như rồng lướt mây.	0	0
-Weapon	1622	1	0	0	3167	0	0	0	0	0	0	0	0	0	3	0	2550000	510000	0	Vũ Khí	Thần Long bổng Cái Bang (Nhất phẩm)		Cây bổng linh thiêng, từng nằm trong tay cao tăng Thiên Tự, vang vọng kinh văn cổ xưa.	0	0
-Weapon	1623	1	0	0	3168	0	0	0	0	0	0	0	0	0	3	0	3000000	600000	0	Vũ Khí	Thần Long bổng Cái Bang (Nhị phẩm)		Cây bổng linh thiêng, từng nằm trong tay cao tăng Thiên Tự, vang vọng kinh văn cổ xưa.	0	0
+Weapon	1614	1	0	0	3127	0	0	0	0	0	0	0	0	0	3	0	2550000	510000	0	Vũ Khí	Thần Long kiếm Võ Đang (Nhất phẩm)		Thanh kiếm ngâm trong thần hỏa, đại diện cho ý chí sắc bén của Long Hồn.	0	5
+Weapon	1615	1	0	0	3128	0	0	0	0	0	0	0	0	0	3	0	3000000	600000	0	Vũ Khí	Thần Long kiếm Võ Đang (Nhị phẩm)		Thanh kiếm ngâm trong thần hỏa, đại diện cho ý chí sắc bén của Long Hồn.	0	5
+Weapon	1616	1	0	0	3317	0	0	0	0	0	0	0	0	0	3	0	3500000	700000	0	Vũ Khí	Thần Long kiếm Võ Đang (Tam phẩm)		Thanh kiếm ngâm trong thần hỏa, đại diện cho ý chí sắc bén của Long Hồn.	0	5
+Weapon	1617	1	0	0	3327	0	0	0	0	0	0	0	0	0	3	0	4000000	800000	0	Vũ Khí	Thần Long kiếm Võ Đang (Tứ phẩm)		Thanh kiếm ngâm trong thần hỏa, đại diện cho ý chí sắc bén của Long Hồn.	0	5
+Weapon	1618	1	0	0	3147	0	0	0	0	0	0	0	0	0	3	0	2550000	510000	0	Vũ Khí	Thần Long đao Ma Giáo (Nhất phẩm)		Thanh đao vang vọng tiếng gầm trời cao, chém tan muôn kẻ như rồng lướt mây.	0	6
+Weapon	1619	1	0	0	3148	0	0	0	0	0	0	0	0	0	3	0	3000000	600000	0	Vũ Khí	Thần Long đao Ma Giáo (Nhị phẩm)		Thanh đao vang vọng tiếng gầm trời cao, chém tan muôn kẻ như rồng lướt mây.	0	6
+Weapon	1620	1	0	0	3318	0	0	0	0	0	0	0	0	0	3	0	3500000	700000	0	Vũ Khí	Thần Long đao Ma Giáo (Tam phẩm)		Thanh đao vang vọng tiếng gầm trời cao, chém tan muôn kẻ như rồng lướt mây.	0	6
+Weapon	1621	1	0	0	3328	0	0	0	0	0	0	0	0	0	3	0	4000000	800000	0	Vũ Khí	Thần Long đao Ma Giáo (Tứ phẩm)		Thanh đao vang vọng tiếng gầm trời cao, chém tan muôn kẻ như rồng lướt mây.	0	6
+Weapon	1622	1	0	0	3167	0	0	0	0	0	0	0	0	0	3	0	2550000	510000	0	Vũ Khí	Thần Long bổng Cái Bang (Nhất phẩm)		Cây bổng linh thiêng, từng nằm trong tay cao tăng Thiên Tự, vang vọng kinh văn cổ xưa.	0	1
+Weapon	1623	1	0	0	3168	0	0	0	0	0	0	0	0	0	3	0	3000000	600000	0	Vũ Khí	Thần Long bổng Cái Bang (Nhị phẩm)		Cây bổng linh thiêng, từng nằm trong tay cao tăng Thiên Tự, vang vọng kinh văn cổ xưa.	0	1
 Weapon	1624	1	0	137	3349	329	539	63	63	0	0	0	0	220	3	0	9000000	1800000	0	Kiếm	Kỳ Lân kiếm		Thần binh trong truyền thuyết được chế tạo bởi người thợ tài giỏi. Sau khi rèn xong cây vũ khí này ông đã bị chặt cụt 2 tay để không thể tạo ra những cây thần binh mạnh hơn nữa.	0	0
 Weapon	1625	1	0	137	3348	73	283	63	63	0	0	0	0	220	3	0	9000000	1800000	0	Đao	Kỳ Lân đao		Thần binh trong truyền thuyết được chế tạo bởi người thợ tài giỏi. Sau khi rèn xong cây vũ khí này ông đã bị chặt cụt 2 tay để không thể tạo ra những cây thần binh mạnh hơn nữa.	0	0
 Weapon	1626	1	0	137	3350	156	298	63	63	0	0	0	0	220	3	0	9000000	1800000	0	Bổng	Kỳ Lân bổng		Thần binh trong truyền thuyết được chế tạo bởi người thợ tài giỏi. Sau khi rèn xong cây vũ khí này ông đã bị chặt cụt 2 tay để không thể tạo ra những cây thần binh mạnh hơn nữa.	0	0

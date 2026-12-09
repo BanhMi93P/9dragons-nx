@@ -50,6 +50,12 @@ typedef void *(*fn_il2cpp_array_new)(void *element_type_info, uintptr_t length);
 typedef void *(*fn_il2cpp_gchandle_new)(void *obj, uint8_t pinned);
 typedef void *(*fn_il2cpp_gchandle_get_target)(void *gchandle);
 typedef void  (*fn_il2cpp_gchandle_free)(void *gchandle);
+typedef void *(*fn_il2cpp_object_new)(void *klass);
+typedef void *(*fn_il2cpp_class_get_methods)(void *klass, void **iter);
+typedef uint32_t (*fn_il2cpp_method_get_param_count)(void *method);
+typedef void *(*fn_il2cpp_method_get_param)(void *method, uint32_t index);
+typedef const char *(*fn_il2cpp_method_get_name)(void *method);
+typedef const char *(*fn_il2cpp_type_get_name)(void *type);
 
 static struct {
   fn_il2cpp_get_corlib                  get_corlib;
@@ -75,6 +81,12 @@ static struct {
   fn_il2cpp_gchandle_new                gchandle_new;
   fn_il2cpp_gchandle_get_target         gchandle_get_target;
   fn_il2cpp_gchandle_free               gchandle_free;
+  fn_il2cpp_object_new                  object_new;
+  fn_il2cpp_class_get_methods           class_get_methods;
+  fn_il2cpp_method_get_param_count      method_get_param_count;
+  fn_il2cpp_method_get_param            method_get_param;
+  fn_il2cpp_method_get_name             method_get_name;
+  fn_il2cpp_type_get_name               type_get_name;
 } g_il2cpp;
 
 static void *g_acs_img_cached = NULL;
@@ -632,6 +644,51 @@ static size_t   g_vd_off_hud_khinh_held = 0;
 static size_t   g_mh_off_talk_rt        = 0;
 static size_t   g_mh_off_talk_npc       = 0;
 static size_t   g_gi_off_zone_drop      = 0;
+static fn_v_0   g_fn_gs_error           = NULL; /* NineD.Audio.GameSounds.Error() */
+
+/* Vận Công <-> Khinh Công mutual exclusion globals & helpers */
+typedef void (*fn_sr_sit_start)(void *self, int32_t skill_id, void *mi);
+static fn_u8_p         g_fn_sr_vk_chan        = NULL; /* SkillRuntime.get_VanKhiChanneling */
+static fn_u8_p         g_fn_sr_sitting        = NULL; /* SkillRuntime.get_Sitting */
+static fn_u8_p         g_fn_sr_standup        = NULL; /* SkillRuntime.get_StandingUp */
+static fn_v_pp         g_fn_sr_reject         = NULL; /* SkillRuntime.Reject(string) */
+static fn_u8_p         g_fn_vd_khinh_active   = NULL; /* VoDangPlayerController.get_KhinhActive */
+static fn_v_pp         g_orig_vd_quick_khinh  = NULL;
+static fn_v_p          g_orig_vd_update_khinh = NULL;
+static fn_v_p          g_orig_sr_vankhi_press = NULL;
+static fn_sr_sit_start g_orig_sr_sit_start    = NULL;
+static uint64_t        g_vk_khinh_msg_ms      = 0;
+
+static int nd_is_meditating(void *skills) {
+  if (!skills || (g_fn_obj_alive && !g_fn_obj_alive(skills, NULL))) return 0;
+  if (g_fn_sr_vk_chan && g_fn_sr_vk_chan(skills, NULL)) return 1;
+  if (g_fn_sr_sitting && g_fn_sr_sitting(skills, NULL)) return 1;
+  if (g_fn_sr_standup && g_fn_sr_standup(skills, NULL)) return 1;
+  return 0;
+}
+
+static int nd_is_khinh_active(void *vd_ctrl) {
+  if (!vd_ctrl || (g_fn_obj_alive && !g_fn_obj_alive(vd_ctrl, NULL))) return 0;
+  if (g_fn_vd_khinh_active && g_fn_vd_khinh_active(vd_ctrl, NULL)) return 1;
+  if (g_vd_off_hud_khinh_held > 0 &&
+      *(const uint8_t *)((const uint8_t *)vd_ctrl + g_vd_off_hud_khinh_held) != 0)
+    return 1;
+  return 0;
+}
+
+static void nd_vk_khinh_reject(void *skills, const char *msg) {
+  uint64_t now_ms = armTicksToNs(armGetSystemTick()) / 1000000ULL;
+  if (g_vk_khinh_msg_ms > 0 && now_ms >= g_vk_khinh_msg_ms &&
+      (now_ms - g_vk_khinh_msg_ms) < 800ULL)
+    return;
+  g_vk_khinh_msg_ms = now_ms;
+  if (skills && g_fn_sr_reject && g_il2cpp.string_new &&
+      (!g_fn_obj_alive || g_fn_obj_alive(skills, NULL))) {
+    g_fn_sr_reject(skills, g_il2cpp.string_new(msg), NULL);
+  } else if (g_fn_gs_error) {
+    g_fn_gs_error(NULL);
+  }
+}
 
 static int get_static_raw(void *img, const char *ns, const char *cls_name, const char *fld_name, void *out);
 
@@ -772,7 +829,16 @@ static void nd_handle_switch_hotkeys(void *vd_ctrl) {
   /* ZR : Toggle Khinh Công (exact match to MobileHud Khinh button) */
   if ((down & HidNpadButton_ZR) && g_vd_off_hud_khinh_held > 0) {
     uint8_t *flag = (uint8_t *)vd_ctrl + g_vd_off_hud_khinh_held;
-    *flag = (*flag) ? 0u : 1u;
+    if (*flag == 0) {
+      void *skills = (g_vd_off_skills > 0) ? *(void **)((uint8_t *)vd_ctrl + g_vd_off_skills) : NULL;
+      if (nd_is_meditating(skills)) {
+        nd_vk_khinh_reject(skills, "Không thể thi triển khinh công khi đang vận công.");
+      } else {
+        *flag = 1u;
+      }
+    } else {
+      *flag = 0u;
+    }
   }
 
   /* ZL : Vận Công (SkillRuntime.VanKhiPress) */
@@ -2393,6 +2459,10 @@ static size_t g_sb_off_stype      = 0; /* SkillBinding.stypeId */
 static float  g_khinh_cd_total    = 2.0f;
 
 static uint8_t hk_sr_toggle_inner(void *self, void *sb, uint8_t silent, void *mi) {
+  if (!silent && self && !nd_is_meditating(self) && nd_is_khinh_active(g_vd_last_ctrl)) {
+    nd_vk_khinh_reject(self, "Không thể vận công khi đang sử dụng khinh công.");
+    return 0;
+  }
   uint8_t ok = g_orig_sr_toggle_inner ? g_orig_sr_toggle_inner(self, sb, silent, mi) : 0;
   if (ok && !silent && self && sb && g_sr_off_cd_pending > 0 && g_fn_sr_start_cd) {
     void **pending_ptr = (void **)((uint8_t *)self + g_sr_off_cd_pending);
@@ -2402,6 +2472,59 @@ static uint8_t hk_sr_toggle_inner(void *self, void *sb, uint8_t silent, void *mi
     g_fn_sr_start_cd(self, NULL);
   }
   return ok;
+}
+
+static void hk_vd_quick_slot_khinh(void *self, void *sb, void *mi) {
+  if (self) {
+    void *skills = (g_vd_off_skills > 0) ? *(void **)((uint8_t *)self + g_vd_off_skills) : NULL;
+    if (nd_is_meditating(skills)) {
+      if (!g_fn_vd_khinh_active || !g_fn_vd_khinh_active(self, NULL)) {
+        if (g_vd_off_hud_khinh_held > 0)
+          *(uint8_t *)((uint8_t *)self + g_vd_off_hud_khinh_held) = 0;
+        nd_vk_khinh_reject(skills, "Không thể thi triển khinh công khi đang vận công.");
+        return;
+      }
+    }
+  }
+  if (g_orig_vd_quick_khinh)
+    g_orig_vd_quick_khinh(self, sb, mi);
+}
+
+static void hk_vd_update_khinh(void *self, void *mi) {
+  if (self) {
+    void *skills = (g_vd_off_skills > 0) ? *(void **)((uint8_t *)self + g_vd_off_skills) : NULL;
+    if (nd_is_meditating(skills)) {
+      if (g_vd_off_hud_khinh_held > 0) {
+        uint8_t *held = (uint8_t *)self + g_vd_off_hud_khinh_held;
+        if (*held != 0) {
+          *held = 0;
+          nd_vk_khinh_reject(skills, "Không thể thi triển khinh công khi đang vận công.");
+        }
+      }
+      if (!g_fn_vd_khinh_active || !g_fn_vd_khinh_active(self, NULL))
+        return;
+    }
+  }
+  if (g_orig_vd_update_khinh)
+    g_orig_vd_update_khinh(self, mi);
+}
+
+static void hk_sr_vankhi_press(void *self, void *mi) {
+  if (self && !nd_is_meditating(self) && nd_is_khinh_active(g_vd_last_ctrl)) {
+    nd_vk_khinh_reject(self, "Không thể vận công khi đang sử dụng khinh công.");
+    return;
+  }
+  if (g_orig_sr_vankhi_press)
+    g_orig_sr_vankhi_press(self, mi);
+}
+
+static void hk_sr_sit_start(void *self, int32_t skill_id, void *mi) {
+  if (self && !nd_is_meditating(self) && nd_is_khinh_active(g_vd_last_ctrl)) {
+    nd_vk_khinh_reject(self, "Không thể vận công khi đang sử dụng khinh công.");
+    return;
+  }
+  if (g_orig_sr_sit_start)
+    g_orig_sr_sit_start(self, skill_id, mi);
 }
 
 static void hk_vd_stop_khinh(void *self, uint8_t start_cd, void *mi) {
@@ -3304,6 +3427,796 @@ static void patch_unlock_extra_accessory_slots(void *acs_img, void *core_img) {
        ok_a, ok_b, ok_c, ok_d, eq_h, (void *)g_orig_pi_equip_from_bag, (void *)g_orig_gw_draw_equip);
 }
 
+/* ---- v1.0.1 Fixes: Combat Audio, Char Select VFX, Stance Transition & NPC Shop ---- */
+
+static int32_t il2cpp_str_len(void *il2cpp_str) {
+  if (!il2cpp_str) return 0;
+  return *(const int32_t *)((const uint8_t *)il2cpp_str + 16);
+}
+
+static uintptr_t resolve_method_ptr_param_substr(void *img, const char *ns, const char *cls,
+                                                 const char *method, int args_count,
+                                                 int param_idx, const char *type_substr) {
+  if (!img || !cls || !method || !g_il2cpp.class_from_name) return 0;
+  void *klass = g_il2cpp.class_from_name(img, ns ? ns : "", cls);
+  if (!klass) return 0;
+  if (g_il2cpp.class_get_methods && g_il2cpp.method_get_name &&
+      g_il2cpp.method_get_param_count && g_il2cpp.method_get_param &&
+      g_il2cpp.type_get_name && type_substr) {
+    void *iter = NULL;
+    void *mi = NULL;
+    while ((mi = g_il2cpp.class_get_methods(klass, &iter)) != NULL) {
+      const char *mn = g_il2cpp.method_get_name(mi);
+      if (!mn || strcmp(mn, method) != 0) continue;
+      if ((int)g_il2cpp.method_get_param_count(mi) != args_count) continue;
+      if (param_idx >= 0 && param_idx < args_count) {
+        void *pt = g_il2cpp.method_get_param(mi, (uint32_t)param_idx);
+        const char *tn = pt ? g_il2cpp.type_get_name(pt) : NULL;
+        if (!tn || !strstr(tn, type_substr)) continue;
+      }
+      uintptr_t fn = *(uintptr_t *)mi;
+      if (fn && g_il2cpp_base && g_il2cpp_size &&
+          fn >= g_il2cpp_base && fn + 16 <= g_il2cpp_base + g_il2cpp_size)
+        return fn;
+    }
+  }
+  return resolve_method_ptr(img, ns, cls, method, args_count);
+}
+
+/* -- 3A. Combat Audio (Female Voice + Hit Impact & Fallback Weapon Sound) -- */
+typedef void    (*fn_ca_on_damage)(void *self, void *attacker, void *victim, void *r_ptr, void *mi);
+typedef void    (*fn_ca_play)(void *wav, NdV3 at, float vol, void *mi);
+typedef void   *(*fn_cp_wpn_sound)(int32_t index, void *mi);
+typedef void   *(*fn_wm_set_of)(void *combatant, void *mi);
+typedef void   *(*fn_sa_load_audio)(void *wav, void *mi);
+typedef float   (*fn_gs_f_0)(void *mi);
+typedef void   *(*fn_gs_host)(void *mi);
+typedef void    (*fn_as_play_oneshot)(void *src, void *clip, float vol, void *mi);
+typedef void   *(*fn_go_add_comp_type)(void *go, void *sys_type, void *mi);
+typedef void    (*fn_as_set_bool)(void *obj, uint8_t val, void *mi);
+typedef void    (*fn_as_set_f32)(void *src, float val, void *mi);
+typedef uint8_t (*fn_beh_get_bool)(void *beh, void *mi);
+typedef void   *(*fn_cam_get_main)(void *mi);
+typedef void    (*fn_sr_play_sound)(void *self, void *wav, void *mi);
+typedef void   *(*fn_ah_get_local)(void *mi);
+typedef uint8_t (*fn_ah_get_running)(void *self, void *mi);
+
+static fn_ca_on_damage     g_orig_ca_on_damage     = NULL;
+static fn_ca_play          g_orig_ca_play          = NULL;
+static fn_cp_wpn_sound     g_orig_cp_wpn_sound     = NULL;
+static fn_sr_play_sound    g_orig_sr_play_sound    = NULL;
+static fn_wm_set_of        g_fn_wm_set_of          = NULL;
+static fn_sa_load_audio    g_fn_sa_load_audio      = NULL;
+static fn_gs_f_0           g_fn_gs_eff_vol         = NULL;
+static fn_gs_host          g_fn_gs_host            = NULL;
+static fn_as_play_oneshot  g_fn_as_play_oneshot    = NULL;
+static fn_go_add_comp_type g_fn_go_add_comp        = NULL;
+static fn_as_set_bool      g_fn_go_set_active      = NULL;
+static fn_as_set_bool      g_fn_as_set_play_awake  = NULL;
+static fn_as_set_f32       g_fn_as_set_spatial     = NULL;
+static fn_as_set_f32       g_fn_as_set_volume      = NULL;
+static fn_as_set_bool      g_fn_beh_set_enabled    = NULL;
+static fn_beh_get_bool     g_fn_beh_active_enabled = NULL;
+static fn_cam_get_main     g_fn_cam_get_main       = NULL;
+static fn_ah_get_local     g_fn_ah_get_local       = NULL;
+static fn_ah_get_running   g_fn_ah_get_running     = NULL;
+static void               *g_as_type_obj           = NULL;
+static void               *g_ca_2d_src_gchandle    = NULL;
+static int                 g_ca_play_log_cnt       = 0;
+static int                 g_sr_play_log_cnt       = 0;
+static int                 g_ca_dmg_log_cnt        = 0;
+static int                 g_ca_auto_play_log_cnt  = 0;
+static int                 g_sr_auto_play_log_cnt  = 0;
+static int                 g_ca_auto_dmg_log_cnt   = 0;
+static int32_t             g_ca_last_ws_idx        = -1;
+static int                 g_ca_ws_log_cnt         = 0;
+static uint64_t            g_ca_last_hit_ms        = 0;
+static int                 g_ca_in_local_hit       = 0;
+static char                g_ca_last_play_wav[64]  = "";
+static uint64_t            g_ca_last_play_ms       = 0;
+static size_t              g_ca_off_female         = 0;
+static size_t              g_sr_off_basic_target   = 0;
+static size_t              g_sr_off_basic_swing    = 0;
+static int32_t             g_ca_fallback_snd       = 10;
+
+static void hk_combat_audio_play(void *wav, NdV3 at, float vol, void *mi);
+
+static int ca_starts_with_ci(const char *s, const char *pfx) {
+  if (!s || !pfx) return 0;
+  while (*pfx) {
+    char a = *s++, b = *pfx++;
+    if (a >= 'A' && a <= 'Z') a += 32;
+    if (b >= 'A' && b <= 'Z') b += 32;
+    if (a != b) return 0;
+  }
+  return 1;
+}
+
+static uint64_t ca_now_ms(void) {
+  return armTicksToNs(armGetSystemTick()) / 1000000ULL;
+}
+
+static int ca_streq_ci(const char *a, const char *b) {
+  if (!a || !b) return 0;
+  while (*a && *b) {
+    char ca = *a++, cb = *b++;
+    if (ca >= 'A' && ca <= 'Z') ca += 32;
+    if (cb >= 'A' && cb <= 'Z') cb += 32;
+    if (ca != cb) return 0;
+  }
+  return *a == '\0' && *b == '\0';
+}
+
+static int ca_is_auto_running(void) {
+  if (!g_fn_ah_get_local || !g_fn_ah_get_running) return 0;
+  void *ah = g_fn_ah_get_local(NULL);
+  if (!ah || (g_fn_obj_alive && !g_fn_obj_alive(ah, NULL))) return 0;
+  return g_fn_ah_get_running(ah, NULL) ? 1 : 0;
+}
+
+static int ca_is_skill_swing_wav(const char *s) {
+  if (!s || !s[0]) return 0;
+  static const char *const k_pfx[] = {
+    "nang_", "ma_", "moo_", "sor_", "bee_", "bi_", "gae_", "nok_"
+  };
+  const char *p = NULL;
+  for (size_t i = 0; i < sizeof(k_pfx) / sizeof(k_pfx[0]); i++) {
+    if (ca_starts_with_ci(s, k_pfx[i])) {
+      p = s + strlen(k_pfx[i]);
+      break;
+    }
+  }
+  if (!p) return 0;
+  if (*p < '0' || *p > '9') return 0;
+  int id = 0;
+  while (*p >= '0' && *p <= '9') {
+    if (id < 100000) id = id * 10 + (*p - '0');
+    p++;
+  }
+  if (*p != '_') return 0;
+  p++;
+  if (*p < '0' || *p > '9') return 0;
+  while (*p >= '0' && *p <= '9') p++;
+  if (*p == 'c' || *p == 'C') p++;
+  if (*p != '\0' && !ca_streq_ci(p, ".wav")) return 0;
+  if (id < 1000) {
+    if (id == 1 || id == 25) return 0; /* meditation / basic lightfoot */
+  } else {
+    int sub = id % 1000;
+    if (sub == 4 || sub == 5 || sub == 31 || sub >= 63) return 0; /* clan lightfoot / heal / buff / basegong */
+  }
+  return 1;
+}
+
+static int32_t snd_fallback_for_set(const char *set_str) {
+  if (!set_str || !set_str[0]) return 10;
+  if (strcmp(set_str, "sword") == 0) return 28; /* WPO08_01.wav */
+  if (strcmp(set_str, "short") == 0) return 18; /* WPO05_02.wav */
+  if (strcmp(set_str, "axe")   == 0) return 13; /* WPO04_01.wav */
+  if (strcmp(set_str, "long")  == 0) return 21; /* WPO06_01.wav */
+  if (strcmp(set_str, "bare")  == 0) return 4;  /* WPO02_01.wav */
+  return 10;                                    /* WPO03_02.wav */
+}
+
+static void hk_combat_audio_on_damage(void *self, void *attacker, void *victim, void *r_ptr, void *mi) {
+  if (self && g_ca_off_female > 0 && g_fn_profile_female)
+    *(uint8_t *)((uint8_t *)self + g_ca_off_female) = nd_is_player_female() ? 1u : 0u;
+
+  char sbuf[32] = "";
+  int32_t fb = 10;
+  if (attacker && g_fn_wm_set_of) {
+    void *set_obj = g_fn_wm_set_of(attacker, NULL);
+    if (set_obj) {
+      il2cpp_str_to_utf8(set_obj, sbuf, sizeof(sbuf));
+      fb = snd_fallback_for_set(sbuf);
+    }
+  }
+  int is_bare = (strcmp(sbuf, "bare") == 0);
+
+  int is_local_attacker = 0;
+  if (attacker && g_fn_go_find_tag && g_fn_go_get_comp && g_cb_type_obj && g_il2cpp.string_new) {
+    void *pgo = g_fn_go_find_tag(g_il2cpp.string_new("Player"), NULL);
+    if (pgo && (!g_fn_obj_alive || g_fn_obj_alive(pgo, NULL))) {
+      void *pcb = g_fn_go_get_comp(pgo, g_cb_type_obj, NULL);
+      if (pcb == attacker) is_local_attacker = 1;
+    }
+  }
+
+  int local_hit = 0;
+  if (is_local_attacker && victim && r_ptr) {
+    const uint8_t *r = (const uint8_t *)r_ptr;
+    uint8_t is_hit   = r[4];
+    uint8_t is_dodge = r[5];
+    uint8_t is_crit  = r[6];
+    uint8_t is_block = r[7];
+    int auto_on = ca_is_auto_running();
+    if (g_ca_dmg_log_cnt < 24 || (auto_on && g_ca_auto_dmg_log_cnt < 16)) {
+      int n = (g_ca_dmg_log_cnt < 24) ? ++g_ca_dmg_log_cnt : ++g_ca_auto_dmg_log_cnt;
+      LOGI("audio", "OnDamage #%d hit=%u dodge=%u crit=%u block=%u set=%s auto=%d",
+           n, is_hit, is_dodge, is_crit, is_block, sbuf, auto_on);
+    }
+    NdV3 zero_v3 = { 0.0f, 0.0f, 0.0f };
+    if (!is_hit || is_dodge) {
+      if (g_il2cpp.string_new) {
+        const char *mwav = is_bare ? "FlourishPunch01.wav" : "FlourishMetalMedium01.wav";
+        hk_combat_audio_play(g_il2cpp.string_new(mwav), zero_v3, 0.70f, NULL);
+      }
+      return;
+    }
+    if (is_block) {
+      if (g_il2cpp.string_new) {
+        const char *bwav = is_bare ? "BareKnuckleBlock.wav" : "MetalLightBlock.wav";
+        hk_combat_audio_play(g_il2cpp.string_new(bwav), zero_v3, 0.85f, NULL);
+      }
+      return;
+    }
+    g_ca_last_hit_ms = ca_now_ms();
+    local_hit = 1;
+  }
+
+  g_ca_fallback_snd = fb;
+  g_ca_in_local_hit = local_hit;
+  if (g_orig_ca_on_damage)
+    g_orig_ca_on_damage(self, attacker, victim, r_ptr, mi);
+  g_ca_in_local_hit = 0;
+  g_ca_fallback_snd = 10;
+}
+
+static void *hk_cp_weapon_sound(int32_t index, void *mi) {
+  void *res = g_orig_cp_wpn_sound ? g_orig_cp_wpn_sound(index, mi) : NULL;
+  if (!res || il2cpp_str_len(res) <= 0) {
+    int32_t fb = (g_ca_fallback_snd >= 1 && g_ca_fallback_snd <= 31) ? g_ca_fallback_snd : 10;
+    if (g_orig_cp_wpn_sound && fb != index)
+      res = g_orig_cp_wpn_sound(fb, mi);
+    if ((!res || il2cpp_str_len(res) <= 0) && g_il2cpp.string_new)
+      res = g_il2cpp.string_new("WPO03_02.wav");
+  }
+  if (index != g_ca_last_ws_idx && g_ca_ws_log_cnt < 16) {
+    char outbuf[64] = "";
+    if (res) il2cpp_str_to_utf8(res, outbuf, sizeof(outbuf));
+    LOGI("audio", "WeaponSound idx=%d fb=%d -> %s", index, g_ca_fallback_snd, outbuf);
+    g_ca_last_ws_idx = index;
+    g_ca_ws_log_cnt++;
+  }
+  return res;
+}
+
+static void *ca_get_or_create_2d_source(void) {
+  void *src = NULL;
+  if (g_ca_2d_src_gchandle && g_il2cpp.gchandle_get_target)
+    src = g_il2cpp.gchandle_get_target(g_ca_2d_src_gchandle);
+
+  if (src && (!g_fn_obj_alive || g_fn_obj_alive(src, NULL))) {
+    if (g_fn_beh_active_enabled && !g_fn_beh_active_enabled(src, NULL)) {
+      void *host = g_fn_gs_host ? g_fn_gs_host(NULL) : NULL;
+      if (host && g_fn_go_set_active)
+        g_fn_go_set_active(host, 1, NULL);
+      if (g_fn_beh_set_enabled)
+        g_fn_beh_set_enabled(src, 1, NULL);
+    }
+    if (!g_fn_beh_active_enabled || g_fn_beh_active_enabled(src, NULL))
+      return src;
+  }
+
+  if (g_ca_2d_src_gchandle && g_il2cpp.gchandle_free) {
+    g_il2cpp.gchandle_free(g_ca_2d_src_gchandle);
+    g_ca_2d_src_gchandle = NULL;
+  }
+
+  void *host = g_fn_gs_host ? g_fn_gs_host(NULL) : NULL;
+  if (!host || (g_fn_obj_alive && !g_fn_obj_alive(host, NULL)))
+    return NULL;
+  if (g_fn_go_set_active)
+    g_fn_go_set_active(host, 1, NULL);
+
+  src = (g_fn_go_add_comp && g_as_type_obj) ? g_fn_go_add_comp(host, g_as_type_obj, NULL) : NULL;
+  if (!src || (g_fn_obj_alive && !g_fn_obj_alive(src, NULL)))
+    return NULL;
+
+  if (g_fn_as_set_play_awake) g_fn_as_set_play_awake(src, 0, NULL);
+  if (g_fn_as_set_spatial)    g_fn_as_set_spatial(src, 0.0f, NULL);
+  if (g_fn_as_set_volume)     g_fn_as_set_volume(src, 1.0f, NULL);
+  if (g_fn_beh_set_enabled)   g_fn_beh_set_enabled(src, 1, NULL);
+
+  if (g_il2cpp.gchandle_new)
+    g_ca_2d_src_gchandle = g_il2cpp.gchandle_new(src, 0);
+  return src;
+}
+
+static void hk_combat_audio_play(void *wav, NdV3 at, float vol, void *mi) {
+  if (!wav || vol <= 0.0f) return;
+  float eff = g_fn_gs_eff_vol ? g_fn_gs_eff_vol(NULL) : 1.0f;
+  if (eff <= 0.0f) return;
+  if (vol >= 0.89f && vol < 1.0f) vol = 1.0f;
+
+  char wbuf[64];
+  il2cpp_str_to_utf8(wav, wbuf, sizeof(wbuf));
+  if (g_ca_in_local_hit && ca_starts_with_ci(wbuf, "Flourish") && g_il2cpp.string_new) {
+    wav = g_il2cpp.string_new("WPO05_02.wav");
+    snprintf(wbuf, sizeof(wbuf), "WPO05_02.wav");
+    LOGI("audio", "Replaced local-hit flourish -> WPO05_02.wav");
+  }
+
+  uint64_t now_ms = ca_now_ms();
+  if (g_ca_last_play_wav[0] && ca_streq_ci(wbuf, g_ca_last_play_wav) &&
+      now_ms >= g_ca_last_play_ms && (now_ms - g_ca_last_play_ms) < 50ULL) {
+    return;
+  }
+  snprintf(g_ca_last_play_wav, sizeof(g_ca_last_play_wav), "%s", wbuf);
+  g_ca_last_play_ms = now_ms;
+
+  int auto_on = ca_is_auto_running();
+  if (g_fn_sa_load_audio && g_fn_as_play_oneshot) {
+    void *clip = g_fn_sa_load_audio(wav, NULL);
+    if (!clip || (g_fn_obj_alive && !g_fn_obj_alive(clip, NULL)))
+      return;
+
+    void *src = ca_get_or_create_2d_source();
+    if (src && (!g_fn_beh_active_enabled || g_fn_beh_active_enabled(src, NULL))) {
+      float final_vol = vol * eff;
+      if (final_vol > 1.0f) final_vol = 1.0f;
+      g_fn_as_play_oneshot(src, clip, final_vol, NULL);
+      if (g_ca_play_log_cnt < 24 || (auto_on && g_ca_auto_play_log_cnt < 20)) {
+        int n = (g_ca_play_log_cnt < 24) ? ++g_ca_play_log_cnt : ++g_ca_auto_play_log_cnt;
+        LOGI("audio", "CombatAudio.Play #%d wav=%s vol=%.2f eff=%.2f via=2d auto=%d",
+             n, wbuf, vol, eff, auto_on);
+      }
+      return;
+    }
+  }
+
+  if (g_fn_cam_get_main && g_fn_comp_get_tr && g_fn_tr_get_pos) {
+    void *cam = g_fn_cam_get_main(NULL);
+    if (cam && (!g_fn_obj_alive || g_fn_obj_alive(cam, NULL))) {
+      void *tr = g_fn_comp_get_tr(cam, NULL);
+      if (tr) at = g_fn_tr_get_pos(tr, NULL);
+    }
+  }
+  if (g_ca_play_log_cnt < 24 || (auto_on && g_ca_auto_play_log_cnt < 20)) {
+    int n = (g_ca_play_log_cnt < 24) ? ++g_ca_play_log_cnt : ++g_ca_auto_play_log_cnt;
+    LOGI("audio", "CombatAudio.Play #%d wav=%s vol=%.2f eff=%.2f via=cam_fb auto=%d",
+         n, wbuf, vol, eff, auto_on);
+  }
+  if (g_orig_ca_play)
+    g_orig_ca_play(wav, at, vol, mi);
+}
+
+static void hk_sr_play_sound(void *self, void *wav, void *mi) {
+  if (!wav) return;
+  char wbuf[64];
+  il2cpp_str_to_utf8(wav, wbuf, sizeof(wbuf));
+
+  int auto_on = ca_is_auto_running();
+  uint64_t now_ms = ca_now_ms();
+  int is_step = (strstr(wbuf, "Step") != NULL || strstr(wbuf, "step") != NULL);
+
+  int in_combat = auto_on;
+  if (!in_combat && self && g_sr_off_basic_target > 0 &&
+      *(void *const *)((const uint8_t *)self + g_sr_off_basic_target) != NULL)
+    in_combat = 1;
+  if (!in_combat && self && g_sr_off_basic_swing > 0 &&
+      *(const uint8_t *)((const uint8_t *)self + g_sr_off_basic_swing) != 0)
+    in_combat = 1;
+  if (!in_combat && g_ca_last_hit_ms > 0 && now_ms >= g_ca_last_hit_ms &&
+      (now_ms - g_ca_last_hit_ms) <= 2500ULL)
+    in_combat = 1;
+
+  int is_casting = (self && g_sr_off_is_casting > 0 &&
+                    *(const uint8_t *)((const uint8_t *)self + g_sr_off_is_casting) != 0);
+
+  int can_log = (!is_step && (g_sr_play_log_cnt < 24 || (auto_on && g_sr_auto_play_log_cnt < 20)));
+
+  if (ca_starts_with_ci(wbuf, "Flourish") && (in_combat || is_casting)) {
+    if (can_log) {
+      int n = (g_sr_play_log_cnt < 24) ? ++g_sr_play_log_cnt : ++g_sr_auto_play_log_cnt;
+      LOGI("audio", "SkillRuntime.PlaySound #%d wav=%s sup=1 auto=%d", n, wbuf, auto_on);
+    }
+    return;
+  }
+
+  if (ca_is_skill_swing_wav(wbuf) && (in_combat || is_casting)) {
+    if (can_log) {
+      int n = (g_sr_play_log_cnt < 24) ? ++g_sr_play_log_cnt : ++g_sr_auto_play_log_cnt;
+      LOGI("audio", "SkillRuntime.PlaySound #%d wav=%s sup=2 auto=%d", n, wbuf, auto_on);
+    }
+    return;
+  }
+
+  if (can_log) {
+    int n = (g_sr_play_log_cnt < 24) ? ++g_sr_play_log_cnt : ++g_sr_auto_play_log_cnt;
+    LOGI("audio", "SkillRuntime.PlaySound #%d wav=%s sup=0 auto=%d", n, wbuf, auto_on);
+  }
+  if (g_orig_sr_play_sound)
+    g_orig_sr_play_sound(self, wav, mi);
+}
+
+/* -- 3B. Char Select Full Weapon, Cloth & Set VFX (FrontEndFlow.BuildSlotModel) -- */
+typedef void    (*fn_fe_build_slot)(void *self, int32_t slot_idx, void *rec, void *mi);
+typedef void   *(*fn_cloth_refine_spawn)(void *body, int32_t id, int32_t level, uint8_t female, void *into, void *mi);
+typedef int32_t (*fn_setbonus_aura)(void *eq, uint8_t skip_outfit, void *mi);
+typedef void   *(*fn_charfx_spawnv4)(int32_t eid, void *tr, float life, void *target, void *mi);
+typedef void   *(*fn_eq_place)(void *eq, void *bag_item, int32_t slot, void *mi);
+
+static fn_fe_build_slot     g_orig_fe_build_slot_model = NULL;
+static fn_p_p               g_fn_go_get_tr_fe          = NULL;
+static fn_cloth_refine_spawn g_fn_cloth_refine_spawn   = NULL;
+static fn_setbonus_aura     g_fn_setbonus_aura         = NULL;
+static fn_charfx_spawnv4    g_fn_charfx_spawnv4        = NULL;
+static void                *g_eq_cls                   = NULL;
+static void                *g_bi_cls                   = NULL;
+static fn_v_p               g_fn_eq_ctor               = NULL;
+static fn_eq_place          g_fn_eq_place              = NULL;
+static fn_v_p               g_fn_bi_ctor               = NULL;
+static size_t               g_cr_off_name              = 0;
+static size_t               g_cr_off_female            = 0;
+static size_t               g_cr_off_weapon_id         = 0;
+static size_t               g_cr_off_weapon_refine     = 0;
+static size_t               g_fe_off_sel_models        = 0;
+static size_t               g_bi_off_qty_fe            = 0;
+
+typedef struct {
+  int32_t slot;
+  char    cat[24];
+  int32_t id;
+  int32_t refine;
+  int32_t extreme;
+} NdSavedWornItem;
+
+static const char *fe_skip_ws(const char *p, const char *end) {
+  while (p < end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')) p++;
+  return p;
+}
+
+static const char *fe_skip_json_string(const char *p, const char *end) {
+  if (p >= end || *p != '"') return p;
+  p++;
+  while (p < end) {
+    if (*p == '\\') { p += (p + 1 < end) ? 2 : 1; continue; }
+    if (*p == '"') return p + 1;
+    p++;
+  }
+  return end;
+}
+
+static const char *fe_find_top_key_in_slice(const char *s, const char *end, const char *key) {
+  size_t klen = strlen(key);
+  int depth = 0;
+  const char *p = s;
+  while (p < end) {
+    char c = *p;
+    if (c == '"') {
+      const char *ks = p + 1;
+      const char *ke = fe_skip_json_string(p, end);
+      if (depth == 1 && ke > ks && (size_t)(ke - 1 - ks) == klen && memcmp(ks, key, klen) == 0) {
+        const char *q = fe_skip_ws(ke, end);
+        if (q < end && *q == ':')
+          return fe_skip_ws(q + 1, end);
+      }
+      p = ke;
+      continue;
+    }
+    if (c == '{' || c == '[') depth++;
+    else if ((c == '}' || c == ']') && depth > 0) depth--;
+    p++;
+  }
+  return NULL;
+}
+
+static int fe_read_json_i32(const char *s, const char *end, const char *key, int32_t def_val) {
+  const char *v = fe_find_top_key_in_slice(s, end, key);
+  if (!v || v >= end) return def_val;
+  if (*v == '"') v++;
+  if (v >= end || ((*v < '0' || *v > '9') && *v != '-')) return def_val;
+  return (int32_t)strtol(v, NULL, 10);
+}
+
+static int fe_read_json_str(const char *s, const char *end, const char *key, char *out, size_t cap) {
+  if (!out || cap == 0) return 0;
+  out[0] = '\0';
+  const char *v = fe_find_top_key_in_slice(s, end, key);
+  if (!v || v >= end || *v != '"') return 0;
+  v++;
+  size_t pos = 0;
+  while (v < end && *v != '"') {
+    if (*v == '\\' && v + 1 < end) v++;
+    if (pos + 1 < cap) out[pos++] = *v;
+    v++;
+  }
+  out[pos] = '\0';
+  return 1;
+}
+
+static int fe_parse_saved_worn(const char *json, size_t jlen,
+                               NdSavedWornItem *out, int max_items, int32_t *out_layout) {
+  if (!json || jlen < 4 || !out || max_items <= 0) return 0;
+  const char *end = json + jlen;
+  int32_t layout = fe_read_json_i32(json, end, "wornLayout", 2);
+  if (out_layout) *out_layout = layout;
+
+  const char *arr = fe_find_top_key_in_slice(json, end, "worn");
+  if (!arr || arr >= end || *arr != '[') return 0;
+  const char *p = arr + 1;
+  int count = 0;
+  int arr_depth = 1;
+  while (p < end && arr_depth > 0) {
+    char c = *p;
+    if (c == '"') {
+      p = fe_skip_json_string(p, end);
+      continue;
+    }
+    if (c == '[') { arr_depth++; p++; continue; }
+    if (c == ']') { arr_depth--; p++; continue; }
+    if (c == '{' && arr_depth == 1) {
+      const char *obj_s = p;
+      int bdepth = 0;
+      while (p < end) {
+        if (*p == '"') { p = fe_skip_json_string(p, end); continue; }
+        if (*p == '{') bdepth++;
+        else if (*p == '}') {
+          bdepth--;
+          p++;
+          if (bdepth <= 0) break;
+          continue;
+        }
+        p++;
+      }
+      const char *obj_e = p;
+      if (count < max_items) {
+        NdSavedWornItem it;
+        memset(&it, 0, sizeof(it));
+        it.slot    = fe_read_json_i32(obj_s, obj_e, "slot", -1);
+        it.id      = fe_read_json_i32(obj_s, obj_e, "id", 0);
+        it.refine  = fe_read_json_i32(obj_s, obj_e, "refine", 0);
+        it.extreme = fe_read_json_i32(obj_s, obj_e, "extreme", 0);
+        fe_read_json_str(obj_s, obj_e, "category", it.cat, sizeof(it.cat));
+        if (it.id >= 1 && it.cat[0])
+          out[count++] = it;
+      }
+      continue;
+    }
+    p++;
+  }
+  return count;
+}
+
+static void hk_fe_build_slot_model(void *self, int32_t slot_idx, void *rec, void *mi) {
+  NdSavedWornItem worn[32];
+  int n_worn = 0;
+  int32_t worn_layout = 2;
+
+  if (rec && g_cr_off_name) {
+    void *name_obj = *(void **)((uint8_t *)rec + g_cr_off_name);
+    if (name_obj) {
+      char cname[128];
+      il2cpp_str_to_utf8(name_obj, cname, sizeof(cname));
+      if (cname[0]) {
+        size_t jlen = 0;
+        char *json = nd_http_read_char_save_by_name(cname, &jlen);
+        if (json) {
+          n_worn = fe_parse_saved_worn(json, jlen, worn, 32, &worn_layout);
+          free(json);
+        }
+      }
+    }
+  }
+
+  /* Ensure CharacterRecord carries the latest weapon ID + refine + extreme before model build */
+  if (n_worn > 0 && rec && g_cr_off_weapon_id && g_cr_off_weapon_refine) {
+    int32_t pref_slot = (worn_layout > 1) ? 10 : 0;
+    const NdSavedWornItem *wpn = NULL;
+    for (int i = 0; i < n_worn; i++) {
+      if (strcmp(worn[i].cat, "Weapon") == 0) {
+        if (!wpn || worn[i].slot == pref_slot) wpn = &worn[i];
+      }
+    }
+    if (wpn && wpn->id >= 1) {
+      int32_t total_ref = wpn->refine + wpn->extreme;
+      if (total_ref < 0) total_ref = 0;
+      *(int32_t *)((uint8_t *)rec + g_cr_off_weapon_id)     = wpn->id;
+      *(int32_t *)((uint8_t *)rec + g_cr_off_weapon_refine) = total_ref;
+    }
+  }
+
+  if (g_orig_fe_build_slot_model)
+    g_orig_fe_build_slot_model(self, slot_idx, rec, mi);
+
+  if (n_worn <= 0 || !self || !rec || !g_fe_off_sel_models || !g_fn_go_get_tr_fe)
+    return;
+
+  void *models_arr = *(void **)((uint8_t *)self + g_fe_off_sel_models);
+  if (!models_arr) return;
+  uintptr_t arr_len = *(const uintptr_t *)((const uint8_t *)models_arr + 24);
+  if (slot_idx < 0 || (uintptr_t)slot_idx >= arr_len) return;
+  void *go = ((void **)((uint8_t *)models_arr + 32))[slot_idx];
+  if (!go || (g_fn_obj_alive && !g_fn_obj_alive(go, NULL))) return;
+
+  void *body = g_fn_go_get_tr_fe(go, NULL);
+  if (!body || (g_fn_obj_alive && !g_fn_obj_alive(body, NULL))) return;
+
+  uint8_t female = g_cr_off_female ? *(const uint8_t *)((const uint8_t *)rec + g_cr_off_female) : 0;
+
+  /* Spawn worn Clothes refine effects (+7..+15) */
+  if (g_fn_cloth_refine_spawn) {
+    for (int i = 0; i < n_worn; i++) {
+      if (strcmp(worn[i].cat, "Clothes") == 0 && worn[i].id >= 1) {
+        int32_t lvl = worn[i].refine + worn[i].extreme;
+        if (lvl >= 7)
+          g_fn_cloth_refine_spawn(body, worn[i].id, lvl, female ? 1u : 0u, NULL, NULL);
+      }
+    }
+  }
+
+  /* Build temporary Equipment object and spawn Set Bonus Aura if active */
+  if (g_fn_setbonus_aura && g_fn_charfx_spawnv4 && g_il2cpp.object_new &&
+      g_eq_cls && g_bi_cls && g_fn_eq_ctor && g_fn_eq_place && g_fn_bi_ctor &&
+      g_bi_off_cat && g_bi_off_id && g_il2cpp.string_new) {
+    if (g_il2cpp.runtime_class_init) {
+      g_il2cpp.runtime_class_init(g_eq_cls);
+      g_il2cpp.runtime_class_init(g_bi_cls);
+    }
+    void *eq = g_il2cpp.object_new(g_eq_cls);
+    if (!eq) return;
+    g_fn_eq_ctor(eq, NULL);
+
+    uint8_t used[25];
+    memset(used, 0, sizeof(used));
+    for (int i = 0; i < n_worn; i++) {
+      int32_t s = (worn[i].slot >= 0 && worn[i].slot < 25 && !used[worn[i].slot]) ? worn[i].slot : -1;
+      if (s < 0) {
+        for (int k = 0; k < 25; k++) {
+          if (!used[k]) { s = k; break; }
+        }
+      }
+      if (s < 0) continue;
+      used[s] = 1;
+
+      void *bi = g_il2cpp.object_new(g_bi_cls);
+      if (!bi) continue;
+      g_fn_bi_ctor(bi, NULL);
+      *(void **)((uint8_t *)bi + g_bi_off_cat) = g_il2cpp.string_new(worn[i].cat);
+      *(int32_t *)((uint8_t *)bi + g_bi_off_id) = worn[i].id;
+      if (g_bi_off_qty_fe) *(int32_t *)((uint8_t *)bi + g_bi_off_qty_fe) = 1;
+      g_fn_eq_place(eq, bi, s, NULL);
+    }
+
+    int32_t aura_eid = g_fn_setbonus_aura(eq, 0, NULL);
+    if (aura_eid >= 1)
+      g_fn_charfx_spawnv4(aura_eid, body, 10000000.0f, NULL, NULL);
+  }
+}
+
+/* -- 3C. Peace <-> Battle Stance Transition Animation (PlayerBattleMode.ApplyClips) -- */
+typedef void  (*fn_pbm_apply_clips)(void *self, uint8_t battle, uint8_t shot, void *mi);
+typedef void *(*fn_pbm_clip)(void *self, void *name_str, void *mi);
+typedef void *(*fn_pbm_play_then)(void *self, void *shot_clip, void *shot_name, void *idle_clip, void *run_clip, void *mi);
+typedef void *(*fn_mb_start_coro)(void *self, void *routine, void *mi);
+typedef void  (*fn_anim_crossfade_sf)(void *anim, void *state_str, float duration, void *mi);
+
+static fn_pbm_apply_clips   g_orig_pbm_apply_clips  = NULL;
+static fn_pbm_clip          g_fn_pbm_clip           = NULL;
+static fn_pbm_play_then     g_fn_pbm_play_then      = NULL;
+static fn_mb_start_coro     g_fn_mb_start_coro      = NULL;
+static fn_anim_crossfade_sf g_fn_anim_crossfade_sf  = NULL;
+static fn_i32_0             g_fn_profile_clan       = NULL;
+static size_t               g_pbm_off_skills        = 0;
+static size_t               g_pbm_off_draw_co       = 0;
+static size_t               g_pbm_off_applied_set   = 0;
+static size_t               g_pbm_off_applied_gen   = 0;
+static size_t               g_sr_off_animator       = 0;
+
+static void hk_pbm_apply_clips(void *self, uint8_t battle, uint8_t shot, void *mi) {
+  if (g_orig_pbm_apply_clips)
+    g_orig_pbm_apply_clips(self, battle, shot, mi);
+
+  if (!shot || !self || !g_pbm_off_draw_co || !g_pbm_off_applied_set) return;
+  if (*(void *const *)((const uint8_t *)self + g_pbm_off_draw_co) != NULL) return;
+
+  void *set_obj = *(void *const *)((const uint8_t *)self + g_pbm_off_applied_set);
+  if (!set_obj) return;
+  char set_buf[32];
+  il2cpp_str_to_utf8(set_obj, set_buf, sizeof(set_buf));
+  if (!set_buf[0]) return;
+
+  int female = nd_is_player_female();
+  if (g_pbm_off_applied_gen) {
+    void *gen_obj = *(void *const *)((const uint8_t *)self + g_pbm_off_applied_gen);
+    if (gen_obj) {
+      char gbuf[32];
+      il2cpp_str_to_utf8(gen_obj, gbuf, sizeof(gbuf));
+      if (gbuf[0]) female = (strcmp(gbuf, "Female") == 0) ? 1 : 0;
+    }
+  }
+  int32_t clan = g_fn_profile_clan ? g_fn_profile_clan(NULL) : 0;
+
+  const char *shot_name = NULL;
+  if (battle) {
+    if (strcmp(set_buf, "sword") == 0) {
+      shot_name = female ? "Wz_b_s_ready_d" : "Mz_b_s_ready_d";
+    } else if (strcmp(set_buf, "long") == 0) {
+      shot_name = female ? "Wi_b_b_stan02_a" : (clan == 3 ? "Mh_b_b_stan01_d" : "Mi_b_b_stan02_a");
+    } else if (strcmp(set_buf, "short") == 0 || strcmp(set_buf, "axe") == 0) {
+      if (female)
+        shot_name = (clan == 2) ? "Wd_b_c_stan01_a" : (clan == 4) ? "Wi_b_c_stan01_a" : (clan == 6) ? "Wf_b_c_stan01_d" : "Wb_b_c_stan01_d";
+      else
+        shot_name = (clan == 4) ? "Mi_b_c_stan01_a" : (clan == 6) ? "Mf_b_c_stan01_d" : "Mb_b_c_stan01_d";
+    } else {
+      if (female)
+        shot_name = (clan == 5) ? "We_a_x_stan02_d" : (clan == 6) ? "Wf_a_x_stan02_d" : "Wb_a_x_stan01_d";
+      else
+        shot_name = (clan == 3) ? "Mh_a_x_stan01_d" : (clan == 5) ? "Me_a_x_stan02_d" : (clan == 6) ? "Mf_a_x_stan02_d" : "Mb_a_x_stan01_d";
+    }
+  } else {
+    if (strcmp(set_buf, "sword") == 0) {
+      shot_name = female ? "Wz_b_s_ready_e" : "Mz_b_s_ready_e";
+    } else {
+      /* Non-sword weapons have no *_e sheathe clip in bundles: blend smoothly into Locomotion */
+      if (g_pbm_off_skills && g_sr_off_animator && g_fn_anim_crossfade_sf && g_il2cpp.string_new) {
+        void *sk = *(void *const *)((const uint8_t *)self + g_pbm_off_skills);
+        void *anim = sk ? *(void *const *)((const uint8_t *)sk + g_sr_off_animator) : NULL;
+        if (anim && (!g_fn_obj_alive || g_fn_obj_alive(anim, NULL)))
+          g_fn_anim_crossfade_sf(anim, g_il2cpp.string_new("Locomotion"), 0.28f, NULL);
+      }
+      return;
+    }
+  }
+
+  if (shot_name && g_fn_pbm_clip && g_fn_pbm_play_then && g_fn_mb_start_coro && g_il2cpp.string_new) {
+    void *s_str = g_il2cpp.string_new(shot_name);
+    void *clip = g_fn_pbm_clip(self, s_str, NULL);
+    if (clip && (!g_fn_obj_alive || g_fn_obj_alive(clip, NULL))) {
+      void *co_enum = g_fn_pbm_play_then(self, clip, s_str, NULL, NULL, NULL);
+      if (co_enum) {
+        void *coro = g_fn_mb_start_coro(self, co_enum, NULL);
+        *(void **)((uint8_t *)self + g_pbm_off_draw_co) = coro;
+      }
+    }
+  }
+}
+
+/* -- 3D. Offline NPC Shop Buy & Sell (NpcDialogWindow.DoBuy / DoSell -> NpcServices) -- */
+typedef void *(*fn_npc_svc_buy)(void *player, void *entry, int32_t qty, int32_t shop_type, void *mi);
+typedef void *(*fn_npc_svc_sell)(void *player, int32_t slot, int32_t qty, void *mi);
+
+static fn_npc_svc_buy  g_fn_npc_svc_buy     = NULL;
+static fn_npc_svc_sell g_fn_npc_svc_sell    = NULL;
+static fn_msg_str      g_fn_ndw_msg         = NULL;
+static fn_v_p          g_fn_ndw_refresh     = NULL;
+static fn_v_0          g_fn_gs_money_pay    = NULL;
+static fn_v_0          g_fn_gs_money_reward = NULL;
+static size_t          g_ndw_off_player     = 0;
+static size_t          g_ndw_off_shop_type  = 0;
+
+static void hk_npc_do_buy(void *self, void *entry, int32_t qty, void *mi) {
+  (void)mi;
+  if (!self || !g_fn_npc_svc_buy) return;
+  void *player = g_ndw_off_player ? *(void **)((uint8_t *)self + g_ndw_off_player) : NULL;
+  int32_t stype = g_ndw_off_shop_type ? *(const int32_t *)((const uint8_t *)self + g_ndw_off_shop_type) : 0;
+  void *err = g_fn_npc_svc_buy(player, entry, qty, stype, NULL);
+  if (err && il2cpp_str_len(err) > 0) {
+    if (g_fn_gs_error) g_fn_gs_error(NULL);
+    if (g_fn_ndw_msg)  g_fn_ndw_msg(err, NULL);
+  } else {
+    if (g_fn_gs_money_pay) g_fn_gs_money_pay(NULL);
+    if (g_fn_ndw_refresh)  g_fn_ndw_refresh(self, NULL);
+    if (g_fn_roster_save_soon) g_fn_roster_save_soon(NULL);
+  }
+}
+
+static void hk_npc_do_sell(void *self, int32_t slot, int32_t qty, void *mi) {
+  (void)mi;
+  if (!self || !g_fn_npc_svc_sell) return;
+  void *player = g_ndw_off_player ? *(void **)((uint8_t *)self + g_ndw_off_player) : NULL;
+  void *err = g_fn_npc_svc_sell(player, slot, qty, NULL);
+  if (err && il2cpp_str_len(err) > 0) {
+    if (g_fn_gs_error) g_fn_gs_error(NULL);
+    if (g_fn_ndw_msg)  g_fn_ndw_msg(err, NULL);
+  } else {
+    if (g_fn_gs_money_reward) g_fn_gs_money_reward(NULL);
+    if (g_fn_ndw_refresh)     g_fn_ndw_refresh(self, NULL);
+    if (g_fn_roster_save_soon) g_fn_roster_save_soon(NULL);
+  }
+}
+
 static int g_runtime_hooks_installed = 0;
 
 static void *find_image_by_name(void *domain, const char *target_dll) {
@@ -3809,6 +4722,38 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
              cd_h, (void *)g_orig_sr_toggle_inner, (void *)g_orig_sr_cd_rem,
              (void *)g_orig_sr_cd_tot, (void *)g_orig_vd_stop_khinh, (void *)g_orig_sr_after_fill,
              g_sr_off_cd_pending, g_sr_off_is_casting, g_sr_off_sweep_t0, g_sr_off_sweep_len, g_sb_off_stype);
+
+        /* Vận Công <-> Khinh Công mutual exclusion hooks */
+        g_fn_sr_vk_chan      = (fn_u8_p)resolve_method_ptr(acs_img, "NineD.Skills", "SkillRuntime", "get_VanKhiChanneling", 0);
+        g_fn_sr_sitting      = (fn_u8_p)resolve_method_ptr(acs_img, "NineD.Skills", "SkillRuntime", "get_Sitting", 0);
+        g_fn_sr_standup      = (fn_u8_p)resolve_method_ptr(acs_img, "NineD.Skills", "SkillRuntime", "get_StandingUp", 0);
+        g_fn_sr_reject       = (fn_v_pp)resolve_method_ptr(acs_img, "NineD.Skills", "SkillRuntime", "Reject", 1);
+        g_fn_vd_khinh_active = (fn_u8_p)resolve_method_ptr(acs_img, "NineD.Player", "VoDangPlayerController", "get_KhinhActive", 0);
+
+        int vk_kh_h = 0;
+        uintptr_t fn_qk = resolve_method_ptr(acs_img, "NineD.Player", "VoDangPlayerController", "QuickSlotKhinh", 1);
+        if (fn_qk) {
+          g_orig_vd_quick_khinh = (fn_v_pp)hook_arm64_trampoline(fn_qk, (uintptr_t)hk_vd_quick_slot_khinh);
+          if (g_orig_vd_quick_khinh) vk_kh_h++;
+        }
+        uintptr_t fn_uk = resolve_method_ptr(acs_img, "NineD.Player", "VoDangPlayerController", "UpdateKhinh", 0);
+        if (fn_uk) {
+          g_orig_vd_update_khinh = (fn_v_p)hook_arm64_trampoline(fn_uk, (uintptr_t)hk_vd_update_khinh);
+          if (g_orig_vd_update_khinh) vk_kh_h++;
+        }
+        uintptr_t fn_vkp = resolve_method_ptr(acs_img, "NineD.Skills", "SkillRuntime", "VanKhiPress", 0);
+        if (fn_vkp) {
+          g_orig_sr_vankhi_press = (fn_v_p)hook_arm64_trampoline(fn_vkp, (uintptr_t)hk_sr_vankhi_press);
+          if (g_orig_sr_vankhi_press) vk_kh_h++;
+        }
+        uintptr_t fn_sit = resolve_method_ptr(acs_img, "NineD.Skills", "SkillRuntime", "SitStart", 1);
+        if (fn_sit) {
+          g_orig_sr_sit_start = (fn_sr_sit_start)hook_arm64_trampoline(fn_sit, (uintptr_t)hk_sr_sit_start);
+          if (g_orig_sr_sit_start) vk_kh_h++;
+        }
+        LOGI("il2cpp", "VanKhi/Khinh mutex hooks (%d/4): qk=%p uk=%p vkp=%p sit=%p",
+             vk_kh_h, (void *)g_orig_vd_quick_khinh, (void *)g_orig_vd_update_khinh,
+             (void *)g_orig_sr_vankhi_press, (void *)g_orig_sr_sit_start);
       }
     }
 
@@ -4025,6 +4970,163 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
              (void *)g_orig_ls_handle_death, g_nd_mod_rates.auto_pickup);
       }
     }
+
+    /* v1.0.1 Fixes: Combat Audio, Char Select VFX, Stance Transition & Offline NPC Shop */
+    {
+      void *audio_img = find_image_by_name(domain, "UnityEngine.AudioModule.dll");
+      void *anim_img  = find_image_by_name(domain, "UnityEngine.AnimationModule.dll");
+
+      /* 3A. Combat Audio */
+      int audio_h = 0;
+      void *ca_cls = g_il2cpp.class_from_name(acs_img, "NineD.Skills", "CombatAudio");
+      void *f_caf  = (ca_cls && g_il2cpp.class_get_field_from_name)
+                       ? g_il2cpp.class_get_field_from_name(ca_cls, "female") : NULL;
+      if (f_caf && g_il2cpp.field_get_offset)
+        g_ca_off_female = g_il2cpp.field_get_offset(f_caf);
+      g_fn_wm_set_of          = (fn_wm_set_of)resolve_method_ptr(acs_img, "NineD.Player", "WeaponMotion", "SetOf", 1);
+      g_fn_sa_load_audio      = (fn_sa_load_audio)resolve_method_ptr(acs_img, "NineD.Skills", "SkillAssets", "LoadAudio", 1);
+      g_fn_gs_eff_vol         = (fn_gs_f_0)resolve_method_ptr(acs_img, "NineD.Audio", "GameSounds", "get_EffectVolume", 0);
+      g_fn_gs_host            = (fn_gs_host)resolve_method_ptr(acs_img, "NineD.Audio", "GameSounds", "Host", 0);
+      g_fn_go_add_comp        = (fn_go_add_comp_type)resolve_method_ptr_param_substr(core_img, "UnityEngine", "GameObject", "AddComponent", 1, 0, "Type");
+      g_fn_go_set_active      = (fn_as_set_bool)resolve_method_ptr(core_img, "UnityEngine", "GameObject", "SetActive", 1);
+      g_fn_beh_set_enabled    = (fn_as_set_bool)resolve_method_ptr(core_img, "UnityEngine", "Behaviour", "set_enabled", 1);
+      g_fn_beh_active_enabled = (fn_beh_get_bool)resolve_method_ptr(core_img, "UnityEngine", "Behaviour", "get_isActiveAndEnabled", 0);
+      g_fn_cam_get_main       = (fn_cam_get_main)resolve_method_ptr(core_img, "UnityEngine", "Camera", "get_main", 0);
+      if (audio_img) {
+        void *as_cls = g_il2cpp.class_from_name(audio_img, "UnityEngine", "AudioSource");
+        if (as_cls && g_il2cpp.class_get_type && g_il2cpp.type_get_object) {
+          void *as_ty = g_il2cpp.class_get_type(as_cls);
+          if (as_ty) g_as_type_obj = g_il2cpp.type_get_object(as_ty);
+        }
+        g_fn_as_play_oneshot    = (fn_as_play_oneshot)resolve_method_ptr(audio_img, "UnityEngine", "AudioSource", "PlayOneShot", 2);
+        g_fn_as_set_play_awake  = (fn_as_set_bool)resolve_method_ptr(audio_img, "UnityEngine", "AudioSource", "set_playOnAwake", 1);
+        g_fn_as_set_spatial     = (fn_as_set_f32)resolve_method_ptr(audio_img, "UnityEngine", "AudioSource", "set_spatialBlend", 1);
+        g_fn_as_set_volume      = (fn_as_set_f32)resolve_method_ptr(audio_img, "UnityEngine", "AudioSource", "set_volume", 1);
+      }
+
+      uintptr_t fn_ca_dmg = resolve_method_ptr(acs_img, "NineD.Skills", "CombatAudio", "OnDamage", 3);
+      if (fn_ca_dmg) {
+        g_orig_ca_on_damage = (fn_ca_on_damage)hook_arm64_trampoline(fn_ca_dmg, (uintptr_t)hk_combat_audio_on_damage);
+        if (g_orig_ca_on_damage) audio_h++;
+      }
+      uintptr_t fn_cp_ws = resolve_method_ptr(acs_img, "NineD.GameCore", "ClassPoints", "WeaponSound", 1);
+      if (fn_cp_ws) {
+        g_orig_cp_wpn_sound = (fn_cp_wpn_sound)hook_arm64_trampoline(fn_cp_ws, (uintptr_t)hk_cp_weapon_sound);
+        if (g_orig_cp_wpn_sound) audio_h++;
+      }
+      uintptr_t fn_ca_pl = resolve_method_ptr(acs_img, "NineD.Skills", "CombatAudio", "Play", 3);
+      if (fn_ca_pl) {
+        g_orig_ca_play = (fn_ca_play)hook_arm64_trampoline(fn_ca_pl, (uintptr_t)hk_combat_audio_play);
+        if (g_orig_ca_play) audio_h++;
+      }
+
+      void *sr_cls_aud = g_il2cpp.class_from_name(acs_img, "NineD.Skills", "SkillRuntime");
+      if (sr_cls_aud && g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset) {
+        void *f;
+        f = g_il2cpp.class_get_field_from_name(sr_cls_aud, "<BasicTarget>k__BackingField");
+        if (f) g_sr_off_basic_target = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(sr_cls_aud, "<BasicSwinging>k__BackingField");
+        if (f) g_sr_off_basic_swing  = g_il2cpp.field_get_offset(f);
+      }
+      g_fn_ah_get_local   = (fn_ah_get_local)resolve_method_ptr(acs_img, "NineD.Player", "AutoHunt", "get_Local", 0);
+      g_fn_ah_get_running = (fn_ah_get_running)resolve_method_ptr(acs_img, "NineD.Player", "AutoHunt", "get_Running", 0);
+      uintptr_t fn_sr_ps  = resolve_method_ptr(acs_img, "NineD.Skills", "SkillRuntime", "PlaySound", 1);
+      if (fn_sr_ps) {
+        g_orig_sr_play_sound = (fn_sr_play_sound)hook_arm64_trampoline(fn_sr_ps, (uintptr_t)hk_sr_play_sound);
+        if (g_orig_sr_play_sound) audio_h++;
+      }
+
+      /* 3B. Char Select Full VFX */
+      int vfx_h = 0;
+      g_fn_go_get_tr_fe       = (fn_p_p)resolve_method_ptr(core_img, "UnityEngine", "GameObject", "get_transform", 0);
+      g_fn_cloth_refine_spawn = (fn_cloth_refine_spawn)resolve_method_ptr(acs_img, "NineD.Items", "ClothRefineFx", "Spawn", 5);
+      g_fn_setbonus_aura      = (fn_setbonus_aura)resolve_method_ptr(acs_img, "NineD.Items", "SetBonus", "AuraEffect", 2);
+      g_fn_charfx_spawnv4     = (fn_charfx_spawnv4)resolve_method_ptr(acs_img, "NineD.Skills", "CharacterFx", "SpawnV4", 4);
+      g_eq_cls                = g_il2cpp.class_from_name(acs_img, "NineD.Items", "Equipment");
+      g_bi_cls                = g_il2cpp.class_from_name(acs_img, "NineD.Items", "BagItem");
+      g_fn_eq_ctor            = (fn_v_p)resolve_method_ptr(acs_img, "NineD.Items", "Equipment", ".ctor", 0);
+      g_fn_eq_place           = (fn_eq_place)resolve_method_ptr(acs_img, "NineD.Items", "Equipment", "Place", 2);
+      g_fn_bi_ctor            = (fn_v_p)resolve_method_ptr(acs_img, "NineD.Items", "BagItem", ".ctor", 0);
+
+      void *cr_cls = g_il2cpp.class_from_name(acs_img, "NineD.FrontEnd", "CharacterRecord");
+      void *fe_cls = g_il2cpp.class_from_name(acs_img, "NineD.FrontEnd", "FrontEndFlow");
+      if (g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset) {
+        void *f;
+        if (cr_cls) {
+          f = g_il2cpp.class_get_field_from_name(cr_cls, "name");         if (f) g_cr_off_name          = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(cr_cls, "female");       if (f) g_cr_off_female        = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(cr_cls, "weaponId");     if (f) g_cr_off_weapon_id     = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(cr_cls, "weaponRefine"); if (f) g_cr_off_weapon_refine = g_il2cpp.field_get_offset(f);
+        }
+        if (fe_cls) {
+          f = g_il2cpp.class_get_field_from_name(fe_cls, "_selModels");   if (f) g_fe_off_sel_models    = g_il2cpp.field_get_offset(f);
+        }
+        if (g_bi_cls) {
+          f = g_il2cpp.class_get_field_from_name(g_bi_cls, "qty");        if (f) g_bi_off_qty_fe        = g_il2cpp.field_get_offset(f);
+        }
+      }
+      uintptr_t fn_fe_bsm = resolve_method_ptr(acs_img, "NineD.FrontEnd", "FrontEndFlow", "BuildSlotModel", 2);
+      if (fn_fe_bsm) {
+        g_orig_fe_build_slot_model = (fn_fe_build_slot)hook_arm64_trampoline(fn_fe_bsm, (uintptr_t)hk_fe_build_slot_model);
+        if (g_orig_fe_build_slot_model) vfx_h++;
+      }
+
+      /* 3C. Peace <-> Battle Stance Transition */
+      int stance_h = 0;
+      g_fn_pbm_clip      = (fn_pbm_clip)resolve_method_ptr(acs_img, "NineD.Player", "PlayerBattleMode", "Clip", 1);
+      g_fn_pbm_play_then = (fn_pbm_play_then)resolve_method_ptr(acs_img, "NineD.Player", "PlayerBattleMode", "PlayThen", 4);
+      g_fn_profile_clan  = (fn_i32_0)resolve_method_ptr(acs_img, "NineD.Interact", "PlayerProfile", "get_Clan", 0);
+      g_fn_mb_start_coro = (fn_mb_start_coro)resolve_method_ptr_param_substr(
+          core_img, "UnityEngine", "MonoBehaviour", "StartCoroutine", 1, 0, "IEnumerator");
+      if (anim_img)
+        g_fn_anim_crossfade_sf = (fn_anim_crossfade_sf)resolve_method_ptr_param_substr(
+            anim_img, "UnityEngine", "Animator", "CrossFadeInFixedTime", 2, 0, "String");
+      void *pbm_cls = g_il2cpp.class_from_name(acs_img, "NineD.Player", "PlayerBattleMode");
+      void *sr_cls2 = g_il2cpp.class_from_name(acs_img, "NineD.Skills", "SkillRuntime");
+      if (g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset) {
+        void *f;
+        if (pbm_cls) {
+          f = g_il2cpp.class_get_field_from_name(pbm_cls, "_skills");        if (f) g_pbm_off_skills      = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(pbm_cls, "_drawCo");        if (f) g_pbm_off_draw_co     = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(pbm_cls, "_appliedSet");    if (f) g_pbm_off_applied_set = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(pbm_cls, "_appliedGender"); if (f) g_pbm_off_applied_gen = g_il2cpp.field_get_offset(f);
+        }
+        if (sr_cls2) {
+          f = g_il2cpp.class_get_field_from_name(sr_cls2, "animator");       if (f) g_sr_off_animator     = g_il2cpp.field_get_offset(f);
+        }
+      }
+      uintptr_t fn_pbm_ac = resolve_method_ptr(acs_img, "NineD.Player", "PlayerBattleMode", "ApplyClips", 2);
+      if (fn_pbm_ac) {
+        g_orig_pbm_apply_clips = (fn_pbm_apply_clips)hook_arm64_trampoline(fn_pbm_ac, (uintptr_t)hk_pbm_apply_clips);
+        if (g_orig_pbm_apply_clips) stance_h++;
+      }
+
+      /* 3D. Offline NPC Shop Buy & Sell */
+      int npc_h = 0;
+      g_fn_npc_svc_buy     = (fn_npc_svc_buy)resolve_method_ptr(acs_img, "NineD.Npc", "NpcServices", "Buy", 4);
+      g_fn_npc_svc_sell    = (fn_npc_svc_sell)resolve_method_ptr(acs_img, "NineD.Npc", "NpcServices", "Sell", 3);
+      g_fn_ndw_msg         = (fn_msg_str)resolve_method_ptr(acs_img, "NineD.Npc", "NpcDialogWindow", "Msg", 1);
+      g_fn_ndw_refresh     = (fn_v_p)resolve_method_ptr(acs_img, "NineD.Npc", "NpcDialogWindow", "Refresh", 0);
+      g_fn_gs_error        = (fn_v_0)resolve_method_ptr(acs_img, "NineD.Audio", "GameSounds", "Error", 0);
+      g_fn_gs_money_pay    = (fn_v_0)resolve_method_ptr(acs_img, "NineD.Audio", "GameSounds", "MoneyPay", 0);
+      g_fn_gs_money_reward = (fn_v_0)resolve_method_ptr(acs_img, "NineD.Audio", "GameSounds", "MoneyQuestReward", 0);
+      void *ndw_cls = g_il2cpp.class_from_name(acs_img, "NineD.Npc", "NpcDialogWindow");
+      if (ndw_cls && g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset) {
+        void *f;
+        f = g_il2cpp.class_get_field_from_name(ndw_cls, "_player");   if (f) g_ndw_off_player    = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(ndw_cls, "_shopType"); if (f) g_ndw_off_shop_type = g_il2cpp.field_get_offset(f);
+      }
+      if (g_fn_npc_svc_buy)
+        npc_h += hook_by_name(acs_img, "NineD.Npc", "NpcDialogWindow", "DoBuy", 2, (void *)hk_npc_do_buy);
+      if (g_fn_npc_svc_sell)
+        npc_h += hook_by_name(acs_img, "NineD.Npc", "NpcDialogWindow", "DoSell", 2, (void *)hk_npc_do_sell);
+
+      LOGI("il2cpp", "v1.0.1 fixes active: audio(%d/4 fem=%zu 2d=%p addc=%p asTy=%p srPs=%p) char_vfx(%d/1 cloth=%p aura=%p) stance(%d/1 cf=%p) npc_shop(%d/2)",
+           audio_h, g_ca_off_female, (void *)g_fn_as_play_oneshot,
+           (void *)g_fn_go_add_comp, g_as_type_obj, (void *)g_orig_sr_play_sound,
+           vfx_h, (void *)g_fn_cloth_refine_spawn, (void *)g_fn_setbonus_aura,
+           stance_h, (void *)g_fn_anim_crossfade_sf, npc_h);
+    }
   }
   LOGI("il2cpp", "Hooked %d/10 offline/backend/hud/camera/mob/warp Assembly-CSharp methods", game_hooked);
 
@@ -4061,6 +5163,12 @@ int nd_il2cpp_bind(so_module *il2cpp) {
     { "il2cpp_gchandle_new",                (uintptr_t *)&g_il2cpp.gchandle_new },
     { "il2cpp_gchandle_get_target",         (uintptr_t *)&g_il2cpp.gchandle_get_target },
     { "il2cpp_gchandle_free",               (uintptr_t *)&g_il2cpp.gchandle_free },
+    { "il2cpp_object_new",                  (uintptr_t *)&g_il2cpp.object_new },
+    { "il2cpp_class_get_methods",           (uintptr_t *)&g_il2cpp.class_get_methods },
+    { "il2cpp_method_get_param_count",      (uintptr_t *)&g_il2cpp.method_get_param_count },
+    { "il2cpp_method_get_param",            (uintptr_t *)&g_il2cpp.method_get_param },
+    { "il2cpp_method_get_name",             (uintptr_t *)&g_il2cpp.method_get_name },
+    { "il2cpp_type_get_name",               (uintptr_t *)&g_il2cpp.type_get_name },
   };
 
   int bound = 0;

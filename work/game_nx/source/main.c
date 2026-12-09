@@ -473,7 +473,7 @@ int main(int argc, char *argv[]) {
   svcGetInfo(&mem_used,  InfoType_UsedMemorySize,  CUR_PROCESS_HANDLE, 0);
   extern char *fake_heap_start, *fake_heap_end;
 
-  LOGI("boot", "=== 9dragons_nx v0.1 (9D Origin %s, Unity 6000.3.27f1, built %s %s) ===",
+  LOGI("boot", "=== 9dragons_nx v1.0.1 (9D Origin %s, Unity 6000.3.27f1, built %s %s) ===",
        CS_VERSION_NAME, __DATE__, __TIME__);
   cp_root_report(argc, argv);
   LOGI("boot", "chdir(%s)=%d, HOS=%u.%u.%u, Mode=%s (%dx%d), Applet=%s",

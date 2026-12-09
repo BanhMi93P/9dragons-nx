@@ -46,6 +46,8 @@ long __pread_chk_fake(int fd, void *buf, size_t count, long off, size_t buflen);
 long ra_pread_fd(int fd, void *buf, size_t count, long off);
 void ra_sync_and_detach(int fd);
 void ra_get_stats(uint64_t *hits, uint64_t *fills, uint64_t *bytes_sd);
+void ra_prefetch_start(void);
+void ra_prefetch_stop(void);
 
 /* GL ASTC timing wrappers & lock-free I/O/GL/HTTP telemetry */
 void nd_glCompressedTexImage2D(uint32_t target, int32_t level, uint32_t internalformat,

@@ -36,6 +36,30 @@ static const char *item_cat_name(int k) {
   return g_admin.lang ? ITEM_CATS_EN[k] : ITEM_CATS_VI[k];
 }
 
+static const char *CLAN_FILTERS_VI[] = {
+  "Tất cả", "Cái Bang", "Bí Cung", "Thiếu Lâm", "Lục Lâm", "Võ Đang", "Ma Giáo", "Mọi phái"
+};
+static const char *CLAN_FILTERS_EN[] = {
+  "All", "Beggars", "Sacred", "Shaolin", "Thieves", "Wu-Tang", "Demon", "Any Clan"
+};
+#define NUM_CLAN_FILTERS ((int)(sizeof(CLAN_FILTERS_VI) / sizeof(CLAN_FILTERS_VI[0])))
+static const char *clan_filter_name(int k) {
+  if (k < 0 || k >= NUM_CLAN_FILTERS) k = 0;
+  return g_admin.lang ? CLAN_FILTERS_EN[k] : CLAN_FILTERS_VI[k];
+}
+
+static const char *GENDER_FILTERS_VI[] = {
+  "Tất cả", "Nam", "Nữ", "Chung"
+};
+static const char *GENDER_FILTERS_EN[] = {
+  "All", "Male", "Female", "Unisex"
+};
+#define NUM_GENDER_FILTERS ((int)(sizeof(GENDER_FILTERS_VI) / sizeof(GENDER_FILTERS_VI[0])))
+static const char *gender_filter_name(int k) {
+  if (k < 0 || k >= NUM_GENDER_FILTERS) k = 0;
+  return g_admin.lang ? GENDER_FILTERS_EN[k] : GENDER_FILTERS_VI[k];
+}
+
 static const int CLAN_IDS[] = { 0, 1, 2, 3, 4, 5, 6 };
 #define NUM_CLANS 7
 
@@ -45,7 +69,7 @@ static const char *EV_TYPES[] = { "milestone", "boss", "festival", "refine", "co
 #define MAX_HIT 96
 typedef struct {
   int x, y, w, h;
-  int kind; /* 1=tab, 2=row, 3=hdr_save, 4=hdr_char, 5=subtab, 6=btn_x, 7=btn_y, 8=modal_row, 9=modal_close, 10=modal_act, 11=pick_cat */
+  int kind; /* 1=tab, 2=row, 3=hdr_save, 4=hdr_char, 5=subtab, 6=btn_x, 7=btn_y, 8=modal_row, 9=modal_close, 10=modal_act, 11=pick_cat, 12=lang, 13=pick_clan, 14=pick_gender */
   int arg;
 } HitBox;
 
@@ -164,6 +188,18 @@ static int filter_items(int *out_idx, int max_out) {
       if (!it->is_set) continue;
     } else if (cat > 0 && cat < NUM_ITEM_CATS) {
       if ((int)it->group != cat) continue;
+    }
+    if (g_ui.m_clan_filter >= 1 && g_ui.m_clan_filter <= 6) {
+      if ((int)it->clan != g_ui.m_clan_filter) continue;
+    } else if (g_ui.m_clan_filter == 7) {
+      if (it->clan != 0) continue;
+    }
+    if (g_ui.m_gender_filter == 1) {
+      if (it->gender != 1) continue;
+    } else if (g_ui.m_gender_filter == 2) {
+      if (it->gender != 2) continue;
+    } else if (g_ui.m_gender_filter == 3) {
+      if (it->gender != 3 && it->gender != 0) continue;
     }
     if (g_ui.m_search[0]) {
       char idbuf[24];
@@ -393,6 +429,12 @@ static void draw_item_detail_card(int x, int y, int w, int h, const DbItem *db,
 static int filter_titles(int *out_idx, int max_out) {
   int cnt = 0;
   for (int i = 0; i < g_db_title_count && cnt < max_out; i++) {
+    int tc = g_db_titles[i].clan;
+    if (g_ui.m_clan_filter >= 1 && g_ui.m_clan_filter <= 6) {
+      if (tc != g_ui.m_clan_filter) continue;
+    } else if (g_ui.m_clan_filter == 7) {
+      if (tc >= 1 && tc <= 6) continue;
+    }
     if (g_ui.m_search[0] && !db_str_contains_fold(g_db_titles[i].name, g_ui.m_search)) continue;
     out_idx[cnt++] = i;
   }
@@ -887,6 +929,22 @@ static void handle_modal_input(uint64_t kdown, int tap, int sb_held, int tx, int
             return;
           }
         }
+        if (h->kind == 13 && (g_ui.modal == MODAL_ITEM_PICKER || g_ui.modal == MODAL_TITLE_PICKER)) {
+          if (h->arg >= 0 && h->arg < NUM_CLAN_FILTERS) {
+            g_ui.m_clan_filter = h->arg;
+            g_ui.m_sel = 0;
+            g_ui.m_scroll = 0;
+            return;
+          }
+        }
+        if (h->kind == 14 && g_ui.modal == MODAL_ITEM_PICKER) {
+          if (h->arg >= 0 && h->arg < NUM_GENDER_FILTERS) {
+            g_ui.m_gender_filter = h->arg;
+            g_ui.m_sel = 0;
+            g_ui.m_scroll = 0;
+            return;
+          }
+        }
       }
     }
   }
@@ -950,6 +1008,8 @@ static void handle_modal_input(uint64_t kdown, int tap, int sb_held, int tx, int
     int cnt = matches ? filter_items(matches, g_db_item_count) : 0;
     if (kdown & (HidNpadButton_Left | HidNpadButton_L))  { g_ui.m_cat_idx = (g_ui.m_cat_idx + NUM_ITEM_CATS - 1) % NUM_ITEM_CATS; g_ui.m_sel = 0; g_ui.m_scroll = 0; }
     if (kdown & (HidNpadButton_Right | HidNpadButton_R)) { g_ui.m_cat_idx = (g_ui.m_cat_idx + 1) % NUM_ITEM_CATS; g_ui.m_sel = 0; g_ui.m_scroll = 0; }
+    if (kdown & HidNpadButton_Minus) { g_ui.m_clan_filter = (g_ui.m_clan_filter + 1) % NUM_CLAN_FILTERS; g_ui.m_sel = 0; g_ui.m_scroll = 0; }
+    if (kdown & HidNpadButton_Plus)  { g_ui.m_gender_filter = (g_ui.m_gender_filter + 1) % NUM_GENDER_FILTERS; g_ui.m_sel = 0; g_ui.m_scroll = 0; }
     if (kdown & HidNpadButton_Up)    g_ui.m_sel--;
     if (kdown & HidNpadButton_Down)  g_ui.m_sel++;
     if (kdown & HidNpadButton_ZL)    g_ui.m_sel -= 9;
@@ -962,7 +1022,9 @@ static void handle_modal_input(uint64_t kdown, int tap, int sb_held, int tx, int
                       g_ui.m_search, g_ui.m_search, sizeof(g_ui.m_search), 48);
       g_ui.m_sel = 0; g_ui.m_scroll = 0;
     } else if (kdown & HidNpadButton_Y) {
-      g_ui.m_search[0] = '\0'; g_ui.m_cat_idx = 0; g_ui.m_sel = 0; g_ui.m_scroll = 0;
+      g_ui.m_search[0] = '\0'; g_ui.m_cat_idx = 0;
+      g_ui.m_clan_filter = 0; g_ui.m_gender_filter = 0;
+      g_ui.m_sel = 0; g_ui.m_scroll = 0;
     } else if ((kdown & HidNpadButton_A) && cnt > 0 && g_ui.m_sel < cnt) {
       const DbItem *it = &g_db_items[matches[g_ui.m_sel]];
       if (g_ui.item_dest == PICK_FOR_MAIL) {
@@ -992,18 +1054,26 @@ static void handle_modal_input(uint64_t kdown, int tap, int sb_held, int tx, int
   } else if (g_ui.modal == MODAL_TITLE_PICKER) {
     int *matches = malloc(sizeof(int) * (size_t)(g_db_title_count > 0 ? g_db_title_count : 1));
     int cnt = matches ? filter_titles(matches, g_db_title_count) : 0;
+    if (kdown & (HidNpadButton_Left | HidNpadButton_L)) {
+      g_ui.m_clan_filter = (g_ui.m_clan_filter + NUM_CLAN_FILTERS - 1) % NUM_CLAN_FILTERS;
+      g_ui.m_sel = 0; g_ui.m_scroll = 0;
+    }
+    if (kdown & (HidNpadButton_Right | HidNpadButton_R | HidNpadButton_Minus)) {
+      g_ui.m_clan_filter = (g_ui.m_clan_filter + 1) % NUM_CLAN_FILTERS;
+      g_ui.m_sel = 0; g_ui.m_scroll = 0;
+    }
     if (kdown & HidNpadButton_Up)   g_ui.m_sel--;
     if (kdown & HidNpadButton_Down) g_ui.m_sel++;
     if (kdown & HidNpadButton_ZL)   g_ui.m_sel -= 10;
     if (kdown & HidNpadButton_ZR)   g_ui.m_sel += 10;
-    scroll_list_by(cnt, 11, &g_ui.m_sel, &g_ui.m_scroll, scroll_rows);
-    if (sb_held) scrub_list_to_y(cnt, 11, &g_ui.m_sel, &g_ui.m_scroll, ty);
-    clamp_list(cnt, 11, &g_ui.m_sel, &g_ui.m_scroll);
+    scroll_list_by(cnt, 10, &g_ui.m_sel, &g_ui.m_scroll, scroll_rows);
+    if (sb_held) scrub_list_to_y(cnt, 10, &g_ui.m_sel, &g_ui.m_scroll, ty);
+    clamp_list(cnt, 10, &g_ui.m_sel, &g_ui.m_scroll);
     if (kdown & HidNpadButton_X) {
       swkbd_edit_text(TR("Tìm kiếm danh hiệu", "Search titles"), g_ui.m_search, g_ui.m_search, sizeof(g_ui.m_search), 48);
       g_ui.m_sel = 0; g_ui.m_scroll = 0;
     } else if (kdown & HidNpadButton_Y) {
-      g_ui.m_search[0] = '\0'; g_ui.m_sel = 0; g_ui.m_scroll = 0;
+      g_ui.m_search[0] = '\0'; g_ui.m_clan_filter = 0; g_ui.m_sel = 0; g_ui.m_scroll = 0;
     } else if ((kdown & HidNpadButton_A) && cnt > 0 && g_ui.m_sel < cnt) {
       const DbTitle *t = &g_db_titles[matches[g_ui.m_sel]];
       int slot = admin_add_title(t);
@@ -1092,6 +1162,7 @@ static void handle_modal_input(uint64_t kdown, int tap, int sb_held, int tx, int
       ev->gold = iv;
     } else if (g_ui.m_sel == 5 && a) {
       g_ui.item_dest = PICK_FOR_EVENT; g_ui.m_search[0] = '\0'; g_ui.m_cat_idx = 0;
+      g_ui.m_clan_filter = 0; g_ui.m_gender_filter = 0;
       g_ui.m_sel = 0; g_ui.m_scroll = 0; g_ui.modal = MODAL_ITEM_PICKER; return;
     } else if (g_ui.m_sel == 6 && (d || a)) {
       iv = ev->itemQty;
@@ -1123,6 +1194,7 @@ static void handle_modal_input(uint64_t kdown, int tap, int sb_held, int tx, int
       g_ui.mail_gold = iv < 0 ? 0 : iv;
     } else if (g_ui.m_sel == 4 && a) {
       g_ui.item_dest = PICK_FOR_MAIL; g_ui.m_search[0] = '\0'; g_ui.m_cat_idx = 0;
+      g_ui.m_clan_filter = 0; g_ui.m_gender_filter = 0;
       g_ui.m_sel = 0; g_ui.m_scroll = 0; g_ui.modal = MODAL_ITEM_PICKER; return;
     } else if (g_ui.m_sel == 5 && (d || a)) {
       int64_t iv = g_ui.mail_item_qty;
@@ -1254,14 +1326,17 @@ void ui_handle_input(uint64_t kdown, uint64_t kheld,
   } else if (t == TAB_TITLES) {
     if (kdown & HidNpadButton_Y) { g_ui.title_subtab = !g_ui.title_subtab; g_ui.sel[t] = 0; return; }
     if (kdown & HidNpadButton_X) {
-      g_ui.modal = MODAL_TITLE_PICKER; g_ui.m_search[0] = '\0'; g_ui.m_sel = 0; g_ui.m_scroll = 0; return;
+      g_ui.modal = MODAL_TITLE_PICKER; g_ui.m_search[0] = '\0'; g_ui.m_clan_filter = 0;
+      g_ui.m_sel = 0; g_ui.m_scroll = 0; return;
     }
     if (is_a || delta != 0) do_title_action(row, delta, is_a);
   } else if (t == TAB_ITEMS) {
     if (kdown & HidNpadButton_Y) { g_ui.item_subtab = (g_ui.item_subtab + 1) % 3; g_ui.sel[t] = 0; return; }
     if (kdown & HidNpadButton_X) {
       g_ui.item_dest = (ItemPickDest)g_ui.item_subtab;
-      g_ui.m_search[0] = '\0'; g_ui.m_cat_idx = 0; g_ui.m_sel = 0; g_ui.m_scroll = 0;
+      g_ui.m_search[0] = '\0'; g_ui.m_cat_idx = 0;
+      g_ui.m_clan_filter = 0; g_ui.m_gender_filter = 0;
+      g_ui.m_sel = 0; g_ui.m_scroll = 0;
       g_ui.modal = MODAL_ITEM_PICKER; return;
     }
     if (is_a && total > 0) {
@@ -1775,13 +1850,21 @@ static void draw_modal(void) {
   } else if (g_ui.modal == MODAL_ITEM_PICKER) {
     int *matches = malloc(sizeof(int) * (size_t)(g_db_item_count > 0 ? g_db_item_count : 1));
     int cnt = matches ? filter_items(matches, g_db_item_count) : 0;
-    char hdr[160];
-    snprintf(hdr, sizeof(hdr), TR("Kho Vật Phẩm (%d kết quả) — <%s>", "Item Catalog (%d results) — <%s>"), cnt, item_cat_name(g_ui.m_cat_idx));
-    gfx_text(&g_font20, mx + 18, my + 14, C_GOLD, hdr);
+    char hdr[192];
+    snprintf(hdr, sizeof(hdr),
+             TR("Kho Vật Phẩm (%d kết quả) — <%s | %s | %s>",
+                "Item Catalog (%d results) — <%s | %s | %s>"),
+             cnt, item_cat_name(g_ui.m_cat_idx),
+             clan_filter_name(g_ui.m_clan_filter),
+             gender_filter_name(g_ui.m_gender_filter));
+    gfx_text_trunc(&g_font20, mx + 18, my + 12, mw - 340, C_GOLD, hdr);
 
-    char sub[192];
-    snprintf(sub, sizeof(sub), TR("Từ khóa: \"%s\"   |   ◀▶/L/R: Đổi Tab   •   ZL/ZR: Cuộn Nhanh   •   [A] Thêm", "Query: \"%s\"   |   ◀▶/L/R: Category   •   ZL/ZR: Fast Scroll   •   [A] Add"), g_ui.m_search);
-    gfx_text_trunc(&g_font16, mx + 18, my + 44, mw - 360, C_MUTED, sub);
+    char sub[224];
+    snprintf(sub, sizeof(sub),
+             TR("Từ khóa: \"%s\"  |  ◀▶/L/R: Loại  •  [-]: Phái  •  [+]: Giới  •  ZL/ZR: Cuộn  •  [A]: Thêm",
+                "Query: \"%s\"  |  ◀▶/L/R: Type  •  [-]: Clan  •  [+]: Sex  •  ZL/ZR: Scroll  •  [A]: Add"),
+             g_ui.m_search);
+    gfx_text_trunc(&g_font16, mx + 18, my + 40, mw - 340, C_MUTED, sub);
 
     gfx_fill_rect(mx + mw - 310, my + 12, 105, 30, C_CARD);
     gfx_stroke_rect(mx + mw - 310, my + 12, 105, 30, 1, C_BLUE);
@@ -1793,21 +1876,56 @@ static void draw_modal(void) {
     gfx_text(&g_font16, mx + mw - 188, my + 17, C_ORANGE, TR("[Y] Đặt lại", "[Y] Reset"));
     add_hit(mx + mw - 198, my + 12, 102, 30, 10, 1);
 
-    /* Category tabs */
-    int tx = mx + 18, ty = my + 72;
+    /* Row 1: Category tabs */
+    int tx = mx + 18, ty = my + 66;
     for (int k = 0; k < NUM_ITEM_CATS; k++) {
       const char *cname = item_cat_name(k);
       int kw = gfx_measure(&g_font16, cname) + 22;
       int act = (k == g_ui.m_cat_idx);
-      gfx_fill_rect(tx, ty, kw, 30, act ? C_GOLD : C_CARD);
-      gfx_stroke_rect(tx, ty, kw, 30, 1, act ? C_GOLD : C_BORDER);
-      gfx_text(&g_font16, tx + 11, ty + 5, act ? C_BG : C_TEXT, cname);
-      add_hit(tx, ty, kw, 30, 11, k);
+      gfx_fill_rect(tx, ty, kw, 28, act ? C_GOLD : C_CARD);
+      gfx_stroke_rect(tx, ty, kw, 28, 1, act ? C_GOLD : C_BORDER);
+      gfx_text(&g_font16, tx + 11, ty + 4, act ? C_BG : C_TEXT, cname);
+      add_hit(tx, ty, kw, 28, 11, k);
       tx += kw + 8;
     }
 
-    int lx = mx + 18, ly = my + 114, lw = 694;
-    int dx = lx + lw + 18, dw = mw - 36 - lw - 18, dh = mh - 130;
+    /* Row 2: Clan & Gender filter pills */
+    int fx = mx + 18, fy = my + 100;
+    const char *clbl = TR("Phái:", "Clan:");
+    gfx_text(&g_font16, fx, fy + 4, C_MUTED, clbl);
+    fx += gfx_measure(&g_font16, clbl) + 8;
+    for (int k = 0; k < NUM_CLAN_FILTERS; k++) {
+      const char *fn = clan_filter_name(k);
+      int fw = gfx_measure(&g_font16, fn) + 16;
+      int act = (k == g_ui.m_clan_filter);
+      gfx_fill_rect(fx, fy, fw, 28, act ? C_ORANGE : C_CARD);
+      gfx_stroke_rect(fx, fy, fw, 28, 1, act ? C_ORANGE : C_BORDER);
+      gfx_text(&g_font16, fx + 8, fy + 4, act ? C_BG : C_TEXT, fn);
+      add_hit(fx, fy, fw, 28, 13, k);
+      fx += fw + 6;
+    }
+
+    fx += 12;
+    gfx_fill_rect(fx, fy + 3, 1, 22, C_BORDER);
+    fx += 12;
+
+    const char *glbl = TR("Giới:", "Sex:");
+    gfx_text(&g_font16, fx, fy + 4, C_MUTED, glbl);
+    fx += gfx_measure(&g_font16, glbl) + 8;
+    for (int g = 0; g < NUM_GENDER_FILTERS; g++) {
+      const char *gn = gender_filter_name(g);
+      int gw = gfx_measure(&g_font16, gn) + 16;
+      int act = (g == g_ui.m_gender_filter);
+      uint32_t acol = (g == 2) ? COL_RGB(235, 130, 195) : C_BLUE;
+      gfx_fill_rect(fx, fy, gw, 28, act ? acol : C_CARD);
+      gfx_stroke_rect(fx, fy, gw, 28, 1, act ? acol : C_BORDER);
+      gfx_text(&g_font16, fx + 8, fy + 4, act ? C_BG : C_TEXT, gn);
+      add_hit(fx, fy, gw, 28, 14, g);
+      fx += gw + 6;
+    }
+
+    int lx = mx + 18, ly = my + 136, lw = 694;
+    int dx = lx + lw + 18, dw = mw - 36 - lw - 18, dh = mh - 150;
     int y = ly;
     for (int i = g_ui.m_scroll; i < cnt && i < g_ui.m_scroll + 9; i++, y += 54) {
       const DbItem *it = &g_db_items[matches[i]];
@@ -1842,11 +1960,30 @@ static void draw_modal(void) {
   } else if (g_ui.modal == MODAL_TITLE_PICKER) {
     int *matches = malloc(sizeof(int) * (size_t)(g_db_title_count > 0 ? g_db_title_count : 1));
     int cnt = matches ? filter_titles(matches, g_db_title_count) : 0;
-    char hdr[160];
-    snprintf(hdr, sizeof(hdr), TR("Kho Danh Hiệu (%d kết quả) — [X] Tìm \"%s\" | [A] Ban & Gắn", "Title Catalog (%d results) — [X] Find \"%s\" | [A] Grant"), cnt, g_ui.m_search);
-    gfx_text(&g_font20, mx + 20, my + 18, C_GOLD, hdr);
-    int y = my + 64;
-    for (int i = g_ui.m_scroll; i < cnt && i < g_ui.m_scroll + 11; i++, y += 44) {
+    char hdr[192];
+    snprintf(hdr, sizeof(hdr),
+             TR("Kho Danh Hiệu (%d) — <%s> | [X] Tìm \"%s\" | [A] Ban",
+                "Title Catalog (%d) — <%s> | [X] Find \"%s\" | [A] Grant"),
+             cnt, clan_filter_name(g_ui.m_clan_filter), g_ui.m_search);
+    gfx_text_trunc(&g_font20, mx + 20, my + 16, mw - 120, C_GOLD, hdr);
+
+    int fx = mx + 20, fy = my + 50;
+    const char *clbl = TR("Phái:", "Clan:");
+    gfx_text(&g_font16, fx, fy + 4, C_MUTED, clbl);
+    fx += gfx_measure(&g_font16, clbl) + 8;
+    for (int k = 0; k < NUM_CLAN_FILTERS; k++) {
+      const char *fn = clan_filter_name(k);
+      int fw = gfx_measure(&g_font16, fn) + 16;
+      int act = (k == g_ui.m_clan_filter);
+      gfx_fill_rect(fx, fy, fw, 28, act ? C_ORANGE : C_CARD);
+      gfx_stroke_rect(fx, fy, fw, 28, 1, act ? C_ORANGE : C_BORDER);
+      gfx_text(&g_font16, fx + 8, fy + 4, act ? C_BG : C_TEXT, fn);
+      add_hit(fx, fy, fw, 28, 13, k);
+      fx += fw + 6;
+    }
+
+    int y = my + 88;
+    for (int i = g_ui.m_scroll; i < cnt && i < g_ui.m_scroll + 10; i++, y += 44) {
       const DbTitle *t = &g_db_titles[matches[i]];
       int sel = (i == g_ui.m_sel);
       gfx_fill_rect(mx + 20, y, mw - 40, 40, sel ? C_SEL : C_CARD);
@@ -1855,7 +1992,7 @@ static void draw_modal(void) {
       gfx_text_trunc(&g_font16, mx + 30, y + 10, mw - 60, sel ? C_GOLD : C_TEXT, line);
       add_hit(mx + 20, y, mw - 40, 40, 8, i);
     }
-    draw_scrollbar(mx + mw - 18, my + 64, 11 * 44 - 4, cnt, 11, g_ui.m_scroll);
+    draw_scrollbar(mx + mw - 18, my + 88, 10 * 44 - 4, cnt, 10, g_ui.m_scroll);
     free(matches);
   } else if (g_ui.modal == MODAL_ITEM_EDIT) {
     JsonVal *it = json_arr_get(current_item_arr(), (size_t)g_ui.edit_idx);

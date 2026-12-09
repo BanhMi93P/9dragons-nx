@@ -45,8 +45,9 @@ typedef struct {
   int64_t gold;
 } NdOfflineGrant;
 
-void nd_http_enqueue_grant(const char *cat, int32_t id, int32_t qty, int32_t rec, int64_t gold);
-int  nd_http_pop_grant(NdOfflineGrant *out);
-void nd_http_wait_idle(int min_grace_ms, int max_wait_ms);
+void  nd_http_enqueue_grant(const char *cat, int32_t id, int32_t qty, int32_t rec, int64_t gold);
+int   nd_http_pop_grant(NdOfflineGrant *out);
+void  nd_http_wait_idle(int min_grace_ms, int max_wait_ms);
+char *nd_http_read_char_save_by_name(const char *name, size_t *out_len);
 
 #endif /* ND_LOCAL_HTTP_H */

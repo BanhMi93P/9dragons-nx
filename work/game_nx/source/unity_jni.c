@@ -134,11 +134,11 @@ static char *unesc(char*s){ char*o=s,*w=s; for(;*o;o++){ if(*o=='\\'&&o[1]){o++;
 static void prefs_flush(void);
 
 static void prefs_seed_default_graphics(void) {
-  if (kv_get("9d_nx_gfx_def_v1")) return;
+  if (kv_get("9d_nx_gfx_def_v2")) return;
   kv_set('I', "9d_res",                        "2");
-  kv_set('I', "_xkern_terrainlod",             "25");
+  kv_set('I', "_xkern_terrainlod",             "50");
   kv_set('I', "_xkern_effectquality",          "75");
-  kv_set('I', "9d_msaa",                       "2");
+  kv_set('I', "9d_msaa",                       "1");
   kv_set('I', "9d_fps",                        "30");
   kv_set('I', "_xkern_reflection",             "1");
   kv_set('I', "9d_postfx",                     "1");
@@ -151,9 +151,9 @@ static void prefs_seed_default_graphics(void) {
   kv_set('I', "_xkern_lensflare",              "1");
   kv_set('I', "9d_look",                       "1");
   kv_set('I', "9d_gfx",                        "0");
-  kv_set('I', "9d_nx_gfx_def_v1",              "1");
+  kv_set('I', "9d_nx_gfx_def_v2",              "1");
   prefs_flush();
-  debugPrintf("[prefs] seeded default graphics preset v1\n");
+  debugPrintf("[prefs] seeded default graphics preset v2\n");
 }
 
 static void prefs_load(void){

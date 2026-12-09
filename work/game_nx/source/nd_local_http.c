@@ -2251,3 +2251,33 @@ void nd_http_wait_idle(int min_grace_ms, int max_wait_ms) {
   LOGI("http", "nd_http_wait_idle done in %d ms (socks=%d inflight=%d)",
        elapsed_ms, active_socks, inflight);
 }
+
+char *nd_http_read_char_save_by_name(const char *name, size_t *out_len) {
+  if (out_len) *out_len = 0;
+  if (!name || !name[0]) return NULL;
+
+  int64_t cid = 0;
+  mutexLock(&g_net_mtx);
+  store_load_once();
+  for (int i = 0; i < g_store.char_count; i++) {
+    if (strcmp(g_store.chars[i].name, name) == 0) {
+      cid = g_store.chars[i].id;
+      break;
+    }
+  }
+  if (cid <= 0) {
+    for (int i = 0; i < g_store.char_count; i++) {
+      if (strcasecmp(g_store.chars[i].name, name) == 0) {
+        cid = g_store.chars[i].id;
+        break;
+      }
+    }
+  }
+  mutexUnlock(&g_net_mtx);
+
+  if (cid <= 0) return NULL;
+  char fname[64], path[320];
+  snprintf(fname, sizeof(fname), "char_%lld.json", (long long)cid);
+  saves_path(fname, path, sizeof(path));
+  return read_save_json_recovered(path, out_len);
+}

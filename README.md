@@ -18,15 +18,15 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
   - Hiển thị animation đếm ngược hồi dược phẩm đồng bộ trên toàn bộ các ô thuốc cùng loại trong ba lô.
   - Hiển thị đếm ngược hồi chiêu võ công và đồng bộ điểm kinh nghiệm võ công (`SkillExp.ExpRate`).
   - Bổ sung đồng bộ điểm Huyết (`BloodPointHud`), Nộ khí (`Fury`), cơ chế `HoaHauDan`, thẻ đổi tên/vé (`ChangeTickets`, `RenameCard`) và fix khung hiển thị ô quà (`GameWindows.TryPearl`).
-- **Thiết Lập Đồ Họa Mặc Định Tối Ưu**: Tự động áp dụng cấu hình đồ họa tối ưu cho Switch (`Độ phân giải Cao`, `30 FPS`, `MSAA 2x`, `Bloom`, `Bóng nhân vật`) ngay lần chạy đầu tiên (`prefs.kv`).
+- **Thiết Lập Đồ Họa Mặc Định Tối Ưu**: Tự động áp dụng cấu hình đồ họa tối ưu cho Switch (`Độ phân giải Cao`, `Chất lượng địa hình Trung`, `Chất lượng hiệu ứng Cao`, `Khử răng cưa Tắt`, `30 FPS`, `Hậu kỳ / Bloom`, `Bóng nhân vật`) ngay lần chạy đầu tiên (`prefs.kv`).
 - **Màn Hình Khởi Động 3 Giây Mã Hóa**: Hiển thị ảnh khởi động 3 giây trước khi nạp Unity runtime.
 
 ### Công Cụ Admin (`9d_admin.nro`)
 - **Song Ngữ Việt / Anh**: Chuyển đổi ngôn ngữ tức thì bằng nút **`R3`** (ấn cần Analog phải), chạm nút **`[VI] R3` / `[EN] R3`** trên thanh tiêu đề hoặc dòng đầu tiên trong tab **Hệ Thống / System**; tự động lưu tùy chọn vào `admin_lang.cfg`.
 - **7 Tab Quản Lý Toàn Diện**:
   - **Nhân Vật (`Char`)**: Tạo mới, nhân bản, chuyển đổi, đổi tên (hỗ trợ tiếng Việt Unicode), dịch chuyển map, chỉnh Level, EXP, Bạc, Kim Long, điểm tiềm năng/thành tựu, HP/MP, nội ngoại thương, Huyết điểm, mở rộng ô túi & kho.
-  - **Danh Hiệu (`Title`)**: Chỉnh Thiện Danh, Ác Danh, rửa Ác Danh, PK Thắng/Thua và duyệt ban toàn bộ 656 danh hiệu.
-  - **Vật Phẩm (`Bag`)**: Quản lý Hành Trang, Đang Mặc, Kho Tài Khoản; tìm kiếm kho vật phẩm kèm icon (`items_vi.tsv` + `icons.bin`) để thêm/cường hóa/đục lỗ/xóa đồ.
+  - **Danh Hiệu (`Title`)**: Chỉnh Thiện Danh, Ác Danh, rửa Ác Danh, PK Thắng/Thua và duyệt ban toàn bộ 656 danh hiệu (có bộ lọc theo **Phái**).
+  - **Vật Phẩm (`Bag`)**: Quản lý Hành Trang, Đang Mặc, Kho Tài Khoản; tìm kiếm kho vật phẩm kèm icon (`items_vi.tsv` + `icons.bin`) hỗ trợ lọc theo **Phái (`[-]`)** và **Giới tính (`[+]`)** để thêm/cường hóa/đục lỗ/xóa đồ.
   - **Server (`Server`)**: Tùy chỉnh tỉ lệ EXP quái, EXP võ công, tỉ lệ rơi đồ/bạc, tỉ lệ cường hóa & chống vỡ/tụt cấp, giới hạn cấp, thời gian hồi sinh quái & Boss (`mod_rates.json`).
   - **Admin (`GM`)**: Mở khóa bảng GM gốc trong game, Bất tử, Khóa HP/MP, 1 Hit Max Damage, Không Hồi Chiêu, Không tăng độc dược, Tự nhặt đồ, tốc độ chạy/game, và gửi thư kèm quà vào Hòm Thư.
   - **Sự Kiện (`Event`)**: Bật/tắt hoặc chỉnh sửa phần thưởng và giftcode của các sự kiện offline.
@@ -62,6 +62,7 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 | **`B`** | Quay lại / đóng hộp thoại |
 | **`X`** | Thêm mới / mở kho vật phẩm / kho danh hiệu / soạn thư / nhập từ khóa tìm kiếm trong hộp thoại |
 | **`Y`** | Chuyển tab phụ (Hành Trang ↔ Đang Mặc ↔ Kho TK; Thiện Danh ↔ Danh Hiệu; Quyền GM ↔ Hòm Thư) hoặc thao tác nhanh (nạp Gói VIP ở tab Nhân Vật, đặt lại bộ lọc tìm kiếm) |
+| **`L` / `R`** / **`-` / `+`** (trong hộp thoại tìm kiếm) | Khi mở Kho Vật Phẩm / Danh Hiệu: nhấn **`[-]`** (hoặc chạm) để lọc theo **Phái**, nhấn **`[+]`** để lọc theo **Giới tính**, hoặc dùng **`L` / `R`** để chuyển bộ lọc |
 | **`ZL`** | Mở hộp thoại Quản Lý Nhân Vật (`A` Chọn, `X` Tạo mới, `Y` Nhân bản, `-` Xóa) |
 | **`R3` (Ấn Analog Phải)** hoặc chạm **`[VI] R3` / `[EN] R3`** | Đổi ngôn ngữ giao diện **Tiếng Việt ↔ English** (tự động lưu vào `admin_lang.cfg`) |
 | **`+` (Plus)** | Lưu toàn bộ thay đổi xuống thẻ nhớ (`saves/`) |
@@ -70,11 +71,27 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 
 ---
 
+## Thay Đổi Phiên Bản v1.0.1
+
+### Game Client (`9dragons_nx.nro` — NACP `1.0.1`)
+- **Sửa lỗi Âm thanh Chiến đấu & Tự động đánh (Đao / Kỹ năng)**: Khắc phục tình trạng đánh trúng quái nhưng phát âm thanh vù gió như đánh hụt (cả khi đánh tay và khi treo Auto với vũ khí Đao / chiêu thức), sửa nhân vật nữ phát nhầm giọng nam (`CombatAudio.female`), tạo kênh `AudioSource` 2D ổn định và đảm bảo âm thanh chạy **Khinh Công** lặp liền mạch không bị ngắt nhịp.
+- **Hiển thị đầy đủ Hiệu ứng ở Màn hình Chọn Nhân vật**: Hiển thị trọn vẹn hào quang cường hóa vũ khí (gồm cả cộng + cực hạn), hiệu ứng cường hóa trang phục (`Clothes >= +7`) và hiệu ứng hào quang đủ bộ set ngoài sảnh chọn nhân vật.
+- **Animation Chuyển Thế Hòa Bình ↔ Chiến Đấu**: Bổ sung động tác rút/thu vũ khí mượt mà theo môn phái/giới tính/vũ khí khi bật tắt chế độ chiến đấu.
+- **Sửa lỗi Mua / Bán Shop NPC Offline**: Xử lý trực tiếp thao tác mua và bán vật phẩm tại cửa hàng NPC (không còn báo lỗi *"Chưa kết nối máy chủ."*), tự đồng bộ tiền, âm thanh và lưu nhân vật.
+- **Khóa Chéo Vận Công ↔ Khinh Công**: Chặn kích hoạt Khinh Công khi đang Vận Công và ngược lại (hỗ trợ cả nút tay cầm `ZR`/`ZL`, HUD cảm ứng và QuickBar), tránh xung đột trạng thái; bấm lại chính trạng thái đang bật để tắt bình thường.
+- **Tối Ưu Hiệu Năng, Tải Map & Chống Khựng Lần Đầu**: Khôi phục đầy đủ `5/5` hook đếm ngược hồi chiêu (`ADRP` relocation), nâng cache `data_pack.bin` lên `128 MB`, thay bộ đệm đọc file bằng block cache `64 KB` bền vững (`512 KB` read-ahead tuần tự) kèm bộ nạp nền RAM tự động cho 14 gói bundle hành động (`~320.5 MB`), giúp loại bỏ hiện tượng khựng `~1.5 giây` ở lần đầu rút vũ khí / tấn công / dùng chiêu / khinh công / vận khí và tăng tốc tải map.
+- **Đồ Họa Mặc Định v2**: Điều chỉnh cấu hình mặc định mượt hơn trên Switch (`Địa hình Trung`, `Khử răng cưa Tắt`, giữ `Độ phân giải Cao`, `Hiệu ứng Cao`, `30 FPS`).
+
+### Công Cụ Admin (`9d_admin.nro`)
+- **Bộ Lọc Theo Phái & Giới Tính**: Mở rộng nhận diện môn phái trong dữ liệu vật phẩm (`994` vật phẩm gắn thẻ môn phái rõ ràng trên tổng số `7,797` món), bổ sung thanh lọc song ngữ Việt/Anh theo **Phái** (`[-]`) và **Giới tính** (`[+]`) trong **Kho Vật Phẩm**, cùng bộ lọc **Phái** trong **Kho Danh Hiệu**.
+
+---
+
 ## Hướng Dẫn Cài Đặt (Từ Release)
 
-Tải **cả 2** file nén tại trang [Releases](../../releases):
-1. `9dragons_nx_v1.0.0_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
-2. `9dragons_nx_v1.0.0_packs.zip` — gồm gói dữ liệu map/model (`assets/packs/`).
+Tải **cả 2** file nén mới nhất tại trang [Releases](../../releases) (nếu đang nâng cấp từ `v1.0.0`, chỉ cần tải **`9dragons_nx_v1.0.1_base.zip`**):
+1. `9dragons_nx_v1.0.1_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
+2. `9dragons_nx_v1.0.1_packs.zip` — gồm gói dữ liệu map/model (`assets/packs/`).
 
 Giải nén cả 2 file vào **thư mục gốc của thẻ nhớ Switch (`sdmc:/`)**, chọn ghi đè/gộp thư mục khi được hỏi để có cấu trúc như sau:
 
