@@ -55,8 +55,10 @@ extern void  __real_free(void *p);
  * ASTC/ETC2 enabled (hw_astc=1), compressed textures stay 3.5-8 bpp instead of
  * expanding 9x to RGBA8888, so 512 MB covers all scenes with generous margin
  * while leaving ~448 MB extra newlib headroom for heap/OC. */
+/* 384 MB covers base scenes while reclaiming +128 MB contiguous newlib RAM for
+ * Unity/OC & heavy zones; transient spills fall back cleanly to newlib page-aligned alloc. */
 #define GPUA_BYTES_SW ((size_t)960 * 1024 * 1024)
-#define GPUA_BYTES_HW ((size_t)640 * 1024 * 1024)
+#define GPUA_BYTES_HW ((size_t)384 * 1024 * 1024)
 #define GPUA_FLOOR ((size_t)96 * 1024 * 1024)
 /* Below this, newlib is fine: small allocations do not cause the large-run
  * fragmentation this arena exists to prevent. */

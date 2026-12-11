@@ -17,6 +17,13 @@ uintptr_t dynlib_find_export(const char *name);  /* search shim table (for dlsym
 extern size_t dynlib_numfunctions;
 
 void update_imports(void);
+void nd_glCompileShader(unsigned int sh);
+void nd_glLinkProgram(unsigned int prog);
+void nd_glTexImage2D(unsigned int target, int level, int internalformat,
+                     int width, int height, int border,
+                     unsigned int format, unsigned int type, const void *pixels);
+void nd_glTexStorage2D(unsigned int target, int levels, unsigned int internalformat,
+                       int width, int height);
 
 // relocate `mod` and resolve its imports against dynlib_functions[] (and the
 // other already-loaded modules). Used for both libc++_shared.so and libcrx.so.

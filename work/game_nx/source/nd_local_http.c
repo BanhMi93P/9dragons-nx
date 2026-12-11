@@ -2,6 +2,7 @@
  *                    dispatcher + atomic SD card persistence under saves/.
  */
 #include "nd_local_http.h"
+#include "nd_il2cpp.h"
 #include "config.h"
 #include "nd_config.h"
 #include "debug_log.h"
@@ -1125,12 +1126,19 @@ static int nd_http_dispatch(const char *method, const char *raw_path,
         char *raw = read_save_json_recovered(spath, &flen);
         if (!raw || flen == 0) {
           free(raw);
+          nd_il2cpp_set_loaded_fury(0, 0);
           snprintf(num, sizeof(num),
                    "{\"characterId\":%lld,\"revision\":0,\"data\":\"\",\"savedAt\":0}",
                    (long long)cid);
           sb_append_cstr(out_body, num);
           LOGI("http", "Load save id=%lld -> new character (empty)", (long long)cid);
           return 200;
+        }
+        {
+          int64_t fval = 0, fmode = 0;
+          json_get_i64(raw, flen, "furyVal", &fval);
+          json_get_i64(raw, flen, "furyMode", &fmode);
+          nd_il2cpp_set_loaded_fury((int32_t)fval, (int32_t)fmode);
         }
         int64_t rev = cs ? cs->revision : 1;
         int64_t ts  = cs ? cs->updatedAt : now;
@@ -1164,6 +1172,35 @@ static int nd_http_dispatch(const char *method, const char *raw_path,
              (long long)cid, body_len, dlen);
         sb_append_cstr(out_body, "{\"error\":\"InvalidSaveData\"}");
         return 400;
+      }
+      if (!find_json_key(save_data, dlen, "furyVal")) {
+        int32_t fval = 0, fmode = 0;
+        nd_il2cpp_get_fury_save(&fval, &fmode);
+        size_t rbrace = dlen;
+        while (rbrace > 0 && save_data[rbrace - 1] != '}') rbrace--;
+        if (rbrace > 0 && save_data[rbrace - 1] == '}') {
+          size_t prev = rbrace - 1;
+          while (prev > 0 && isspace((unsigned char)save_data[prev - 1])) prev--;
+          int need_comma = (prev > 0 && save_data[prev - 1] != '{');
+          char fbuf[64];
+          int fl = snprintf(fbuf, sizeof(fbuf), "%s\"furyVal\":%d,\"furyMode\":%d}",
+                            need_comma ? "," : "", (int)fval, (int)fmode);
+          if (fl > 0) {
+            char *patched = malloc(prev + (size_t)fl + 1u);
+            if (patched) {
+              memcpy(patched, save_data, prev);
+              memcpy(patched + prev, fbuf, (size_t)fl);
+              patched[prev + (size_t)fl] = '\0';
+              if (is_valid_json_object(patched, prev + (size_t)fl)) {
+                free(save_data);
+                save_data = patched;
+                dlen = prev + (size_t)fl;
+              } else {
+                free(patched);
+              }
+            }
+          }
+        }
       }
       int wrc = write_atomic_file(spath, save_data, dlen);
       free(save_data);

@@ -26,4 +26,8 @@ void nd_il2cpp_try_install_runtime_hooks(void);
 /* Placeholder for Phase 3/4 runtime rate & GM application after il2cpp_init(). */
 void nd_il2cpp_apply_rates(const NdModRates *rates);
 
+/* Fury (%) save/load bridge with nd_local_http.c */
+void nd_il2cpp_get_fury_save(int32_t *out_val, int32_t *out_mode);
+void nd_il2cpp_set_loaded_fury(int32_t val, int32_t mode);
+
 #endif /* ND_IL2CPP_H */

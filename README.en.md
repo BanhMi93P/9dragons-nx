@@ -23,10 +23,11 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 
 ### Admin & Save Editor Tool (`9d_admin.nro`)
 - **Bilingual UI (Vietnamese / English)**: Switch anytime via **`R3`** (Right Stick click), tapping `[VI] R3` / `[EN] R3` in the header, or row 0 in the **System** tab; language choice persists in `admin_lang.cfg`.
+- **Desktop Save Editor (`9D_SaveEditor_PC.exe`)**: Windows desktop companion opening your `saves/` folder directly, inheriting all Switch Admin Tool features with drag-and-drop support, quality-colored item names, and fast multi-select operations.
 - **7 Management Tabs**:
   - **Character (`Char`)**: Create, clone, switch, rename (Unicode), teleport across maps, edit Level, EXP, Gold, Cash (Kim Long), stats, HP/MP, injuries, Blood Points, bag & storage slots.
   - **Titles (`Title`)**: Edit Fame/Infamy tiers, PK Wins/Losses, and browse/grant any of 656 game titles (with **Clan** filter).
-  - **Items (`Bag`)**: Inspect Bag, Worn, and Account Storage; search the full item catalog (`items_vi.tsv` + embedded icons `icons.bin`) with **Clan (`[-]`)** & **Gender (`[+]`)** filters to spawn/refine/socket/delete items.
+  - **Items (`Bag`)**: Inspect Bag, Worn, and Account Storage with complete categories (**Weapon**, **Coat**, **Pants**, **Bracers**, **Boots**, **Accessory**, **Gear Sets** with full set bonuses, **Costumes**, **Manuals**, **Elixirs**, **Gems**, **Potions**, **Quest**, **Materials**, **Bags**), item quality colors & full accessory/costume stats, **Clan (`[-]`)** & **Gender (`[+]`)** filters, and **multi-select batch add/delete**.
   - **Server (`Server`)**: Tune EXP multipliers, skill EXP rate, drop rates, refine rate & break/downgrade protection, level cap, server phase, mob respawn, and boss room timers (`mod_rates.json`).
   - **Admin (`GM`)**: Toggle offline GM Panel, God Mode, Lock HP/MP, Max Damage, No Cooldown, No Elixir Toxicity, Auto Pickup, move speed, time scale, and compose/send system gift mails.
   - **Events (`Event`)**: Enable/disable or customize offline events and rewards.
@@ -71,6 +72,34 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 
 ---
 
+## Changelog — v1.0.4
+
+### Game Client (`9dragons_nx.nro` — NACP `1.0.4`)
+- **Fixed Clan Contribution**: Donating silver/items to your clan now works offline instead of showing *"No server connection."*
+- **Fixed Clan Skill Learning**: Characters meeting level requirements can now learn martial-arts skills properly, with skill category labels and required realm/level displayed accurately in the Skill Teach UI.
+- **Persistent Fury Percentage**: Fury gauge percentage is now saved and restored properly across game restarts.
+- **Fixed Unarmed Saber Bug**: Fixed certain Demon Clan Sabers causing the character to punch bare-handed instead of wielding the equipped weapon.
+- **NPC & Ambient Map Audio**: Added NPC healing and weapon-repair SFX, and fixed map ambient sound effects looping endlessly.
+- **NPC Dialog Joy-Con Navigation**: Added Left Stick / D-Pad navigation through NPC options (quests, shop, healing, forge/repair, talk, close) with **`A`** to confirm.
+- **Expanded Auto-Hunt Radius & Map Pack Support**: Increased auto-combat monster search radius, removed the experimental bot system for better stability/performance, improved scene memory cleanup between transitions, and added support for all 31 local map bundles.
+
+### Admin Tool (`9d_admin.nro`) & PC Save Editor (`9D_SaveEditor_PC.exe`)
+- **New Windows PC Save Editor (`9D_SaveEditor_PC.exe`)**: Edit the `saves/` folder directly on PC with bilingual EN/VI support and item **quality-tier colors** on weapon, gear, and costume names.
+- **Added Bracers Category & 7 New Item Tabs**: Added **Bracers** alongside **Manuals**, **Elixirs**, **Gems**, **Potions**, **Quest**, **Materials**, and **Bags**.
+- **Proper Resonance Gear Sets**: Separated complete matching **Gear Sets** with set resonance bonuses (add whole sets cleanly without mixed pieces).
+- **Multi-Select & Full Stat Inspection**: Supports multi-selecting items to batch-add or batch-delete from inventory/storage, displays full stats for Accessories and Costumes, fixes incorrect item icons, and filters out non-functional test items.
+
+### Data Pack — 20 New Maps Added (31 Maps Total)
+- **Main / Leveling / Town Maps**: Hangzhou (`Hàng Châu`), Datong (`Đại Đồng`), Liaodong (`Liêu Đông`), Nanchang (`Nam Xương`), Jinan (`Tế Nam`), Ba Wang Cave (`Bá Vương Động`), North Sea Ice Palace (`Bắc Hải Băng Cung`), Tibet (`Tây Tạng`), Loulan (`Lâu Lan`).
+- **Dungeon / Boss / Special Maps**: Valley of Hell (`Diêm Vương Cốc`), Black Clan (`Hắc Chu`), Golden King (`Kim Vương`), Golden Castle (`Hoàng Kim Thành`), Ice Prison (`Ngục Băng Giá`), PvP Arena (`Tỷ Võ Trường`), Hangzhou Boss (2 maps), Nanchang Boss (2 maps), Liaodong Boss.
+
+### Known Issues (To Be Fixed in Next Update)
+- **North Sea Ice Palace (`BacHai_Play`)** and **Tibet (`TayTang_Play`)** currently **crash** on Switch.
+- **Loulan**, **Kunlun Mountain**, **East Sacred Hall**, and **West Sacred Hall** are currently **inaccessible**.
+- These remaining map issues will be investigated and fixed in the next update.
+
+---
+
 ## Changelog — v1.0.3
 
 ### Game Client (`9dragons_nx.nro` — NACP remains `1.0.2`)
@@ -111,11 +140,13 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 
 ## Installation (Release Archives)
 
-Download **both** latest archives from the [Releases](../../releases) page (if upgrading from `v1.0.0` / `v1.0.1` / `v1.0.2`, only **`9dragons_nx_v1.0.3_base.zip`** is required):
-1. `9dragons_nx_v1.0.3_base.zip` — `9dragons_nx.nro`, `9d_admin.nro`, runtime `.so` libraries, fonts, configs, and base `assets/`.
-2. `9dragons_nx_v1.0.3_packs.zip` — packed game data (`assets/packs/`).
+Download the latest release archives from the [Releases](../../releases) page (please extract all 3 Switch archives so `vapk_index.txt` and all 20 newly added map packs stay in sync; the PC Save Editor archive is optional):
+1. `9dragons_nx_v1.0.4_base.zip` — `9dragons_nx.nro`, `9d_admin.nro`, runtime `.so` libraries, fonts, configs, and base `assets/`.
+2. `9dragons_nx_v1.0.4_packs_core.zip` — core game data bundles (UI, characters, skills, audio, items, shared assets).
+3. `9dragons_nx_v1.0.4_packs_maps.zip` — all **31 map bundles** (11 base maps + 20 newly added maps).
+4. `9dragons_nx_v1.0.4_pc_save_editor.zip` *(optional)* — **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) for editing your `saves/` folder on Windows.
 
-Extract both archives directly to the root of your Switch microSD card (`sdmc:/`), merging folders when prompted so the final layout is:
+Extract the Switch archives (`base`, `packs_core`, `packs_maps`) directly to the root of your Switch microSD card (`sdmc:/`), merging folders when prompted so the final layout is:
 
 ```text
 sdmc:/

@@ -57,41 +57,211 @@ typedef struct { uint32_t tag; char name[96]; } FakeClass;
 volatile int jni_quit_requested = 0;
 
 // ---------------------------------------------------------------------------
-// local reference registry (matches the engine's Push/PopLocalFrame brackets)
+// per-thread local reference registry + thread-safe global reference table
 // ---------------------------------------------------------------------------
+// JNI local references and Push/PopLocalFrame stacks are strictly per-thread.
+// Previously a single global locals[] / frames[] array was shared across all
+// Unity threads: thread B's PopLocalFrame() would sweep and free thread A's
+// newly allocated FakePriArray between NewByteArray() and NewGlobalRef(),
+// causing GetByteArrayElements() to see a freed/reused tag (!= TAG_PRIARR)
+// and return NULL -> crash at libunity.so+0x7fd184.
 
-#define MAX_LOCALS 1048576
-#define MAX_FRAMES 64
-static void *locals[MAX_LOCALS];
-static int locals_top = 0;
-static int frames[MAX_FRAMES];
-static int frame_top = 0;
-static Mutex locals_lock;
+#define TL_INIT_LOCALS 256
+#define TL_INIT_FRAMES 64
 
-static void *reg_local(void *ref) {
-  if (ref) {
-    mutexLock(&locals_lock);
-    if (locals_top < MAX_LOCALS)
-      locals[locals_top++] = ref;
-    mutexUnlock(&locals_lock);
-  }
-  return ref;
-}
+typedef struct {
+  void **locals;
+  int    locals_top;
+  int    locals_cap;
+  int   *frames;
+  int    frame_top;
+  int    frames_cap;
+} JniThreadLocals;
 
-// interned-string pool: the engine re-creates the same constant strings (class
-// names, the activity name) constantly; pool them by content so repeats don't
-// fill the local-ref table. Pooled strings are never reg_local'd, and free_ref
-// skips them (range check below).
+typedef struct {
+  uintptr_t key;   /* 0 = empty, 1 = tombstone */
+  uint32_t  count;
+} GlobalRefSlot;
+
+static Mutex pool_lock;
+static Mutex globals_lock;
+static GlobalRefSlot *g_globals = NULL;
+static int g_globals_cap = 0;
+static int g_globals_used = 0; /* live + tombstones */
+
+static pthread_key_t  g_tl_key;
+static pthread_once_t g_tl_once = PTHREAD_ONCE_INIT;
+
 #define MAX_ISTR 512
 static FakeString istr_pool[MAX_ISTR];
 static int istr_count = 0;
 
+/* MAX_IOBJ is defined below with iobj_pool */
+static void free_ref(void *ref);
+
+static int is_pooled_static_ref(const void *ref);
+
+static uint64_t ptr_hash(uintptr_t p) {
+  uint64_t x = (uint64_t)p;
+  x ^= x >> 33;
+  x *= 0xff51afd7ed558ccdULL;
+  x ^= x >> 33;
+  x *= 0xc4ceb9fe1a85ec53ULL;
+  x ^= x >> 33;
+  return x;
+}
+
+static void globals_rehash_locked(int new_cap) {
+  GlobalRefSlot *nt = calloc((size_t)new_cap, sizeof(*nt));
+  if (!nt) return;
+  int used = 0;
+  for (int i = 0; i < g_globals_cap; i++) {
+    uintptr_t k = g_globals[i].key;
+    if (k <= 1) continue;
+    uint32_t mask = (uint32_t)(new_cap - 1);
+    uint32_t idx = (uint32_t)ptr_hash(k) & mask;
+    while (nt[idx].key) idx = (idx + 1) & mask;
+    nt[idx] = g_globals[i];
+    used++;
+  }
+  free(g_globals);
+  g_globals = nt;
+  g_globals_cap = new_cap;
+  g_globals_used = used;
+}
+
+static void global_ref_add(void *ref) {
+  if (!ref || is_pooled_static_ref(ref)) return;
+  mutexLock(&globals_lock);
+  if (g_globals_cap == 0) globals_rehash_locked(256);
+  else if ((g_globals_used + 1) * 10 >= g_globals_cap * 7) globals_rehash_locked(g_globals_cap * 2);
+  if (g_globals_cap > 0) {
+    uint32_t mask = (uint32_t)(g_globals_cap - 1);
+    uint32_t idx = (uint32_t)ptr_hash((uintptr_t)ref) & mask;
+    int first_tomb = -1;
+    while (g_globals[idx].key != 0) {
+      if (g_globals[idx].key == (uintptr_t)ref) {
+        g_globals[idx].count++;
+        mutexUnlock(&globals_lock);
+        return;
+      }
+      if (g_globals[idx].key == 1 && first_tomb < 0) first_tomb = (int)idx;
+      idx = (idx + 1) & mask;
+    }
+    int ins = (first_tomb >= 0) ? first_tomb : (int)idx;
+    if (first_tomb < 0) g_globals_used++;
+    g_globals[ins].key = (uintptr_t)ref;
+    g_globals[ins].count = 1;
+  }
+  mutexUnlock(&globals_lock);
+}
+
+/* Returns 1 if ref was in globals and its refcount reached 0 (caller should free). */
+static int global_ref_del(void *ref) {
+  if (!ref || is_pooled_static_ref(ref)) return 0;
+  int should_free = 0;
+  mutexLock(&globals_lock);
+  if (g_globals_cap > 0) {
+    uint32_t mask = (uint32_t)(g_globals_cap - 1);
+    uint32_t idx = (uint32_t)ptr_hash((uintptr_t)ref) & mask;
+    while (g_globals[idx].key != 0) {
+      if (g_globals[idx].key == (uintptr_t)ref) {
+        if (g_globals[idx].count > 1) {
+          g_globals[idx].count--;
+        } else {
+          g_globals[idx].key = 1; /* tombstone */
+          g_globals[idx].count = 0;
+          should_free = 1;
+        }
+        break;
+      }
+      idx = (idx + 1) & mask;
+    }
+  }
+  mutexUnlock(&globals_lock);
+  return should_free;
+}
+
+static int is_global_ref(void *ref) {
+  if (!ref || is_pooled_static_ref(ref)) return 0;
+  int found = 0;
+  mutexLock(&globals_lock);
+  if (g_globals_cap > 0) {
+    uint32_t mask = (uint32_t)(g_globals_cap - 1);
+    uint32_t idx = (uint32_t)ptr_hash((uintptr_t)ref) & mask;
+    while (g_globals[idx].key != 0) {
+      if (g_globals[idx].key == (uintptr_t)ref && g_globals[idx].count > 0) {
+        found = 1;
+        break;
+      }
+      idx = (idx + 1) & mask;
+    }
+  }
+  mutexUnlock(&globals_lock);
+  return found;
+}
+
+static void jni_tl_dtor(void *p) {
+  JniThreadLocals *tl = (JniThreadLocals *)p;
+  if (!tl) return;
+  for (int i = 0; i < tl->locals_top; i++) {
+    void *r = tl->locals[i];
+    if (r && !is_global_ref(r)) free_ref(r);
+  }
+  free(tl->locals);
+  free(tl->frames);
+  free(tl);
+}
+
+static void jni_tl_key_init(void) {
+  pthread_key_create(&g_tl_key, jni_tl_dtor);
+}
+
+static JniThreadLocals *get_tl(void) {
+  pthread_once(&g_tl_once, jni_tl_key_init);
+  JniThreadLocals *tl = (JniThreadLocals *)pthread_getspecific(g_tl_key);
+  if (!tl) {
+    tl = calloc(1, sizeof(*tl));
+    if (tl) {
+      tl->locals_cap = TL_INIT_LOCALS;
+      tl->locals = malloc((size_t)tl->locals_cap * sizeof(void *));
+      tl->frames_cap = TL_INIT_FRAMES;
+      tl->frames = malloc((size_t)tl->frames_cap * sizeof(int));
+      if (!tl->locals || !tl->frames) {
+        free(tl->locals); free(tl->frames); free(tl);
+        return NULL;
+      }
+      pthread_setspecific(g_tl_key, tl);
+    }
+  }
+  return tl;
+}
+
+static void tl_push_local(JniThreadLocals *tl, void *ref) {
+  if (!tl || !ref) return;
+  if (tl->locals_top >= tl->locals_cap) {
+    int nc = tl->locals_cap * 2;
+    void **nl = realloc(tl->locals, (size_t)nc * sizeof(void *));
+    if (!nl) return;
+    tl->locals = nl;
+    tl->locals_cap = nc;
+  }
+  tl->locals[tl->locals_top++] = ref;
+}
+
+static void *reg_local(void *ref) {
+  if (ref) tl_push_local(get_tl(), ref);
+  return ref;
+}
+
 static void free_ref(void *ref) {
   if (!ref)
     return;
-  if ((char *)ref >= (char *)istr_pool && (char *)ref < (char *)&istr_pool[MAX_ISTR])
-    return;  // interned string -- pooled, never freed
-  switch (*(uint32_t *)ref) {
+  if (is_pooled_static_ref(ref))
+    return;
+  uint32_t tag = *(uint32_t *)ref;
+  *(uint32_t *)ref = 0; /* poison tag before free to catch UAF immediately */
+  switch (tag) {
     case TAG_STRING: { FakeString *s = ref; free(s->utf); free(s); break; }
     case TAG_PRIARR: { FakePriArray *a = ref; free(a->data); free(a); break; }
     case TAG_OBJARR: { FakeObjArray *a = ref; free(a->items); free(a); break; }
@@ -104,15 +274,16 @@ static void free_ref(void *ref) {
 static void delete_local(void *ref) {
   if (!ref)
     return;
-  mutexLock(&locals_lock);
-  for (int i = locals_top - 1; i >= 0; i--) {
-    if (locals[i] == ref) {
-      locals[i] = locals[--locals_top];
-      free_ref(ref);
+  JniThreadLocals *tl = get_tl();
+  if (!tl) return;
+  for (int i = tl->locals_top - 1; i >= 0; i--) {
+    if (tl->locals[i] == ref) {
+      tl->locals[i] = tl->locals[--tl->locals_top];
+      if (!is_global_ref(ref))
+        free_ref(ref);
       break;
     }
   }
-  mutexUnlock(&locals_lock);
 }
 
 // ---------------------------------------------------------------------------
@@ -126,9 +297,20 @@ static void delete_local(void *ref) {
 #define MAX_IOBJ 128
 static FakeObject iobj_pool[MAX_IOBJ];
 static int iobj_count = 0;
+
+static int is_pooled_static_ref(const void *ref) {
+  if (!ref) return 1;
+  if ((const char *)ref >= (const char *)istr_pool && (const char *)ref < (const char *)&istr_pool[MAX_ISTR])
+    return 1;
+  if ((const char *)ref >= (const char *)iobj_pool && (const char *)ref < (const char *)&iobj_pool[MAX_IOBJ])
+    return 1;
+  uint32_t tag = *(const uint32_t *)ref;
+  return (tag == TAG_ID || tag == TAG_CLASS);
+}
+
 void *jni_make_object(const char *label) {
   const char *l = (label && label[0]) ? label : "obj";
-  mutexLock(&locals_lock);
+  mutexLock(&pool_lock);
   void *r = NULL;
   for (int i = 0; i < iobj_count; i++)
     if (!strcmp(iobj_pool[i].label, l)) { r = &iobj_pool[i]; break; }
@@ -141,23 +323,23 @@ void *jni_make_object(const char *label) {
       r = o;
     }
   }
-  mutexUnlock(&locals_lock);
+  mutexUnlock(&pool_lock);
   return r;
 }
 
 void *jni_make_string(const char *utf) {
   const char *u = utf ? utf : "";
-  mutexLock(&locals_lock);
+  mutexLock(&pool_lock);
   for (int i = 0; i < istr_count; i++)            // repeats reuse the pooled string
-    if (!strcmp(istr_pool[i].utf, u)) { void *r = &istr_pool[i]; mutexUnlock(&locals_lock); return r; }
+    if (!strcmp(istr_pool[i].utf, u)) { void *r = &istr_pool[i]; mutexUnlock(&pool_lock); return r; }
   if (istr_count < MAX_ISTR) {
     FakeString *s = &istr_pool[istr_count++];
     s->tag = TAG_STRING;
     s->utf = strdup(u);
-    mutexUnlock(&locals_lock);
+    mutexUnlock(&pool_lock);
     return s;                                      // pooled, not reg_local'd
   }
-  mutexUnlock(&locals_lock);
+  mutexUnlock(&pool_lock);
   FakeString *s = calloc(1, sizeof(*s));           // pool full: one-off local string
   s->tag = TAG_STRING;
   s->utf = strdup(u);
@@ -217,15 +399,23 @@ static FakeClass class_pool[MAX_CLASSES];
 static int class_count = 0;
 
 static void *intern_class(const char *name) {
+  const char *n = name ? name : "";
+  mutexLock(&pool_lock);
+  void *res = NULL;
   for (int i = 0; i < class_count; i++)
-    if (!strcmp(class_pool[i].name, name))
-      return &class_pool[i];
-  if (class_count >= MAX_CLASSES)
-    return &class_pool[0];
-  FakeClass *c = &class_pool[class_count++];
-  c->tag = TAG_CLASS;
-  strncpy(c->name, name, sizeof(c->name) - 1);
-  return c;
+    if (!strcmp(class_pool[i].name, n)) { res = &class_pool[i]; break; }
+  if (!res) {
+    if (class_count >= MAX_CLASSES) {
+      res = &class_pool[0];
+    } else {
+      FakeClass *c = &class_pool[class_count++];
+      c->tag = TAG_CLASS;
+      strncpy(c->name, n, sizeof(c->name) - 1);
+      res = c;
+    }
+  }
+  mutexUnlock(&pool_lock);
+  return res;
 }
 
 static const char *class_name_of(void *cls) {
@@ -275,19 +465,26 @@ static FakeID id_pool[MAX_IDS];
 static int id_count = 0;
 
 static FakeID *get_id(const char *cls, const char *name, const char *sig) {
+  const char *c = cls ? cls : "";
+  mutexLock(&pool_lock);
   for (int i = 0; i < id_count; i++)
     if (!strcmp(id_pool[i].name, name) && !strcmp(id_pool[i].sig, sig) &&
-        !strcmp(id_pool[i].cls, cls))
-      return &id_pool[i];
+        !strcmp(id_pool[i].cls, c)) {
+      FakeID *r = &id_pool[i];
+      mutexUnlock(&pool_lock);
+      return r;
+    }
   if (id_count >= MAX_IDS) {
-    debugPrintf("JNI: id pool exhausted (%s.%s)\n", cls, name);
+    mutexUnlock(&pool_lock);
+    debugPrintf("JNI: id pool exhausted (%s.%s)\n", c, name);
     return &id_pool[0];
   }
   FakeID *id = &id_pool[id_count++];
   id->tag = TAG_ID;
-  strncpy(id->cls, cls ? cls : "", sizeof(id->cls) - 1);
+  strncpy(id->cls, c, sizeof(id->cls) - 1);
   strncpy(id->name, name, sizeof(id->name) - 1);
   strncpy(id->sig, sig, sizeof(id->sig) - 1);
+  mutexUnlock(&pool_lock);
   debugPrintf("JNI id: %s.%s %s\n", id->cls, id->name, id->sig);
   return id;
 }
@@ -855,13 +1052,20 @@ static void *j_NewObjectV(void *env, void *cls, void *mid, va_list va) {
 
 static void *j_NewGlobalRef(void *env, void *obj) {
   (void)env;
-  mutexLock(&locals_lock);
-  for (int i = locals_top - 1; i >= 0; i--)
-    if (locals[i] == obj) { locals[i] = locals[--locals_top]; break; }
-  mutexUnlock(&locals_lock);
+  if (!obj) return NULL;
+  global_ref_add(obj);
+  JniThreadLocals *tl = get_tl();
+  if (tl) {
+    for (int i = tl->locals_top - 1; i >= 0; i--)
+      if (tl->locals[i] == obj) { tl->locals[i] = tl->locals[--tl->locals_top]; break; }
+  }
   return obj;
 }
-static void j_DeleteGlobalRef(void *env, void *obj) { (void)env; free_ref(obj); }
+static void j_DeleteGlobalRef(void *env, void *obj) {
+  (void)env;
+  if (!obj) return;
+  if (global_ref_del(obj)) free_ref(obj);
+}
 static void j_DeleteLocalRef(void *env, void *obj) { (void)env; delete_local(obj); }
 static void *j_NewLocalRef(void *env, void *obj) { (void)env; return obj; }
 static juint j_IsSameObject(void *env, void *a, void *b) { (void)env; return a == b; }
@@ -887,23 +1091,30 @@ static juint j_EnsureLocalCapacity(void *env, int cap) { (void)env; (void)cap; r
 
 static juint j_PushLocalFrame(void *env, int cap) {
   (void)env; (void)cap;
-  mutexLock(&locals_lock);
-  if (frame_top < MAX_FRAMES)
-    frames[frame_top++] = locals_top;
-  mutexUnlock(&locals_lock);
+  JniThreadLocals *tl = get_tl();
+  if (!tl) return 0;
+  if (tl->frame_top >= tl->frames_cap) {
+    int nc = tl->frames_cap * 2;
+    int *nf = realloc(tl->frames, (size_t)nc * sizeof(int));
+    if (nf) { tl->frames = nf; tl->frames_cap = nc; }
+  }
+  if (tl->frame_top < tl->frames_cap)
+    tl->frames[tl->frame_top++] = tl->locals_top;
   return 0;
 }
 static void *j_PopLocalFrame(void *env, void *result) {
   (void)env;
-  mutexLock(&locals_lock);
-  const int mark = frame_top > 0 ? frames[--frame_top] : 0;
-  for (int i = mark; i < locals_top; i++)
-    if (locals[i] != result)
-      free_ref(locals[i]);
-  locals_top = mark;
-  if (result && locals_top < MAX_LOCALS)
-    locals[locals_top++] = result;
-  mutexUnlock(&locals_lock);
+  JniThreadLocals *tl = get_tl();
+  if (!tl) return result;
+  const int mark = tl->frame_top > 0 ? tl->frames[--tl->frame_top] : 0;
+  for (int i = mark; i < tl->locals_top; i++) {
+    void *r = tl->locals[i];
+    if (r && r != result && !is_global_ref(r))
+      free_ref(r);
+  }
+  tl->locals_top = mark;
+  if (result && !is_global_ref(result) && !is_pooled_static_ref(result))
+    tl_push_local(tl, result);
   return result;
 }
 
@@ -1625,8 +1836,6 @@ static void **vm_table_ptr = vm_table;
 void *fake_vm = &vm_table_ptr;
 
 void jni_init(void) {
-  mutexInit(&locals_lock);
-
   jni_fill_unimpl(env_table); // indexed stubs: log the exact unimplemented slot
 
   env_table[4]   = (void *)j_GetVersion;

@@ -15,6 +15,7 @@
 #define _GNU_SOURCE
 
 #include <stdlib.h>
+#include "debug_log.h"
 #include <stdio.h>
 #include <stdint.h>
 #include <stdarg.h>
@@ -86,8 +87,16 @@ int __android_log_vprint(int prio, const char *tag, const char *fmt, va_list va)
 #endif
   return 0;
 }
+void abort_fake(void) {
+  LOGF("libc", "abort() invoked! Flushing logs and trapping...");
+  debug_log_flush();
+  stallFlush(1);
+  __builtin_trap();
+  abort();
+}
+
 void __assert2(const char *file, int line, const char *func, const char *expr) {
-  debugPrintf("assert: %s:%d (%s): %s\n", file, line, func, expr); abort();
+  debugPrintf("assert: %s:%d (%s): %s\n", file, line, func, expr); abort_fake();
 }
 
 // ---------------------------------------------------------------------------
@@ -95,7 +104,7 @@ void __assert2(const char *file, int line, const char *func, const char *expr) {
 // ---------------------------------------------------------------------------
 
 uint64_t __stack_chk_guard_fake = 0x0ull; /* match install_bionic_tls's zeroed tpidr+0x28 slot */
-void __stack_chk_fail_fake(void) { debugPrintf("__stack_chk_fail\n"); abort(); }
+void __stack_chk_fail_fake(void) { debugPrintf("__stack_chk_fail\n"); abort_fake(); }
 
 int  __cxa_atexit_fake(void (*fn)(void *), void *arg, void *dso) { (void)fn; (void)arg; (void)dso; return 0; }
 void __cxa_finalize_fake(void *dso) { (void)dso; }
@@ -318,19 +327,111 @@ int pthread_attr_setstacksize_fake(void *a, size_t s) { if (a) { OurAttr *o = a;
 int pthread_attr_getstacksize_fake(const void *a, size_t *s) { if (s) { const OurAttr *o = a; *s = (a && o->magic == ATTR_MAGIC && o->stacksize) ? o->stacksize : (512 * 1024); } return 0; }
 int pthread_attr_setschedparam_fake(void *a, const void *p) { (void)a; (void)p; return 0; }
 
-typedef struct { void *(*entry)(void *); void *arg; int is_main; uint8_t tls[BIONIC_TLS_SIZE]; } ThreadStart;
+typedef struct { void *(*entry)(void *); void *arg; int is_main; uint8_t tls[BIONIC_TLS_SIZE] __attribute__((aligned(16))); } ThreadStart;
+typedef struct {
+  uint64_t bionic_tp;
+  uint64_t orig_tp;
+  int      is_main;
+  int      active;
+} BionicTpSlot;
+#define MAX_BIONIC_TP_SLOTS 128
+static Mutex        g_tp_map_lock = 0;
+static BionicTpSlot g_tp_map[MAX_BIONIC_TP_SLOTS];
+
+static void tp_map_register(uint64_t bionic_tp, uint64_t orig_tp, int is_main) {
+  mutexLock(&g_tp_map_lock);
+  for (int i = 0; i < MAX_BIONIC_TP_SLOTS; i++) {
+    if (!g_tp_map[i].active) {
+      g_tp_map[i].bionic_tp = bionic_tp;
+      g_tp_map[i].orig_tp   = orig_tp;
+      g_tp_map[i].is_main   = is_main;
+      g_tp_map[i].active    = 1;
+      break;
+    }
+  }
+  mutexUnlock(&g_tp_map_lock);
+}
+
+static int tp_map_take(uint64_t bionic_tp, uint64_t *out_orig_tp, int *out_is_main) {
+  int found = 0;
+  mutexLock(&g_tp_map_lock);
+  for (int i = 0; i < MAX_BIONIC_TP_SLOTS; i++) {
+    if (g_tp_map[i].active && g_tp_map[i].bionic_tp == bionic_tp) {
+      if (out_orig_tp) *out_orig_tp = g_tp_map[i].orig_tp;
+      if (out_is_main) *out_is_main = g_tp_map[i].is_main;
+      g_tp_map[i].active = 0;
+      found = 1;
+      break;
+    }
+  }
+  mutexUnlock(&g_tp_map_lock);
+  return found;
+}
+
 static volatile int g_first_engine_thread_taken = 0;
+
+/* libnx ThreadVars lives at TPIDRRO_EL0 + 0x108: tls_slots[0..26] (27 * 8 = 216 bytes)
+ * sit right before ThreadVars metadata at +216..+240. _EntryWrap does not zero
+ * tls_slots[0..26] on thread startup, and eh_globals_dtor (slot 0) crashes in
+ * threadExit() if slot 0 holds non-pointer garbage on worker thread exit. */
+static void sanitize_libnx_tls_slots(int zero_all, const char *where) {
+  uint8_t *tlr_base = NULL;
+  __asm__ volatile("mrs %0, tpidrro_el0" : "=r"(tlr_base));
+  if (!tlr_base) return;
+  uint64_t *slots = (uint64_t *)(tlr_base + 0x108);
+  for (int i = 0; i < 27; i++) {
+    uint64_t v = slots[i];
+    if (zero_all) {
+      if (v != 0) {
+        debugPrintf("[pthread] %s: clearing stale kernel tls_slots[%d]=0x%llx\n",
+                    where, i, (unsigned long long)v);
+        slots[i] = 0;
+      }
+    } else if (v != 0) {
+      if (v < 0x100000ULL || v >= 0x800000000000ULL || (v & 7ULL) != 0) {
+        debugPrintf("[pthread] %s: clearing corrupt tls_slots[%d]=0x%llx\n",
+                    where, i, (unsigned long long)v);
+        slots[i] = 0;
+      }
+    }
+  }
+}
+
 static void *thread_trampoline(void *p) {
   ThreadStart *ts = (ThreadStart *)p;   /* leaked on purpose: tpidr points into ts->tls */
+  sanitize_libnx_tls_slots(1, "thread_start");
+  /* Remember the kernel/libnx thread pointer: libnx threadExit()->eh_globals_dtor() reads
+   * __thread data through TPIDR_EL0 and crashes on our fake bionic block when a guest thread ends. */
+  uint64_t orig_tp;
+  __asm__ volatile("mrs %0, tpidr_el0" : "=r"(orig_tp));
   install_bionic_tls(ts->tls);          // this thread's OWN stack-guard block (tpidr_el0+0x28)
+  uint64_t bionic_tp = (uint64_t)(ts->tls + BIONIC_TLS_TP_OFFSET);
+  tp_map_register(bionic_tp, orig_tp, ts->is_main);
   diag_thread_register(ts->entry, ts->is_main);
   void *r = ts->entry(ts->arg);
   diag_thread_unregister();
+  tp_map_take(bionic_tp, NULL, NULL);
+  __asm__ volatile("msr tpidr_el0, %0" :: "r"(orig_tp));
+  sanitize_libnx_tls_slots(0, "thread_return");
   // the first engine thread is android_main(); when it returns the engine has
   // quit, so flag the UI loop to tear down.
   if (ts->is_main)
     android_mark_main_finished();
   return r;
+}
+
+void pthread_exit_fake(void *retval) {
+  uint64_t cur_tp = 0, orig_tp = 0;
+  int was_main = 0;
+  __asm__ volatile("mrs %0, tpidr_el0" : "=r"(cur_tp));
+  if (tp_map_take(cur_tp, &orig_tp, &was_main)) {
+    diag_thread_unregister();
+    __asm__ volatile("msr tpidr_el0, %0" :: "r"(orig_tp));
+    if (was_main)
+      android_mark_main_finished();
+  }
+  sanitize_libnx_tls_slots(0, "pthread_exit");
+  pthread_exit(retval);
 }
 int pthread_create_fake(pthread_t *thread, const void *bionic_attr, void *entry, void *arg) {
   ThreadStart *ts = malloc(sizeof(*ts));
@@ -358,12 +459,20 @@ int pthread_create_fake(pthread_t *thread, const void *bionic_attr, void *entry,
    * supposed to hold. */
   extern void *__real_memalign(size_t, size_t);
   extern void  __real_free(void *);
-  pthread_attr_t attr; pthread_attr_init(&attr);
   void *stk = __real_memalign(0x1000, stack);
-  if (stk) pthread_attr_setstack(&attr, stk, stack);
-  else     pthread_attr_setstacksize(&attr, stack);
-  const int r = pthread_create(thread, &attr, thread_trampoline, ts);
-  pthread_attr_destroy(&attr);
+  int r = 0;
+  for (int attempt = 0; attempt < 4; attempt++) {
+    pthread_attr_t attr; pthread_attr_init(&attr);
+    if (stk) pthread_attr_setstack(&attr, stk, stack);
+    else     pthread_attr_setstacksize(&attr, stack);
+    r = pthread_create(thread, &attr, thread_trampoline, ts);
+    pthread_attr_destroy(&attr);
+    if (r != 12) {
+      if (attempt > 0 && r == 0)
+        debugPrintf("[pthread] create ok on retry %d stack=%zu\n", attempt, stack);
+      break;
+    }
+  }
   if (r != 0 && stk) __real_free(stk);
   if (r != 0) {
     debugPrintf("[pthread] create FAILED r=%d stack=%zu\n", r, stack);
@@ -719,6 +828,75 @@ static void gl_ShaderSource_log(GLuint sh, GLsizei count, const GLchar *const *s
   free(fixed);
 }
 
+void nd_glCompileShader(unsigned int sh) {
+  glCompileShader((GLuint)sh);
+  GLint ok = 1;
+  glGetShaderiv((GLuint)sh, GL_COMPILE_STATUS, &ok);
+  if (!ok) {
+    static unsigned nfail = 0;
+    if (nfail < 16) {
+      nfail++;
+      char logbuf[512] = {0};
+      GLsizei len = 0;
+      glGetShaderInfoLog((GLuint)sh, (GLsizei)(sizeof(logbuf) - 1), &len, logbuf);
+      debugPrintf("[gfx] glCompileShader FAIL sh=%u err=0x%x: %s\n",
+                  sh, (unsigned)glGetError(), logbuf);
+    }
+  }
+}
+
+void nd_glLinkProgram(unsigned int prog) {
+  glLinkProgram((GLuint)prog);
+  GLint ok = 1;
+  glGetProgramiv((GLuint)prog, GL_LINK_STATUS, &ok);
+  if (!ok) {
+    static unsigned nfail = 0;
+    if (nfail < 16) {
+      nfail++;
+      char logbuf[512] = {0};
+      GLsizei len = 0;
+      glGetProgramInfoLog((GLuint)prog, (GLsizei)(sizeof(logbuf) - 1), &len, logbuf);
+      debugPrintf("[gfx] glLinkProgram FAIL prog=%u err=0x%x: %s\n",
+                  prog, (unsigned)glGetError(), logbuf);
+    }
+  }
+}
+
+void nd_glTexImage2D(unsigned int target, int level, int internalformat,
+                     int width, int height, int border,
+                     unsigned int format, unsigned int type, const void *pixels) {
+  glTexImage2D((GLenum)target, (GLint)level, (GLint)internalformat,
+               (GLsizei)width, (GLsizei)height, (GLint)border,
+               (GLenum)format, (GLenum)type, pixels);
+  GLenum err = glGetError();
+  if (err != GL_NO_ERROR) {
+    static unsigned nfail = 0;
+    if (nfail < 24) {
+      nfail++;
+      debugPrintf("[gfx] glTexImage2D ERR=0x%x tgt=0x%x lv=%d ifmt=0x%x %dx%d fmt=0x%x type=0x%x data=%p\n",
+                  (unsigned)err, target, level, internalformat, width, height, format, type, pixels);
+    }
+  }
+}
+
+void nd_glTexStorage2D(unsigned int target, int levels, unsigned int internalformat,
+                       int width, int height) {
+  typedef void (*fn_tex_storage_2d)(GLenum, GLsizei, GLenum, GLsizei, GLsizei);
+  static fn_tex_storage_2d real_fn = NULL;
+  if (!real_fn) real_fn = (fn_tex_storage_2d)eglGetProcAddress("glTexStorage2D");
+  if (!real_fn) return;
+  real_fn((GLenum)target, (GLsizei)levels, (GLenum)internalformat, (GLsizei)width, (GLsizei)height);
+  GLenum err = glGetError();
+  if (err != GL_NO_ERROR) {
+    static unsigned nfail = 0;
+    if (nfail < 24) {
+      nfail++;
+      debugPrintf("[gfx] glTexStorage2D ERR=0x%x tgt=0x%x lv=%d ifmt=0x%x %dx%d\n",
+                  (unsigned)err, target, levels, internalformat, width, height);
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 // EGL surface-size fixup
 // ---------------------------------------------------------------------------
@@ -897,7 +1075,7 @@ DynLibFunction dynlib_functions[] = {
   { "openlog", (uintptr_t)&ret0_i },
   { "closelog", (uintptr_t)&ret0_i },
   { "syslog", (uintptr_t)&ret0_i },
-  { "abort", (uintptr_t)&abort },
+  { "abort", (uintptr_t)&abort_fake },
   { "_exit", (uintptr_t)&_exit_fake },
 
   // --- memory ---
@@ -1065,7 +1243,7 @@ DynLibFunction dynlib_functions[] = {
 
   // --- pthread ---
   { "pthread_create", (uintptr_t)&pthread_create_fake }, { "pthread_join", (uintptr_t)&pthread_join_fake },
-  { "pthread_detach", (uintptr_t)&pthread_detach }, { "pthread_exit", (uintptr_t)&pthread_exit },
+  { "pthread_detach", (uintptr_t)&pthread_detach }, { "pthread_exit", (uintptr_t)&pthread_exit_fake },
   { "pthread_self", (uintptr_t)&pthread_self }, { "pthread_kill", (uintptr_t)&pthread_kill_gc },
   { "pthread_key_create", (uintptr_t)&pthread_key_create_fake }, { "pthread_key_delete", (uintptr_t)&pthread_key_delete_fake },
   { "pthread_getspecific", (uintptr_t)&pthread_getspecific_fake }, { "pthread_setspecific", (uintptr_t)&pthread_setspecific_fake },
@@ -1117,7 +1295,7 @@ DynLibFunction dynlib_functions[] = {
   { "glBufferData", (uintptr_t)&glBufferData }, { "glClear", (uintptr_t)&glClear },
   { "glClearColor", (uintptr_t)&glClearColor }, { "glClearDepthf", (uintptr_t)&glClearDepthf },
   { "glClearStencil", (uintptr_t)&glClearStencil }, { "glColorMask", (uintptr_t)&glColorMask },
-  { "glCompileShader", (uintptr_t)&glCompileShader }, { "glCompressedTexImage2D", (uintptr_t)&nd_glCompressedTexImage2D },
+  { "glCompileShader", (uintptr_t)&nd_glCompileShader }, { "glCompressedTexImage2D", (uintptr_t)&nd_glCompressedTexImage2D },
   { "glCreateProgram", (uintptr_t)&glCreateProgram }, { "glCreateShader", (uintptr_t)&glCreateShader },
   { "glCullFace", (uintptr_t)&glCullFace }, { "glDeleteBuffers", (uintptr_t)&glDeleteBuffers },
   { "glDeleteFramebuffers", (uintptr_t)&glDeleteFramebuffers }, { "glDeleteProgram", (uintptr_t)&glDeleteProgram },
@@ -1133,12 +1311,12 @@ DynLibFunction dynlib_functions[] = {
   { "glGenTextures", (uintptr_t)&glGenTextures }, { "glGetAttribLocation", (uintptr_t)&glGetAttribLocation },
   { "glGetError", (uintptr_t)&glGetError }, { "glGetProgramiv", (uintptr_t)&glGetProgramiv },
   { "glGetShaderiv", (uintptr_t)&glGetShaderiv }, { "glGetUniformLocation", (uintptr_t)&glGetUniformLocation },
-  { "glLinkProgram", (uintptr_t)&glLinkProgram }, { "glPixelStorei", (uintptr_t)&glPixelStorei },
+  { "glLinkProgram", (uintptr_t)&nd_glLinkProgram }, { "glPixelStorei", (uintptr_t)&glPixelStorei },
   { "glPolygonOffset", (uintptr_t)&glPolygonOffset }, { "glReadPixels", (uintptr_t)&glReadPixels },
   { "glRenderbufferStorage", (uintptr_t)&glRenderbufferStorage }, { "glScissor", (uintptr_t)&glScissor },
   { "glShaderSource", (uintptr_t)&gl_ShaderSource_log }, { "glStencilFunc", (uintptr_t)&glStencilFunc },
   { "glStencilMask", (uintptr_t)&glStencilMask }, { "glStencilOp", (uintptr_t)&glStencilOp },
-  { "glTexImage2D", (uintptr_t)&glTexImage2D }, { "glTexParameteri", (uintptr_t)&glTexParameteri },
+  { "glTexImage2D", (uintptr_t)&nd_glTexImage2D }, { "glTexParameteri", (uintptr_t)&glTexParameteri },
   { "glTexSubImage2D", (uintptr_t)&glTexSubImage2D }, { "glUniform1fv", (uintptr_t)&glUniform1fv },
   { "glUniform1i", (uintptr_t)&glUniform1i }, { "glUniform2fv", (uintptr_t)&glUniform2fv },
   { "glUniform3fv", (uintptr_t)&glUniform3fv }, { "glUniform4fv", (uintptr_t)&glUniform4fv },

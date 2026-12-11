@@ -11,12 +11,34 @@
 
 DbItem     *g_db_items = NULL;
 int         g_db_item_count = 0;
+DbSet      *g_db_sets = NULL;
+int         g_db_set_count = 0;
 DbTitle    *g_db_titles = NULL;
 int         g_db_title_count = 0;
 DbFameTier  g_db_fame[16];
 int         g_db_fame_count = 0;
 DbMap       g_db_maps[32];
 int         g_db_map_count = 0;
+
+static int hex_nib(char c) {
+  if (c >= '0' && c <= '9') return c - '0';
+  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+  return -1;
+}
+
+uint32_t db_parse_hex_color(const char *hex, size_t n) {
+  if (!hex || n < 6) return 0;
+  int d[6];
+  for (int i = 0; i < 6; i++) {
+    d[i] = hex_nib(hex[i]);
+    if (d[i] < 0) return 0;
+  }
+  uint32_t r = (uint32_t)((d[0] << 4) | d[1]);
+  uint32_t g = (uint32_t)((d[2] << 4) | d[3]);
+  uint32_t b = (uint32_t)((d[4] << 4) | d[5]);
+  return 0xFF000000u | (b << 16) | (g << 8) | r;
+}
 
 static void copy_field(char *dst, size_t cap, const char *s, size_t n) {
   if (n >= cap) n = cap - 1;
@@ -39,12 +61,12 @@ static void load_items(void) {
     size_t llen = eol ? (size_t)(eol - p) : (size_t)(end - p);
     if (llen > 0 && p[llen - 1] == '\r') llen--;
 
-    const char *fs[26];
-    size_t      fl[26];
+    const char *fs[29];
+    size_t      fl[29];
     int nf = 0;
     const char *cur = p;
     const char *lend = p + llen;
-    while (nf < 26 && cur <= lend) {
+    while (nf < 29 && cur <= lend) {
       const char *tab = (cur < lend) ? memchr(cur, '\t', (size_t)(lend - cur)) : NULL;
       fs[nf] = cur;
       fl[nf] = tab ? (size_t)(tab - cur) : (size_t)(lend - cur);
@@ -81,6 +103,9 @@ static void load_items(void) {
       if (nf > 23) copy_field(it->desc,      sizeof(it->desc),      fs[23], fl[23]);
       if (nf > 24) it->gender = (uint8_t)atoi(fs[24]);
       if (nf > 25) it->clan   = (uint8_t)atoi(fs[25]);
+      if (nf > 26) copy_field(it->opts, sizeof(it->opts), fs[26], fl[26]);
+      if (nf > 27) it->color = db_parse_hex_color(fs[27], fl[27]);
+      if (nf > 28) copy_field(it->nick, sizeof(it->nick), fs[28], fl[28]);
     }
     p = eol ? eol + 1 : end;
   }
@@ -262,8 +287,85 @@ static void load_maps(void) {
   free(buf);
 }
 
+static void load_sets(void) {
+  size_t len = 0;
+  char *buf = nd_read_file("romfs:/sets_vi.tsv", &len);
+  if (!buf) return;
+  int lines = 1;
+  for (size_t i = 0; i < len; i++) if (buf[i] == '\n') lines++;
+  g_db_sets = calloc((size_t)lines, sizeof(DbSet));
+  if (!g_db_sets) { free(buf); return; }
+
+  const char *p = buf, *end = buf + len;
+  while (p < end) {
+    const char *eol = memchr(p, '\n', (size_t)(end - p));
+    size_t llen = eol ? (size_t)(eol - p) : (size_t)(end - p);
+    if (llen > 0 && p[llen - 1] == '\r') llen--;
+
+    const char *fs[10];
+    size_t      fl[10];
+    int nf = 0;
+    const char *cur = p;
+    const char *lend = p + llen;
+    while (nf < 10 && cur <= lend) {
+      const char *tab = (cur < lend) ? memchr(cur, '\t', (size_t)(lend - cur)) : NULL;
+      fs[nf] = cur;
+      fl[nf] = tab ? (size_t)(tab - cur) : (size_t)(lend - cur);
+      nf++;
+      if (!tab) break;
+      cur = tab + 1;
+    }
+
+    if (nf >= 10) {
+      DbSet *st = &g_db_sets[g_db_set_count++];
+      st->id        = atoi(fs[0]);
+      copy_field(st->name, sizeof(st->name), fs[1], fl[1]);
+      st->color     = db_parse_hex_color(fs[2], fl[2]);
+      st->req_level = atoi(fs[3]);
+      st->gender    = (uint8_t)atoi(fs[4]);
+      st->clan      = (uint8_t)atoi(fs[5]);
+      st->icon_idx  = (int16_t)atoi(fs[6]);
+      copy_field(st->bonuses, sizeof(st->bonuses), fs[9], fl[9]);
+
+      /* Parse pieces_spec: cat:id:rec:dur_max;... */
+      char spec_buf[512], lbl_buf[640];
+      copy_field(spec_buf, sizeof(spec_buf), fs[7], fl[7]);
+      copy_field(lbl_buf, sizeof(lbl_buf), fs[8], fl[8]);
+      char *sp = spec_buf, *lp = lbl_buf;
+      st->piece_count = 0;
+      while (sp && *sp && st->piece_count < 8) {
+        char *snext = strchr(sp, ';');
+        if (snext) *snext++ = '\0';
+        char *lnext = lp ? strchr(lp, ';') : NULL;
+        if (lnext) *lnext++ = '\0';
+
+        DbSetPiece *pc = &st->pieces[st->piece_count];
+        char *c1 = strchr(sp, ':');
+        char *c2 = c1 ? strchr(c1 + 1, ':') : NULL;
+        char *c3 = c2 ? strchr(c2 + 1, ':') : NULL;
+        if (c1) {
+          size_t clen = (size_t)(c1 - sp);
+          if (clen >= sizeof(pc->category)) clen = sizeof(pc->category) - 1;
+          memcpy(pc->category, sp, clen);
+          pc->category[clen] = '\0';
+          pc->id = atoi(c1 + 1);
+          pc->rec = c2 ? atoi(c2 + 1) : 0;
+          pc->dur_max = c3 ? atoi(c3 + 1) : 0;
+          snprintf(pc->label, sizeof(pc->label), "%s", lp && *lp ? lp : sp);
+          st->piece_count++;
+        }
+        sp = snext;
+        lp = lnext;
+      }
+    }
+    p = eol ? eol + 1 : end;
+  }
+  free(buf);
+}
+
 void db_load_all(void) {
   load_items();
+  load_sets();
   load_icons_index();
   load_titles();
   load_fame();
@@ -276,9 +378,18 @@ void db_free_all(void) {
   free(g_icon_lru); g_icon_lru = NULL;
   g_icon_cnt = 0;
   free(g_db_items); g_db_items = NULL; g_db_item_count = 0;
+  free(g_db_sets);  g_db_sets = NULL;  g_db_set_count = 0;
   free(g_db_titles); g_db_titles = NULL; g_db_title_count = 0;
   g_db_fame_count = 0;
   g_db_map_count = 0;
+}
+
+const DbSet *db_find_set(int set_id) {
+  if (!g_db_sets || set_id <= 0) return NULL;
+  for (int i = 0; i < g_db_set_count; i++) {
+    if (g_db_sets[i].id == set_id) return &g_db_sets[i];
+  }
+  return NULL;
 }
 
 static int cat_alias_eq(const char *db_cat, const char *cat) {
@@ -356,6 +467,28 @@ const char *db_item_gender_name(uint8_t gender) {
 const char *db_item_clan_name(uint8_t clan) {
   if (clan >= 1 && clan <= 6) return db_clan_name((int)clan);
   return TR("Mọi phái", "All Clans");
+}
+
+const char *db_class_name(int clan, int class_id) {
+  if (class_id == 0) return TR("Chưa chọn (0)", "None (0)");
+  if (clan == 6) {
+    switch (class_id) {
+      case 1: return TR("Huyết Chiến Ma (1)", "Blood Demon (1)");
+      case 2: return TR("Huyết Ma (2)", "Blood Sutra (2)");
+      case 3: return TR("Cuồng Bạo Ma (3)", "Berserk Demon (3)");
+      case 4: return TR("Quỷ Hồn Ma (4)", "Phantom Demon (4)");
+      default: break;
+    }
+  }
+  switch (class_id) {
+    case 1:  return TR("Chiến đấu (1)", "Warrior (1)");
+    case 2:  return TR("Chữa trị (2)", "Healer (2)");
+    case 3:  return TR("Hoàn hảo (3)", "Hybrid (3)");
+    case 4:  return TR("Khí công (4)", "Chi Kung (4)");
+    case 7:  return TR("Chú thuật (7)", "Spellcaster (7)");
+    case 8:  return TR("Ngoại công (8)", "External (8)");
+    default: return TR("Khác", "Other");
+  }
 }
 
 static char fold_cp(uint32_t cp) {

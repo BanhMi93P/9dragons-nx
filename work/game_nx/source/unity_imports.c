@@ -33,6 +33,10 @@ static void (*nd_eglGetProcAddress(const char *procname))(void) {
   if (procname) {
     if (strcmp(procname, "glCompressedTexSubImage2D") == 0) return (void (*)(void))&nd_glCompressedTexSubImage2D;
     if (strcmp(procname, "glCompressedTexImage2D") == 0)    return (void (*)(void))&nd_glCompressedTexImage2D;
+    if (strcmp(procname, "glCompileShader") == 0)           return (void (*)(void))&nd_glCompileShader;
+    if (strcmp(procname, "glLinkProgram") == 0)             return (void (*)(void))&nd_glLinkProgram;
+    if (strcmp(procname, "glTexImage2D") == 0)              return (void (*)(void))&nd_glTexImage2D;
+    if (strcmp(procname, "glTexStorage2D") == 0)            return (void (*)(void))&nd_glTexStorage2D;
   }
   return eglGetProcAddress(procname);
 }

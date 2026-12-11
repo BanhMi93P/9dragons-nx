@@ -914,7 +914,7 @@ int admin_delete_active_character(void) {
   return 0;
 }
 
-int admin_add_item(int target_list, const char *cat, int id, int qty, int refine) {
+int admin_add_item_ex(int target_list, const char *cat, int id, int qty, int refine, int rec, int dur_max) {
   JsonVal *root = (target_list == 2) ? g_admin.account_doc : g_admin.char_doc;
   const char *key = (target_list == 2) ? "storage" : (target_list == 1 ? "worn" : "bag");
   if (!root || !cat || strcasecmp(cat, "CashShop") == 0) return -1;
@@ -968,7 +968,7 @@ int admin_add_item(int target_list, const char *cat, int id, int qty, int refine
   json_obj_set_str(it, "category", cat);
   json_obj_set_i64(it, "id", id);
   json_obj_set_i64(it, "qty", qty < 1 ? 1 : qty);
-  json_obj_set_i64(it, "rec", 0);
+  json_obj_set_i64(it, "rec", rec > 0 ? rec : 0);
   json_obj_set_i64(it, "refine", refine);
   json_obj_set_i64(it, "extreme", 0);
   json_obj_set_i64(it, "holes", 0);
@@ -976,8 +976,8 @@ int admin_add_item(int target_list, const char *cat, int id, int qty, int refine
   json_obj_set_i64(it, "strCur", 0);
   json_obj_set_i64(it, "strMax", 0);
   json_obj_set_i64(it, "longle", 0);
-  json_obj_set_i64(it, "durCur", 0);
-  json_obj_set_i64(it, "durMax", 0);
+  json_obj_set_i64(it, "durCur", dur_max > 0 ? dur_max : 0);
+  json_obj_set_i64(it, "durMax", dur_max > 0 ? dur_max : 0);
   json_obj_set(it, "gems", json_new_array());
   json_obj_set(it, "gemRec", json_new_array());
   json_obj_set(it, "optState", json_new_array());
@@ -999,6 +999,60 @@ int admin_add_item(int target_list, const char *cat, int id, int qty, int refine
 
   if (target_list == 2) g_admin.dirty_account = 1;
   else g_admin.dirty_char = 1;
+  return 0;
+}
+
+int admin_add_item(int target_list, const char *cat, int id, int qty, int refine) {
+  return admin_add_item_ex(target_list, cat, id, qty, refine, 0, 0);
+}
+
+int admin_add_set(int target_list, const DbSet *set) {
+  if (!set || set->piece_count <= 0) return -1;
+  JsonVal *root = (target_list == 2) ? g_admin.account_doc : g_admin.char_doc;
+  const char *key = (target_list == 2) ? "storage" : "bag";
+  if (!root) return -1;
+
+  JsonVal *arr = json_obj_get(root, key);
+  int used[256] = {0};
+  if (arr && arr->type == J_ARRAY) {
+    for (size_t i = 0; i < arr->len; i++) {
+      int s = (int)json_obj_get_i64(arr->items[i], "slot", -1);
+      if (s >= 0 && s < 256) used[s] = 1;
+    }
+  }
+
+  int free_cnt = 0;
+  if (target_list == 0) {
+    int page_open[5] = { 1, 0, 0, 0, 0 };
+    JsonVal *worn = json_obj_get(root, "worn");
+    if (worn && worn->type == J_ARRAY) {
+      for (size_t i = 0; i < worn->len; i++) {
+        JsonVal *wi = worn->items[i];
+        int ws = (int)json_obj_get_i64(wi, "slot", -1);
+        int64_t wq = json_obj_get_i64(wi, "qty", 0);
+        const char *wc = json_obj_get_str(wi, "category", "");
+        if (wq < 1 || !wc || !wc[0]) continue;
+        if (ws == 23) page_open[1] = 1;
+        else if (ws == 24) page_open[2] = 1;
+        else if (ws == 21) page_open[3] = 1;
+        else if (ws == 22) page_open[4] = 1;
+      }
+    }
+    for (int s = 0; s < 125; s++) {
+      if (page_open[s / 25] && !used[s]) free_cnt++;
+    }
+  } else {
+    for (int s = 0; s < 255; s++) {
+      if (!used[s]) free_cnt++;
+    }
+  }
+  if (free_cnt < set->piece_count) return -2;
+
+  for (int i = 0; i < set->piece_count; i++) {
+    const DbSetPiece *pc = &set->pieces[i];
+    int rc = admin_add_item_ex(target_list, pc->category, pc->id, 1, 0, pc->rec, pc->dur_max);
+    if (rc < 0) return rc;
+  }
   return 0;
 }
 

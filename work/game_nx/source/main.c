@@ -46,7 +46,7 @@ extern int  oc_arena_init(void *window, size_t window_bytes, void *pool, size_t 
 extern void *fake_vm;
 
 #define DATA_ROOT cp_game_root()
-#define SO_REGION_BYTES (240u * 1024 * 1024)
+#define SO_REGION_BYTES (120u * 1024 * 1024)
 
 /* Override libnx weak 8 MB GPU TransferMemory default (verified u32 in libnx 4.9.0). */
 u32 __nx_nv_transfermem_size = 0x2000000u; /* 32 MB */
@@ -153,9 +153,11 @@ void __libnx_initheap(void) {
     size_t arena_cap = ((usable * 30) / 100) & ~(big_align - 1);
     if (arena_sz > arena_cap) arena_sz = arena_cap;
     {
-      size_t gfx  = (size_t)GFX_RESERVE_MB * MB;
+      /* Overcommit is inactive (g_overcommit == 0), and either svcSetHeapSize
+       * already reserved gfx_reserve externally or envHasHeapOverride already
+       * handed us the fixed app heap; do NOT leave a 192 MB dead hole at tail. */
       size_t body = size - so_zone - arena_sz - big_align;
-      fake_heap_size = (body > gfx + newlib_floor) ? body - gfx : body;
+      fake_heap_size = body;
     }
   } else {
     fake_heap_size = (size > so_zone) ? size - so_zone : size / 2;
@@ -395,7 +397,7 @@ static void *oc_find_stack_window(size_t want, size_t *out_size) {
   u64 end = sbase + ssize, a = sbase;
   u64 aligned = (sbase + (MMAP_ARENA_ALIGN - 1)) & ~(MMAP_ARENA_ALIGN - 1);
   u64 aligned_end = end & ~(MMAP_ARENA_ALIGN - 1);
-  const u64 stack_headroom = (u64)192 * 1024 * 1024;
+  const u64 stack_headroom = (u64)64 * 1024 * 1024;
   if (aligned_end <= aligned) return NULL;
   if (aligned_end - aligned > stack_headroom + ((u64)512 << 20))
     aligned_end -= stack_headroom;
@@ -473,7 +475,7 @@ int main(int argc, char *argv[]) {
   svcGetInfo(&mem_used,  InfoType_UsedMemorySize,  CUR_PROCESS_HANDLE, 0);
   extern char *fake_heap_start, *fake_heap_end;
 
-  LOGI("boot", "=== 9dragons_nx v1.0.2 (9D Origin %s, Unity 6000.3.27f1, built %s %s) ===",
+  LOGI("boot", "=== 9dragons_nx v1.0.4 (9D Origin %s, Unity 6000.3.27f1, built %s %s) ===",
        CS_VERSION_NAME, __DATE__, __TIME__);
   cp_root_report(argc, argv);
   LOGI("boot", "chdir(%s)=%d, HOS=%u.%u.%u, Mode=%s (%dx%d), Applet=%s",

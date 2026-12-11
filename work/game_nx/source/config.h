@@ -11,9 +11,9 @@
 #define MEMORY_MB           768
 #define GFX_RESERVE_MB      192u
 #define MMAP_ARENA_ALIGN    ((size_t)32 * 1024 * 1024)
-#define MMAP_ARENA_RESERVE  ((size_t)32 * 1024 * 1024)
+#define MMAP_ARENA_RESERVE  ((size_t)8 * 1024 * 1024)
 #define OC_WINDOW_BYTES     ((size_t)2048 * 1024 * 1024)
-#define OC_POOL_BYTES       ((size_t)896 * 1024 * 1024)
+#define OC_POOL_BYTES       ((size_t)576 * 1024 * 1024)
 #define MMAP_VIRT_RESERVE   ((size_t)6144 * 1024 * 1024)
 #define OVERCOMMIT_HEAP_MB  608u
 

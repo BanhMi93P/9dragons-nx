@@ -50,7 +50,7 @@ void hook_arm64(uintptr_t addr, uintptr_t dst) {
   so_patch_code((void *)addr, stub, sizeof stub);
 }
 
-#define TRAMP_PAGE_SIZE 0x2000u
+#define TRAMP_PAGE_SIZE 0x4000u
 #define TRAMP_SLOT_SIZE 96u
 #define TRAMP_MAX_SLOTS (TRAMP_PAGE_SIZE / TRAMP_SLOT_SIZE)
 

@@ -38,13 +38,30 @@ static void format_dur_ui(const JsonVal *it, char *out, size_t sz) {
 }
 
 static const char *ITEM_CATS_VI[] = {
-  "Tất Cả", "Vũ Khí", "Áo", "Quần", "Giày",
-  "Phụ Kiện", "Set Trang Bị", "Ngoại Trang", "Item", "Công Cụ"
+  "Tất Cả", "Vũ Khí", "Áo", "Quần", "Đai", "Giày",
+  "Phụ Kiện", "Set Trang Bị", "Ngoại Trang", "Item", "Công Cụ",
+  "Bí Kíp", "Đan Dược", "Đá Khảm", "Linh Dược", "Nhiệm Vụ", "Nguyên Liệu", "Túi Đeo"
 };
 static const char *ITEM_CATS_EN[] = {
-  "All", "Weapon", "Coat", "Pants", "Boots",
-  "Accessory", "Gear Sets", "Costumes", "Item", "Tools"
+  "All", "Weapon", "Coat", "Pants", "Bracers", "Boots",
+  "Accessory", "Gear Sets", "Costumes", "Item", "Tools",
+  "Manuals", "Elixirs", "Gems", "Potions", "Quest", "Materials", "Bags"
 };
+
+static int item_in_cat(const DbItem *it, int cat) {
+  if (cat <= 0) return 1;
+  if (cat <= 10) return (int)it->group == cat;
+  switch (cat) {
+    case 11: return strcmp(it->category, "Book") == 0;
+    case 12: return strcmp(it->category, "Elixir") == 0;
+    case 13: return strcmp(it->category, "Socket") == 0;
+    case 14: return strcmp(it->category, "Potion") == 0;
+    case 15: return strcmp(it->category, "Quest") == 0;
+    case 16: return strcmp(it->category, "Resource") == 0;
+    case 17: return strncmp(it->sub_vi, "Túi Đeo", 9) == 0;
+  }
+  return 0;
+}
 #define NUM_ITEM_CATS ((int)(sizeof(ITEM_CATS_VI) / sizeof(ITEM_CATS_VI[0])))
 static const char *item_cat_name(int k) {
   return g_admin.lang ? ITEM_CATS_EN[k] : ITEM_CATS_VI[k];
@@ -198,11 +215,13 @@ static int filter_items(int *out_idx, int max_out) {
   int cnt = 0;
   for (int i = 0; i < g_db_item_count && cnt < max_out; i++) {
     const DbItem *it = &g_db_items[i];
-    if (cat == 6) {
-      if (!it->is_set) continue;
+    if (cat == 7) {
+      continue; /* Handled by filter_sets */
     } else if (cat > 0 && cat < NUM_ITEM_CATS) {
-      if ((int)it->group != cat) continue;
+      if (!item_in_cat(it, cat)) continue;
     }
+    /* Items without an icon are not real in-game items (game ignores them): hide unless searching */
+    if (it->icon_idx < 0 && !g_ui.m_search[0]) continue;
     if (g_ui.m_clan_filter >= 1 && g_ui.m_clan_filter <= 6) {
       if ((int)it->clan != g_ui.m_clan_filter) continue;
     } else if (g_ui.m_clan_filter == 7) {
@@ -219,6 +238,7 @@ static int filter_items(int *out_idx, int max_out) {
       char idbuf[24];
       snprintf(idbuf, sizeof(idbuf), "%d", it->id);
       if (!db_str_contains_fold(it->name, g_ui.m_search) &&
+          !db_str_contains_fold(it->nick, g_ui.m_search) &&
           !db_str_contains_fold(it->sub_vi, g_ui.m_search) &&
           !db_str_contains_fold(it->set_bonus, g_ui.m_search) &&
           !(it->gender > 0 && db_str_contains_fold(db_item_gender_name(it->gender), g_ui.m_search)) &&
@@ -231,32 +251,144 @@ static int filter_items(int *out_idx, int max_out) {
   return cnt;
 }
 
-static void draw_item_icon_box(int x, int y, int size, const DbItem *db, uint32_t border_col) {
+static int filter_sets(int *out_idx, int max_out) {
+  int cnt = 0;
+  for (int i = 0; i < g_db_set_count && cnt < max_out; i++) {
+    const DbSet *st = &g_db_sets[i];
+    if (g_ui.m_clan_filter >= 1 && g_ui.m_clan_filter <= 6) {
+      if ((int)st->clan != g_ui.m_clan_filter) continue;
+    } else if (g_ui.m_clan_filter == 7) {
+      if (st->clan != 0) continue;
+    }
+    if (g_ui.m_gender_filter == 1) {
+      if (st->gender != 1) continue;
+    } else if (g_ui.m_gender_filter == 2) {
+      if (st->gender != 2) continue;
+    } else if (g_ui.m_gender_filter == 3) {
+      if (st->gender != 3 && st->gender != 0) continue;
+    }
+    if (g_ui.m_search[0]) {
+      char idbuf[24];
+      snprintf(idbuf, sizeof(idbuf), "%d", st->id);
+      int hit = db_str_contains_fold(st->name, g_ui.m_search) ||
+                db_str_contains_fold(st->bonuses, g_ui.m_search) ||
+                strstr(idbuf, g_ui.m_search) != NULL;
+      if (!hit) {
+        for (int p = 0; p < st->piece_count; p++) {
+          if (db_str_contains_fold(st->pieces[p].label, g_ui.m_search)) {
+            hit = 1;
+            break;
+          }
+        }
+      }
+      if (!hit) continue;
+    }
+    out_idx[cnt++] = i;
+  }
+  return cnt;
+}
+
+static void draw_item_icon_idx(int x, int y, int size, int icon_idx, uint8_t grp, uint32_t border_col) {
   gfx_fill_rect(x, y, size, size, C_CARD);
   int iw = 0, ih = 0;
-  const uint16_t *px = (db && db->icon_idx >= 0) ? db_get_icon((int)db->icon_idx, &iw, &ih) : NULL;
+  const uint16_t *px = (icon_idx >= 0) ? db_get_icon(icon_idx, &iw, &ih) : NULL;
   if (px && iw > 0 && ih > 0) {
     gfx_blit_rgb565(x + 2, y + 2, size - 4, size - 4, px, iw, ih);
   } else {
     uint32_t bg = COL_RGB(40, 48, 64);
     const char *tag = "?";
-    if (db) {
-      switch (db->group) {
-        case 1: bg = COL_RGB(88, 36, 36);  tag = "VK"; break;
-        case 2: bg = COL_RGB(38, 66, 98);  tag = "ÁO"; break;
-        case 3: bg = COL_RGB(42, 74, 86);  tag = "QN"; break;
-        case 4: bg = COL_RGB(56, 68, 92);  tag = "GY"; break;
-        case 5: bg = COL_RGB(84, 66, 34);  tag = "PK"; break;
-        case 7: bg = COL_RGB(78, 44, 88);  tag = "NT"; break;
-        case 8: bg = COL_RGB(34, 78, 56);  tag = "VP"; break;
-        case 9: bg = COL_RGB(62, 62, 72);  tag = "CC"; break;
-      }
+    switch (grp) {
+      case 1:  bg = COL_RGB(88, 36, 36);  tag = "VK";  break;
+      case 2:  bg = COL_RGB(38, 66, 98);  tag = "ÁO";  break;
+      case 3:  bg = COL_RGB(42, 74, 86);  tag = "QN";  break;
+      case 4:  bg = COL_RGB(74, 58, 92);  tag = "ĐAI"; break;
+      case 5:  bg = COL_RGB(56, 68, 92);  tag = "GY";  break;
+      case 6:  bg = COL_RGB(84, 66, 34);  tag = "PK";  break;
+      case 7:  bg = COL_RGB(88, 52, 86);  tag = "SET"; break;
+      case 8:  bg = COL_RGB(78, 44, 88);  tag = "NT";  break;
+      case 9:  bg = COL_RGB(34, 78, 56);  tag = "VP";  break;
+      case 10: bg = COL_RGB(62, 62, 72);  tag = "CC";  break;
     }
     gfx_fill_rect(x + 2, y + 2, size - 4, size - 4, bg);
     int tw = gfx_measure(&g_font16, tag);
     gfx_text(&g_font16, x + (size - tw) / 2, y + (size - 20) / 2, C_GOLD, tag);
   }
   gfx_stroke_rect(x, y, size, size, 1, border_col);
+}
+
+static void draw_item_icon_box(int x, int y, int size, const DbItem *db, uint32_t border_col) {
+  draw_item_icon_idx(x, y, size, db ? (int)db->icon_idx : -1, db ? db->group : 0, border_col);
+}
+
+static void draw_set_detail_card(int x, int y, int w, int h, const DbSet *st, int can_add) {
+  gfx_fill_rect(x, y, w, h, C_CARD);
+  gfx_stroke_rect(x, y, w, h, 1, C_BORDER);
+  if (!st) {
+    gfx_text(&g_font20, x + 20, y + 30, C_MUTED,
+             TR("Chọn một Set để xem món & cộng hưởng.", "Select a Gear Set to inspect pieces & bonuses."));
+    return;
+  }
+  uint32_t ncol = st->color ? st->color : C_GOLD;
+  draw_item_icon_idx(x + 14, y + 14, 88, (int)st->icon_idx, 7, st->color ? st->color : C_GOLD_DIM);
+  int tx = x + 114, tw = w - 128;
+  int ny = gfx_text_wrap(&g_font20, tx, y + 14, tw, 2, ncol, st->name);
+  char meta[128];
+  snprintf(meta, sizeof(meta), "Set #%d  •  %d %s  •  Lv.%d",
+           st->id, st->piece_count, TR("món", "pcs"), st->req_level);
+  gfx_text_trunc(&g_font16, tx, ny + 2, tw, C_BLUE, meta);
+
+  char cg[64];
+  snprintf(cg, sizeof(cg), "%s  |  %s", db_item_gender_name(st->gender), db_item_clan_name(st->clan));
+  gfx_text_trunc(&g_font16, tx, ny + 24, tw, st->clan ? C_ORANGE : C_GREEN, cg);
+
+  int cy = y + 110;
+  gfx_fill_rect(x + 14, cy, w - 28, 1, C_BORDER);
+  cy += 8;
+  int bottom_limit = y + h - (can_add ? 52 : 14);
+  int sw = w - 28;
+
+  gfx_text(&g_font16, x + 14, cy, C_GOLD,
+           TR("Trang bị trong Set:", "Pieces in Set:"));
+  cy += 20;
+  for (int i = 0; i < st->piece_count && cy + 18 < bottom_limit; i++) {
+    char pbuf[112];
+    snprintf(pbuf, sizeof(pbuf), "• %s", st->pieces[i].label);
+    gfx_text_trunc(&g_font16, x + 14, cy, sw, C_TEXT, pbuf);
+    cy += 19;
+  }
+
+  cy += 6;
+  if (st->bonuses[0] && cy + 26 < bottom_limit) {
+    gfx_text(&g_font16, x + 14, cy, C_GOLD,
+             TR("Cộng hưởng trang bị:", "Set Resonance Bonuses:"));
+    cy += 20;
+    const char *p = st->bonuses;
+    while (*p && cy + 18 < bottom_limit) {
+      const char *sep = strstr(p, " | ");
+      size_t slen = sep ? (size_t)(sep - p) : strlen(p);
+      while (slen > 0 && *p == ' ') { p++; slen--; }
+      if (slen > 0) {
+        char bbuf[220];
+        if (slen > sizeof(bbuf) - 4) slen = sizeof(bbuf) - 4;
+        snprintf(bbuf, sizeof(bbuf), "%.*s", (int)slen, p);
+        cy = gfx_text_wrap(&g_font16, x + 14, cy, sw, 2, C_GREEN, bbuf);
+        cy += 2;
+      }
+      if (!sep) break;
+      p = sep + 3;
+    }
+  }
+
+  if (can_add) {
+    int bx = x + 14, by = y + h - 44, bw = w - 28, bh = 34;
+    gfx_fill_rect(bx, by, bw, bh, COL_RGB(34, 88, 52));
+    gfx_stroke_rect(bx, by, bw, bh, 1, C_GREEN);
+    char lbl[64];
+    snprintf(lbl, sizeof(lbl), TR("[A] Thêm Trọn Bộ (%d món)", "[A] Add Full Set (%d pcs)"), st->piece_count);
+    int lw = gfx_measure(&g_font20, lbl);
+    gfx_text(&g_font20, bx + (bw - lw) / 2, by + 4, C_GOLD, lbl);
+    add_hit(bx, by, bw, bh, 10, 3);
+  }
 }
 
 static void draw_detail_kv(int x, int y, int w, const char *k, const char *v, uint32_t vcol) {
@@ -285,9 +417,13 @@ static void draw_item_detail_card(int x, int y, int w, int h, const DbItem *db,
   }
 
   /* Header with enlarged 96x96 real icon */
-  draw_item_icon_box(x + 14, y + 14, 96, db, C_GOLD_DIM);
+  uint32_t name_col = db->color ? db->color : C_GOLD;
+  draw_item_icon_box(x + 14, y + 14, 96, db, db->color ? db->color : C_GOLD_DIM);
   int tx = x + 122, tw = w - 136;
-  int ny = gfx_text_wrap(&g_font20, tx, y + 14, tw, 2, C_GOLD, db->name);
+  char full_nm[168];
+  if (db->nick[0]) snprintf(full_nm, sizeof(full_nm), "[%s] %s", db->nick, db->name);
+  else snprintf(full_nm, sizeof(full_nm), "%s", db->name);
+  int ny = gfx_text_wrap(&g_font20, tx, y + 14, tw, 2, name_col, full_nm);
   char sub[96];
   snprintf(sub, sizeof(sub), "%s  •  #%d (%s)", db->sub_vi[0] ? db->sub_vi : db->category, db->id, db->category);
   gfx_text_trunc(&g_font16, tx, ny + 2, tw, C_BLUE, sub);
@@ -339,66 +475,99 @@ static void draw_item_detail_card(int x, int y, int w, int h, const DbItem *db,
   /* Combat / equipment stats */
   int has_stats = 0;
   int sw = w - 28;
-  char v[64];
-  if (strcmp(db->category, "Clothes") == 0 || db->gender > 0) {
-    uint32_t gcol = (db->gender == 1) ? C_BLUE
-                  : (db->gender == 2) ? COL_RGB(240, 140, 200)
-                                      : C_GREEN;
-    draw_detail_kv(x + 14, cy, sw, TR("Giới tính:", "Gender:"), db_item_gender_name(db->gender), gcol);
-    cy += 22; has_stats = 1;
-  }
-  if (strcmp(db->category, "Clothes") == 0 || strcmp(db->category, "Accessory") == 0 || db->clan > 0) {
-    uint32_t ccol = (db->clan > 0) ? C_ORANGE : C_GREEN;
-    draw_detail_kv(x + 14, cy, sw, TR("Môn phái:", "Clan:"), db_item_clan_name(db->clan), ccol);
-    cy += 22; has_stats = 1;
+  int has_opts = (db->opts[0] != '\0');
+  int row_step = has_opts ? 20 : 22;
+  char v[96];
+  int show_gender = (strcmp(db->category, "Clothes") == 0 || db->gender > 0);
+  int show_clan   = (strcmp(db->category, "Clothes") == 0 || strcmp(db->category, "Accessory") == 0 || db->clan > 0);
+  if (show_gender && show_clan) {
+    snprintf(v, sizeof(v), "%s  |  %s", db_item_gender_name(db->gender), db_item_clan_name(db->clan));
+    draw_detail_kv(x + 14, cy, sw, TR("Giới tính / Phái:", "Gender / Clan:"), v,
+                   (db->clan > 0) ? C_ORANGE : C_GREEN);
+    cy += row_step; has_stats = 1;
+  } else {
+    if (show_gender) {
+      uint32_t gcol = (db->gender == 1) ? C_BLUE
+                    : (db->gender == 2) ? COL_RGB(240, 140, 200)
+                                        : C_GREEN;
+      draw_detail_kv(x + 14, cy, sw, TR("Giới tính:", "Gender:"), db_item_gender_name(db->gender), gcol);
+      cy += row_step; has_stats = 1;
+    }
+    if (show_clan) {
+      uint32_t ccol = (db->clan > 0) ? C_ORANGE : C_GREEN;
+      draw_detail_kv(x + 14, cy, sw, TR("Môn phái:", "Clan:"), db_item_clan_name(db->clan), ccol);
+      cy += row_step; has_stats = 1;
+    }
   }
   if (db->phys_min > 0 || db->phys_max > 0) {
     snprintf(v, sizeof(v), "%d ~ %d", db->phys_min, db->phys_max);
     draw_detail_kv(x + 14, cy, sw, TR("Ngoại công:", "Phys Atk:"), v, C_GOLD);
-    cy += 22; has_stats = 1;
+    cy += row_step; has_stats = 1;
   }
   if (db->chi_min > 0 || db->chi_max > 0) {
     snprintf(v, sizeof(v), "%d ~ %d", db->chi_min, db->chi_max);
     draw_detail_kv(x + 14, cy, sw, TR("Khí công:", "Chi Atk:"), v, C_BLUE);
-    cy += 22; has_stats = 1;
+    cy += row_step; has_stats = 1;
   }
   if (db->def_p > 0 || db->def_p_max > 0) {
     if (db->def_p_max > db->def_p) snprintf(v, sizeof(v), "%d ~ %d", db->def_p, db->def_p_max);
     else snprintf(v, sizeof(v), "%d", db->def_p);
     draw_detail_kv(x + 14, cy, sw, TR("Phòng thủ vật lý:", "Phys Def:"), v, C_GREEN);
-    cy += 22; has_stats = 1;
+    cy += row_step; has_stats = 1;
   }
   if (db->def_c > 0 || db->def_c_max > 0) {
     if (db->def_c_max > db->def_c) snprintf(v, sizeof(v), "%d ~ %d", db->def_c, db->def_c_max);
     else snprintf(v, sizeof(v), "%d", db->def_c);
     draw_detail_kv(x + 14, cy, sw, TR("Phòng thủ khí công:", "Chi Def:"), v, C_GREEN);
-    cy += 22; has_stats = 1;
+    cy += row_step; has_stats = 1;
   }
   if (db->power > 0) {
     snprintf(v, sizeof(v), "+%d", db->power);
     draw_detail_kv(x + 14, cy, sw, TR("Lực chiến (Power):", "Power:"), v, C_ORANGE);
-    cy += 22; has_stats = 1;
+    cy += row_step; has_stats = 1;
   }
   if (db->sockets > 0) {
     snprintf(v, sizeof(v), TR("%d lỗ", "%d slots"), db->sockets);
     draw_detail_kv(x + 14, cy, sw, TR("Lỗ khảm ngọc:", "Socket Slots:"), v, C_TEXT);
-    cy += 22; has_stats = 1;
+    cy += row_step; has_stats = 1;
   }
   if (db->price_buy > 0 || db->price_sell > 0) {
     snprintf(v, sizeof(v), TR("%d / %d Bạc", "%d / %d Gold"), db->price_buy, db->price_sell);
     draw_detail_kv(x + 14, cy, sw, TR("Giá mua / bán:", "Buy / Sell:"), v, C_MUTED);
-    cy += 22; has_stats = 1;
+    cy += row_step; has_stats = 1;
   }
   if (db->cash_price > 0) {
     snprintf(v, sizeof(v), "%d %s", db->cash_price, TR("Kim Long", "KimLong"));
     draw_detail_kv(x + 14, cy, sw, TR("Giá Kỳ Trân Các:", "CashShop Price:"), v, C_GOLD);
-    cy += 22; has_stats = 1;
+    cy += row_step; has_stats = 1;
   }
   if (has_stats) cy += 4;
 
-  /* Set bonus section */
+  /* Detailed equipment / accessory / outfit stats from equip_rt */
   int has_action_btn = (show_add_btn || owned_item != NULL);
   int bottom_limit = y + h - (has_action_btn ? 52 : 14);
+  if (has_opts && cy + 24 < bottom_limit) {
+    gfx_text(&g_font16, x + 14, cy, C_GOLD, TR("Chỉ số / Hiệu ứng trang bị:", "Item Stats / Effects:"));
+    cy += 20;
+    const char *p = db->opts;
+    while (*p && cy + 18 < bottom_limit) {
+      const char *sep = strstr(p, "; ");
+      size_t slen = sep ? (size_t)(sep - p) : strlen(p);
+      while (slen > 0 && *p == ' ') { p++; slen--; }
+      if (slen > 0) {
+        char linebuf[200];
+        if (slen > sizeof(linebuf) - 6) slen = sizeof(linebuf) - 6;
+        snprintf(linebuf, sizeof(linebuf), "• %.*s", (int)slen, p);
+        cy = gfx_text_wrap(&g_font16, x + 14, cy, sw, 2, C_GREEN, linebuf);
+        cy += 2;
+      }
+      if (!sep) break;
+      p = sep + 2;
+    }
+    cy += 4;
+  }
+
+  /* Set bonus section */
   if (db->is_set || db->set_bonus[0]) {
     if (cy + 40 < bottom_limit) {
       char shdr[64];
@@ -490,7 +659,7 @@ static int count_valid_items(const JsonVal *arr) {
 
 static int current_tab_row_count(void) {
   switch (g_ui.tab) {
-    case TAB_CHAR:   return g_admin.char_doc ? 21 : 0;
+    case TAB_CHAR:   return g_admin.char_doc ? 23 : 0;
     case TAB_TITLES: {
       if (g_ui.title_subtab == 0) return 6;
       JsonVal *slots = g_admin.title_doc ? json_obj_get(g_admin.title_doc, "slot") : NULL;
@@ -553,7 +722,29 @@ static void do_char_action(int row, int delta, int is_press_a) {
         g_admin.dirty_char = 1;
       }
       break;
-    case 4: { /* Cấp độ */
+    case 4: { /* Chức Trách (Class Role) */
+      if (is_press_a || delta != 0) {
+        static const int CLASS_IDS[] = { 0, 1, 2, 3, 4, 7, 8 };
+        int ncls = (int)(sizeof(CLASS_IDS) / sizeof(CLASS_IDS[0]));
+        int cur = (int)json_obj_get_i64(c, "classId", 0);
+        int idx = 0;
+        for (int i = 0; i < ncls; i++) if (CLASS_IDS[i] == cur) { idx = i; break; }
+        int nxt = (idx + (delta < 0 ? ncls - 1 : 1)) % ncls;
+        json_obj_set_i64(c, "classId", CLASS_IDS[nxt]);
+        g_admin.dirty_char = 1;
+      }
+      break;
+    }
+    case 5: { /* Bậc Chức Vị (Grade) */
+      if (is_press_a || delta != 0) {
+        int cur = (int)json_obj_get_i64(c, "grade", 0);
+        int nxt = (cur + (delta < 0 ? 2 : 1)) % 3;
+        json_obj_set_i64(c, "grade", nxt);
+        g_admin.dirty_char = 1;
+      }
+      break;
+    }
+    case 6: { /* Cấp độ */
       int64_t v = json_obj_get_i64(c, "level", 1);
       if (is_press_a) swkbd_edit_i64(TR("Cấp độ (1..300)", "Level (1..300)"), v, 1, 300, &v);
       else v += step;
@@ -563,7 +754,7 @@ static void do_char_action(int row, int delta, int is_press_a) {
       g_admin.dirty_char = 1;
       break;
     }
-    case 5: { /* EXP */
+    case 7: { /* EXP */
       int64_t v = json_obj_get_i64(c, "exp", 0);
       if (is_press_a) swkbd_edit_i64(TR("Kinh nghiệm (EXP)", "Experience (EXP)"), v, 0, 999999999999LL, &v);
       else v += (int64_t)step * 10000LL;
@@ -572,7 +763,7 @@ static void do_char_action(int row, int delta, int is_press_a) {
       g_admin.dirty_char = 1;
       break;
     }
-    case 6: { /* Bạc (Gold) */
+    case 8: { /* Bạc (Gold) */
       int64_t v = json_obj_get_i64(c, "gold", 0);
       if (is_press_a) swkbd_edit_i64(TR("Bạc (Gold)", "Silver / Gold"), v, 0, 2000000000LL, &v);
       else v += (int64_t)step * 100000LL;
@@ -581,11 +772,11 @@ static void do_char_action(int row, int delta, int is_press_a) {
       g_admin.dirty_char = 1;
       break;
     }
-    case 7: case 8: case 9: case 10: case 11: { /* Ngũ Khí: Str, Dex, Int, Zen, Con */
+    case 9: case 10: case 11: case 12: case 13: { /* Ngũ Khí: Str, Dex, Int, Zen, Con */
       static const char *flds[5] = { "allocStr", "allocDex", "allocInt", "allocZen", "allocCon" };
       static const char *lbls_vi[5] = { "Cân Lực (Str)", "Mẫn Tiệp (Dex)", "Trí Tuệ (Int)", "Chân Khí (Zen)", "Sinh Lực (Con)" };
       static const char *lbls_en[5] = { "Strength (Str)", "Dexterity (Dex)", "Intelligence (Int)", "Zen / Essence (Zen)", "Constitution (Con)" };
-      int k = row - 7;
+      int k = row - 9;
       int64_t v = json_obj_get_i64(c, flds[k], 8);
       if (is_press_a) swkbd_edit_i64(TR(lbls_vi[k], lbls_en[k]), v, 1, 99999, &v);
       else v += step;
@@ -594,7 +785,7 @@ static void do_char_action(int row, int delta, int is_press_a) {
       g_admin.dirty_char = 1;
       break;
     }
-    case 12: { /* Điểm Tiềm Năng (freePoints) */
+    case 14: { /* Điểm Tiềm Năng (freePoints) */
       int64_t v = json_obj_get_i64(c, "freePoints", 0);
       if (is_press_a) swkbd_edit_i64(TR("Điểm Tiềm Năng dư", "Free Stat Points"), v, 0, 999999, &v);
       else v += step * 5;
@@ -603,7 +794,7 @@ static void do_char_action(int row, int delta, int is_press_a) {
       g_admin.dirty_char = 1;
       break;
     }
-    case 13: { /* Điểm Thành Tựu (masteryPoints) */
+    case 15: { /* Điểm Thành Tựu (masteryPoints) */
       int64_t v = json_obj_get_i64(c, "masteryPoints", 0);
       if (is_press_a) swkbd_edit_i64(TR("Điểm Thành Tựu", "Mastery Points"), v, 0, 999999, &v);
       else v += step * 5;
@@ -612,7 +803,7 @@ static void do_char_action(int row, int delta, int is_press_a) {
       g_admin.dirty_char = 1;
       break;
     }
-    case 14: { /* Sinh Mệnh & Nội Công hiện tại */
+    case 16: { /* Sinh Mệnh & Nội Công hiện tại */
       int64_t hp = json_obj_get_i64(c, "hp", 200);
       if (is_press_a && swkbd_edit_i64(TR("Sinh mệnh hiện tại (HP)", "Current HP / MP"), hp, 1, 99999999, &hp)) {
         json_obj_set_i64(c, "hp", hp);
@@ -626,7 +817,7 @@ static void do_char_action(int row, int delta, int is_press_a) {
       }
       break;
     }
-    case 15: /* Hồi phục Nội/Ngoại thương + Tẩy Độc Linh Dược */
+    case 17: /* Hồi phục Nội/Ngoại thương + Tẩy Độc Linh Dược */
       if (is_press_a) {
         json_obj_set_i64(c, "externalInjury", 0);
         json_obj_set_i64(c, "internalInjury", 0);
@@ -637,7 +828,7 @@ static void do_char_action(int row, int delta, int is_press_a) {
                                    "Cleared all injuries & elixir toxicity!"));
       }
       break;
-    case 16: { /* Cống hiến & Huyết Điểm */
+    case 18: { /* Cống hiến & Huyết Điểm */
       int64_t v = json_obj_get_i64(c, "bloodPoint", 0);
       if (is_press_a) swkbd_edit_i64(TR("Huyết Điểm (Blood Point)", "Blood Points"), v, 0, 999999999, &v);
       else v += (int64_t)step * 100;
@@ -646,10 +837,10 @@ static void do_char_action(int row, int delta, int is_press_a) {
       g_admin.dirty_char = 1;
       break;
     }
-    case 17: /* Vị trí Bản đồ (Teleport) */
+    case 19: /* Vị trí Bản đồ (Teleport) */
       if (is_press_a) { g_ui.modal = MODAL_MAP_PICK; g_ui.m_sel = 0; g_ui.m_scroll = 0; }
       break;
-    case 18: { /* Sức chứa Hành trang */
+    case 20: { /* Sức chứa Hành trang */
       int64_t v = json_obj_get_i64(c, "bagCapacity", 125);
       if (is_press_a) swkbd_edit_i64(TR("Số ô Hành Trang", "Bag Capacity"), v, 125, 200, &v);
       else v += step;
@@ -659,7 +850,7 @@ static void do_char_action(int row, int delta, int is_press_a) {
       g_admin.dirty_char = 1;
       break;
     }
-    case 19: { /* Kim Long (Account) */
+    case 21: { /* Kim Long (Account) */
       int64_t v = json_obj_get_i64(g_admin.account_doc, "kimLong", 0);
       if (is_press_a) swkbd_edit_i64(TR("Kim Long Tài Khoản", "Account Cash (KimLong)"), v, 0, 2000000000LL, &v);
       else v += (int64_t)step * 1000;
@@ -668,7 +859,7 @@ static void do_char_action(int row, int delta, int is_press_a) {
       g_admin.dirty_account = 1;
       break;
     }
-    case 20: { /* Bạc Kho & Số Ô Kho (Account) */
+    case 22: { /* Bạc Kho & Số Ô Kho (Account) */
       int64_t v = json_obj_get_i64(g_admin.account_doc, "storageGold", 0);
       if (is_press_a) {
         if (swkbd_edit_i64(TR("Bạc Trong Kho Tài Khoản", "Account Storage Gold"), v, 0, 2000000000LL, &v)) {
@@ -1019,8 +1210,11 @@ static void handle_modal_input(uint64_t kdown, int tap, int sb_held, int tx, int
       ui_toast(C_GREEN, TR("Đã dịch chuyển save tới: %s", "Teleported save to: %s"), m->name);
     }
   } else if (g_ui.modal == MODAL_ITEM_PICKER) {
-    int *matches = malloc(sizeof(int) * (size_t)(g_db_item_count > 0 ? g_db_item_count : 1));
-    int cnt = matches ? filter_items(matches, g_db_item_count) : 0;
+    int is_set_tab = (g_ui.m_cat_idx == 7);
+    int cap = is_set_tab ? (g_db_set_count > 0 ? g_db_set_count : 1)
+                         : (g_db_item_count > 0 ? g_db_item_count : 1);
+    int *matches = malloc(sizeof(int) * (size_t)cap);
+    int cnt = matches ? (is_set_tab ? filter_sets(matches, cap) : filter_items(matches, cap)) : 0;
     if (kdown & (HidNpadButton_Left | HidNpadButton_L))  { g_ui.m_cat_idx = (g_ui.m_cat_idx + NUM_ITEM_CATS - 1) % NUM_ITEM_CATS; g_ui.m_sel = 0; g_ui.m_scroll = 0; }
     if (kdown & (HidNpadButton_Right | HidNpadButton_R)) { g_ui.m_cat_idx = (g_ui.m_cat_idx + 1) % NUM_ITEM_CATS; g_ui.m_sel = 0; g_ui.m_scroll = 0; }
     if (kdown & HidNpadButton_Minus) { g_ui.m_clan_filter = (g_ui.m_clan_filter + 1) % NUM_CLAN_FILTERS; g_ui.m_sel = 0; g_ui.m_scroll = 0; }
@@ -1041,33 +1235,56 @@ static void handle_modal_input(uint64_t kdown, int tap, int sb_held, int tx, int
       g_ui.m_clan_filter = 0; g_ui.m_gender_filter = 0;
       g_ui.m_sel = 0; g_ui.m_scroll = 0;
     } else if ((kdown & HidNpadButton_A) && cnt > 0 && g_ui.m_sel < cnt) {
-      const DbItem *it = &g_db_items[matches[g_ui.m_sel]];
-      if (g_ui.item_dest == PICK_FOR_MAIL) {
-        snprintf(g_ui.mail_cat, sizeof(g_ui.mail_cat), "%s", it->category);
-        g_ui.mail_item_id = it->id;
-        g_ui.modal = MODAL_MAIL_COMPOSE;
-      } else if (g_ui.item_dest == PICK_FOR_EVENT && g_ui.edit_idx < g_admin.event_count) {
-        AdminEvent *ev = &g_admin.events[g_ui.edit_idx];
-        snprintf(ev->itemCat, sizeof(ev->itemCat), "%s", it->category);
-        ev->itemId = it->id;
-        g_admin.dirty_events = 1;
-        g_ui.modal = MODAL_EVENT_EDIT;
-      } else {
-        int qty = 1;
-        int64_t qv = 1;
-        if (strcmp(it->category, "Potion") == 0 || strcmp(it->category, "Elixir") == 0 ||
-            strcmp(it->category, "Resource") == 0 || strcmp(it->category, "Socket") == 0 ||
-            strcmp(it->category, "Box") == 0) {
-          if (swkbd_edit_i64(TR("Số lượng thêm", "Quantity to add"), 5, 1, 9999, &qv)) qty = (int)qv;
-        }
-        int add_rc = admin_add_item((int)g_ui.item_dest, it->category, it->id, qty, 0);
-        if (add_rc == -2) {
-          ui_toast(C_ORANGE, "%s", TR("Túi đồ đã đầy! Gắn thêm balo hoặc thêm vào Kho.", "Bag is full! Equip a bag or add to Storage."));
-        } else if (add_rc < 0) {
-          ui_toast(C_RED, "%s", TR("Không thể thêm vật phẩm này.", "Cannot add this item."));
+      if (is_set_tab) {
+        const DbSet *st = &g_db_sets[matches[g_ui.m_sel]];
+        if (g_ui.item_dest == PICK_FOR_BAG || g_ui.item_dest == PICK_FOR_WORN ||
+            g_ui.item_dest == PICK_FOR_STORAGE) {
+          int dst = (g_ui.item_dest == PICK_FOR_STORAGE) ? PICK_FOR_STORAGE : PICK_FOR_BAG;
+          int arc = admin_add_set(dst, st);
+          if (arc == -2) {
+            ui_toast(C_ORANGE, TR("Túi đồ không đủ %d ô trống!", "Not enough free slots (need %d)!"), st->piece_count);
+          } else if (arc < 0) {
+            ui_toast(C_RED, "%s", TR("Không thể thêm Set này.", "Cannot add this set."));
+          } else {
+            ui_toast(C_GREEN,
+                     (dst == PICK_FOR_STORAGE)
+                       ? TR("Đã thêm trọn bộ vào Kho: %s (%d món)", "Added full set to Storage: %s (%d pcs)")
+                       : TR("Đã thêm trọn bộ vào Hành Trang: %s (%d món)", "Added full set to Bag: %s (%d pcs)"),
+                     st->name, st->piece_count);
+            g_ui.modal = MODAL_NONE;
+          }
         } else {
-          ui_toast(C_GREEN, TR("Đã thêm: %s (x%d)", "Added: %s (x%d)"), it->name, qty);
-          g_ui.modal = MODAL_NONE;
+          ui_toast(C_ORANGE, "%s", TR("Hãy mở Set Trang Bị từ tab Hành Trang hoặc Kho!", "Open Gear Sets from Bag or Storage tab!"));
+        }
+      } else {
+        const DbItem *it = &g_db_items[matches[g_ui.m_sel]];
+        if (g_ui.item_dest == PICK_FOR_MAIL) {
+          snprintf(g_ui.mail_cat, sizeof(g_ui.mail_cat), "%s", it->category);
+          g_ui.mail_item_id = it->id;
+          g_ui.modal = MODAL_MAIL_COMPOSE;
+        } else if (g_ui.item_dest == PICK_FOR_EVENT && g_ui.edit_idx < g_admin.event_count) {
+          AdminEvent *ev = &g_admin.events[g_ui.edit_idx];
+          snprintf(ev->itemCat, sizeof(ev->itemCat), "%s", it->category);
+          ev->itemId = it->id;
+          g_admin.dirty_events = 1;
+          g_ui.modal = MODAL_EVENT_EDIT;
+        } else {
+          int qty = 1;
+          int64_t qv = 1;
+          if (strcmp(it->category, "Potion") == 0 || strcmp(it->category, "Elixir") == 0 ||
+              strcmp(it->category, "Resource") == 0 || strcmp(it->category, "Socket") == 0 ||
+              strcmp(it->category, "Box") == 0) {
+            if (swkbd_edit_i64(TR("Số lượng thêm", "Quantity to add"), 5, 1, 9999, &qv)) qty = (int)qv;
+          }
+          int add_rc = admin_add_item((int)g_ui.item_dest, it->category, it->id, qty, 0);
+          if (add_rc == -2) {
+            ui_toast(C_ORANGE, "%s", TR("Túi đồ đã đầy! Gắn thêm balo hoặc thêm vào Kho.", "Bag is full! Equip a bag or add to Storage."));
+          } else if (add_rc < 0) {
+            ui_toast(C_RED, "%s", TR("Không thể thêm vật phẩm này.", "Cannot add this item."));
+          } else {
+            ui_toast(C_GREEN, TR("Đã thêm: %s (x%d)", "Added: %s (x%d)"), it->name, qty);
+            g_ui.modal = MODAL_NONE;
+          }
         }
       }
     }
@@ -1459,11 +1676,13 @@ static void draw_tab_char(void) {
     gfx_text(&g_font20, 40, 225, C_MUTED, TR("Nhấn [ZL] hoặc [X] để Tạo Nhân Vật mới ngay!", "Press [ZL] or [X] to Create a New Character!"));
     return;
   }
-  const char *labels[21] = {
+  const char *labels[23] = {
     TR("Đổi / Tạo / Nhân Bản Nhân Vật", "Switch / Create / Clone Character"),
     TR("Tên Nhân Vật (hỗ trợ Unicode)", "Character Name (Unicode)"),
     TR("Giới Tính", "Gender"),
     TR("Môn Phái", "Clan"),
+    TR("Chức Trách (Class Role)", "Class Role"),
+    TR("Bậc Chức Vị (Grade)", "Class Grade"),
     TR("Cấp Độ (Level)", "Level"),
     TR("Kinh Nghiệm (EXP)", "Experience (EXP)"),
     TR("Bạc Trong Túi (Gold)", "Bag Silver (Gold)"),
@@ -1483,7 +1702,7 @@ static void draw_tab_char(void) {
     TR("Bạc Trong Kho Tài Khoản", "Storage Silver")
   };
   int vis = 12, start = g_ui.scroll[TAB_CHAR], y = 112;
-  for (int i = start; i < 21 && i < start + vis; i++, y += 45) {
+  for (int i = start; i < 23 && i < start + vis; i++, y += 45) {
     char vbuf[160] = "";
     uint32_t vc = C_TEXT;
     switch (i) {
@@ -1491,27 +1710,29 @@ static void draw_tab_char(void) {
       case 1: snprintf(vbuf, sizeof(vbuf), "%s", json_obj_get_str(c, "name", "")); vc = C_BLUE; break;
       case 2: snprintf(vbuf, sizeof(vbuf), "%s", json_obj_get_bool(c, "female", 0) ? TR("Nữ", "Female") : TR("Nam", "Male")); break;
       case 3: { int cl = (int)json_obj_get_i64(c, "clan", 0); snprintf(vbuf, sizeof(vbuf), "%s (%d)", db_clan_name(cl), cl); vc = C_GOLD; break; }
-      case 4: snprintf(vbuf, sizeof(vbuf), "Lv. %lld", (long long)json_obj_get_i64(c, "level", 1)); vc = C_GREEN; break;
-      case 5: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "exp", 0)); break;
-      case 6: snprintf(vbuf, sizeof(vbuf), TR("%lld lượng", "%lld Silver"), (long long)json_obj_get_i64(c, "gold", 0)); vc = C_GOLD; break;
-      case 7: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "allocStr", 8)); break;
-      case 8: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "allocDex", 8)); break;
-      case 9: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "allocInt", 8)); break;
-      case 10: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "allocZen", 8)); break;
-      case 11: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "allocCon", 8)); break;
-      case 12: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "freePoints", 0)); vc = C_GREEN; break;
-      case 13: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "masteryPoints", 0)); vc = C_GREEN; break;
-      case 14: snprintf(vbuf, sizeof(vbuf), "HP %lld / MP %lld", (long long)json_obj_get_i64(c, "hp", 0), (long long)json_obj_get_i64(c, "mp", 0)); break;
-      case 15: snprintf(vbuf, sizeof(vbuf), TR("Ngoại:%lld Nội:%lld Độc:%lld [A: Tẩy]", "Ext:%lld Int:%lld Tox:%lld [A: Clear]"), (long long)json_obj_get_i64(c, "externalInjury", 0), (long long)json_obj_get_i64(c, "internalInjury", 0), (long long)json_obj_get_i64(c, "elixirTox", 0)); vc = C_GREEN; break;
-      case 16: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "bloodPoint", 0)); vc = C_RED; break;
-      case 17: snprintf(vbuf, sizeof(vbuf), TR("%s (%.0f, %.0f) [A: Chọn]", "%s (%.0f, %.0f) [A: Pick]"), json_obj_get_str(c, "scene", "TruongTruc_Play"), json_obj_get_f64(c, "x", 0), json_obj_get_f64(c, "z", 0)); vc = C_BLUE; break;
-      case 18: snprintf(vbuf, sizeof(vbuf), TR("%lld ô", "%lld slots"), (long long)json_obj_get_i64(c, "bagCapacity", 125)); break;
-      case 19: snprintf(vbuf, sizeof(vbuf), TR("%lld Kim Long", "%lld Gold Drag."), (long long)json_obj_get_i64(g_admin.account_doc, "kimLong", 0)); vc = C_GOLD; break;
-      case 20: snprintf(vbuf, sizeof(vbuf), TR("%lld lượng (%lld ô)", "%lld Silver (%lld slots)"), (long long)json_obj_get_i64(g_admin.account_doc, "storageGold", 0), (long long)json_obj_get_i64(g_admin.account_doc, "storageSlots", 60)); vc = C_GOLD; break;
+      case 4: { int cl = (int)json_obj_get_i64(c, "clan", 0); int cid = (int)json_obj_get_i64(c, "classId", 0); snprintf(vbuf, sizeof(vbuf), "%s", db_class_name(cl, cid)); vc = cid ? C_GREEN : C_ORANGE; break; }
+      case 5: { int gr = (int)json_obj_get_i64(c, "grade", 0); snprintf(vbuf, sizeof(vbuf), TR("Bậc %d", "Grade %d"), gr); vc = C_GOLD; break; }
+      case 6: snprintf(vbuf, sizeof(vbuf), "Lv. %lld", (long long)json_obj_get_i64(c, "level", 1)); vc = C_GREEN; break;
+      case 7: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "exp", 0)); break;
+      case 8: snprintf(vbuf, sizeof(vbuf), TR("%lld lượng", "%lld Silver"), (long long)json_obj_get_i64(c, "gold", 0)); vc = C_GOLD; break;
+      case 9: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "allocStr", 8)); break;
+      case 10: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "allocDex", 8)); break;
+      case 11: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "allocInt", 8)); break;
+      case 12: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "allocZen", 8)); break;
+      case 13: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "allocCon", 8)); break;
+      case 14: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "freePoints", 0)); vc = C_GREEN; break;
+      case 15: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "masteryPoints", 0)); vc = C_GREEN; break;
+      case 16: snprintf(vbuf, sizeof(vbuf), "HP %lld / MP %lld", (long long)json_obj_get_i64(c, "hp", 0), (long long)json_obj_get_i64(c, "mp", 0)); break;
+      case 17: snprintf(vbuf, sizeof(vbuf), TR("Ngoại:%lld Nội:%lld Độc:%lld [A: Tẩy]", "Ext:%lld Int:%lld Tox:%lld [A: Clear]"), (long long)json_obj_get_i64(c, "externalInjury", 0), (long long)json_obj_get_i64(c, "internalInjury", 0), (long long)json_obj_get_i64(c, "elixirTox", 0)); vc = C_GREEN; break;
+      case 18: snprintf(vbuf, sizeof(vbuf), "%lld", (long long)json_obj_get_i64(c, "bloodPoint", 0)); vc = C_RED; break;
+      case 19: snprintf(vbuf, sizeof(vbuf), TR("%s (%.0f, %.0f) [A: Chọn]", "%s (%.0f, %.0f) [A: Pick]"), json_obj_get_str(c, "scene", "TruongTruc_Play"), json_obj_get_f64(c, "x", 0), json_obj_get_f64(c, "z", 0)); vc = C_BLUE; break;
+      case 20: snprintf(vbuf, sizeof(vbuf), TR("%lld ô", "%lld slots"), (long long)json_obj_get_i64(c, "bagCapacity", 125)); break;
+      case 21: snprintf(vbuf, sizeof(vbuf), TR("%lld Kim Long", "%lld Gold Drag."), (long long)json_obj_get_i64(g_admin.account_doc, "kimLong", 0)); vc = C_GOLD; break;
+      case 22: snprintf(vbuf, sizeof(vbuf), TR("%lld lượng (%lld ô)", "%lld Silver (%lld slots)"), (long long)json_obj_get_i64(g_admin.account_doc, "storageGold", 0), (long long)json_obj_get_i64(g_admin.account_doc, "storageSlots", 60)); vc = C_GOLD; break;
     }
     draw_kv_row(i, y, labels[i], vbuf, vc, i == g_ui.sel[TAB_CHAR]);
   }
-  draw_scrollbar(SCREEN_W - 18, 112, 12 * 45 - 3, 21, 12, g_ui.scroll[TAB_CHAR]);
+  draw_scrollbar(SCREEN_W - 18, 112, 12 * 45 - 3, 23, 12, g_ui.scroll[TAB_CHAR]);
 }
 
 static void draw_subtab_bar(int x, int y, int n, const char **names, int active) {
@@ -1635,17 +1856,19 @@ static void draw_tab_items(void) {
 
     gfx_fill_rect(lx, y, lw, 46, sel ? C_SEL : C_CARD);
     if (sel) gfx_fill_rect(lx, y, 4, 46, C_GOLD);
-    draw_item_icon_box(lx + 8, y + 4, 38, db, sel ? C_GOLD : C_BORDER);
+    uint32_t bcol = (db && db->color) ? db->color : (sel ? C_GOLD : C_BORDER);
+    uint32_t ncol = (db && db->color) ? db->color : (sel ? C_GOLD : C_TEXT);
+    draw_item_icon_box(lx + 8, y + 4, 38, db, bcol);
 
     char l[160], r[96];
     snprintf(l, sizeof(l), "%s", db ? db->name : cat);
-    gfx_text_trunc(&g_font20, lx + 54, y + 4, lw - 210, sel ? C_GOLD : C_TEXT, l);
+    gfx_text_trunc(&g_font20, lx + 54, y + 4, lw - 210, ncol, l);
     char gtag[32] = "", ctag[32] = "";
     if (db && db->gender > 0)
       snprintf(gtag, sizeof(gtag), " • %s", db_item_gender_name(db->gender));
     if (db && db->clan > 0)
       snprintf(ctag, sizeof(ctag), " • %s", db_item_clan_name(db->clan));
-    else if (db && db->group == 7)
+    else if (db && db->group == 8)
       snprintf(ctag, sizeof(ctag), "%s", TR(" • Mọi phái", " • All Clans"));
     if (db && db->req_level > 0) {
       snprintf(l, sizeof(l), TR("Ô #%d  •  %s%s%s  •  #%d  •  Lv.%d", "Slot #%d  •  %s%s%s  •  #%d  •  Lv.%d"),
@@ -1874,8 +2097,11 @@ static void draw_modal(void) {
     }
     draw_scrollbar(mx + mw - 18, my + 68, 12 * 40 - 4, g_db_map_count, 12, g_ui.m_scroll);
   } else if (g_ui.modal == MODAL_ITEM_PICKER) {
-    int *matches = malloc(sizeof(int) * (size_t)(g_db_item_count > 0 ? g_db_item_count : 1));
-    int cnt = matches ? filter_items(matches, g_db_item_count) : 0;
+    int is_set_tab = (g_ui.m_cat_idx == 7);
+    int cap = is_set_tab ? (g_db_set_count > 0 ? g_db_set_count : 1)
+                         : (g_db_item_count > 0 ? g_db_item_count : 1);
+    int *matches = malloc(sizeof(int) * (size_t)cap);
+    int cnt = matches ? (is_set_tab ? filter_sets(matches, cap) : filter_items(matches, cap)) : 0;
     char hdr[192];
     snprintf(hdr, sizeof(hdr),
              TR("Kho Vật Phẩm (%d kết quả) — <%s | %s | %s>",
@@ -1906,17 +2132,18 @@ static void draw_modal(void) {
     int tx = mx + 18, ty = my + 66;
     for (int k = 0; k < NUM_ITEM_CATS; k++) {
       const char *cname = item_cat_name(k);
-      int kw = gfx_measure(&g_font16, cname) + 22;
+      int kw = gfx_measure(&g_font16, cname) + 14;
+      if (tx + kw > mx + mw - 18) { tx = mx + 18; ty += 34; }
       int act = (k == g_ui.m_cat_idx);
       gfx_fill_rect(tx, ty, kw, 28, act ? C_GOLD : C_CARD);
       gfx_stroke_rect(tx, ty, kw, 28, 1, act ? C_GOLD : C_BORDER);
-      gfx_text(&g_font16, tx + 11, ty + 4, act ? C_BG : C_TEXT, cname);
+      gfx_text(&g_font16, tx + 7, ty + 4, act ? C_BG : C_TEXT, cname);
       add_hit(tx, ty, kw, 28, 11, k);
-      tx += kw + 8;
+      tx += kw + 6;
     }
 
     /* Row 2: Clan & Gender filter pills */
-    int fx = mx + 18, fy = my + 100;
+    int fx = mx + 18, fy = ty + 34;
     const char *clbl = TR("Phái:", "Clan:");
     gfx_text(&g_font16, fx, fy + 4, C_MUTED, clbl);
     fx += gfx_measure(&g_font16, clbl) + 8;
@@ -1950,38 +2177,67 @@ static void draw_modal(void) {
       fx += gw + 6;
     }
 
-    int lx = mx + 18, ly = my + 136, lw = 694;
-    int dx = lx + lw + 18, dw = mw - 36 - lw - 18, dh = mh - 150;
+    int lx = mx + 18, ly = fy + 36, lw = 694;
+    int dx = lx + lw + 18, dw = mw - 36 - lw - 18, dh = mh - (ly - my) - 14;
     int y = ly;
-    for (int i = g_ui.m_scroll; i < cnt && i < g_ui.m_scroll + 9; i++, y += 54) {
-      const DbItem *it = &g_db_items[matches[i]];
-      int sel = (i == g_ui.m_sel);
-      gfx_fill_rect(lx, y, lw, 50, sel ? C_SEL : C_CARD);
-      if (sel) gfx_fill_rect(lx, y, 4, 50, C_GOLD);
-      draw_item_icon_box(lx + 8, y + 3, 44, it, sel ? C_GOLD : C_BORDER);
+    if (is_set_tab) {
+      for (int i = g_ui.m_scroll; i < cnt && i < g_ui.m_scroll + 9; i++, y += 54) {
+        const DbSet *st = &g_db_sets[matches[i]];
+        int sel = (i == g_ui.m_sel);
+        uint32_t bcol = st->color ? st->color : (sel ? C_GOLD : C_BORDER);
+        uint32_t ncol = st->color ? st->color : (sel ? C_GOLD : C_TEXT);
+        gfx_fill_rect(lx, y, lw, 50, sel ? C_SEL : C_CARD);
+        if (sel) gfx_fill_rect(lx, y, 4, 50, C_GOLD);
+        draw_item_icon_idx(lx + 8, y + 3, 44, (int)st->icon_idx, 7, bcol);
+        gfx_text_trunc(&g_font20, lx + 60, y + 4, lw - 74, ncol, st->name);
+        char meta[192];
+        snprintf(meta, sizeof(meta),
+                 TR("Set #%d • %d món • Lv.%d • %s • %s",
+                    "Set #%d • %d pcs • Lv.%d • %s • %s"),
+                 st->id, st->piece_count, st->req_level,
+                 db_item_gender_name(st->gender), db_item_clan_name(st->clan));
+        gfx_text_trunc(&g_font16, lx + 60, y + 27, lw - 74, C_MUTED, meta);
+        add_hit(lx, y, lw, 50, 8, i);
+      }
+      draw_scrollbar(lx + lw + 3, ly, 9 * 54 - 4, cnt, 9, g_ui.m_scroll);
+      const DbSet *sel_st = (cnt > 0 && g_ui.m_sel >= 0 && g_ui.m_sel < cnt)
+                              ? &g_db_sets[matches[g_ui.m_sel]] : NULL;
+      int can_add = (sel_st != NULL && (g_ui.item_dest == PICK_FOR_BAG ||
+                     g_ui.item_dest == PICK_FOR_WORN || g_ui.item_dest == PICK_FOR_STORAGE));
+      draw_set_detail_card(dx, ly, dw, dh, sel_st, can_add);
+    } else {
+      for (int i = g_ui.m_scroll; i < cnt && i < g_ui.m_scroll + 9; i++, y += 54) {
+        const DbItem *it = &g_db_items[matches[i]];
+        int sel = (i == g_ui.m_sel);
+        uint32_t bcol = it->color ? it->color : (sel ? C_GOLD : C_BORDER);
+        uint32_t ncol = it->color ? it->color : (sel ? C_GOLD : C_TEXT);
+        gfx_fill_rect(lx, y, lw, 50, sel ? C_SEL : C_CARD);
+        if (sel) gfx_fill_rect(lx, y, 4, 50, C_GOLD);
+        draw_item_icon_box(lx + 8, y + 3, 44, it, bcol);
 
-      gfx_text_trunc(&g_font20, lx + 60, y + 4, lw - 74, sel ? C_GOLD : C_TEXT, it->name);
-      char meta[192] = "", gtag[32] = "", ctag[32] = "";
-      if (it->gender > 0)
-        snprintf(gtag, sizeof(gtag), " • %s", db_item_gender_name(it->gender));
-      if (it->clan > 0)
-        snprintf(ctag, sizeof(ctag), " • %s", db_item_clan_name(it->clan));
-      else if (strcmp(it->category, "Clothes") == 0)
-        snprintf(ctag, sizeof(ctag), "%s", TR(" • Mọi phái", " • All Clans"));
-      if (it->phys_max > 0)
-        snprintf(meta, sizeof(meta), TR("%s%s%s • Lv.%d • #%d • Công %d~%d", "%s%s%s • Lv.%d • #%d • ATK %d~%d"), it->sub_vi, gtag, ctag, it->req_level, it->id, it->phys_min, it->phys_max);
-      else if (it->def_p > 0 || it->def_c > 0)
-        snprintf(meta, sizeof(meta), TR("%s%s%s • Lv.%d • #%d • Thủ %d/%d", "%s%s%s • Lv.%d • #%d • DEF %d/%d"), it->sub_vi, gtag, ctag, it->req_level, it->id, it->def_p, it->def_c);
-      else
-        snprintf(meta, sizeof(meta), "%s%s%s • Lv.%d • #%d%s", it->sub_vi, gtag, ctag, it->req_level, it->id, it->is_set ? " • [SET]" : "");
-      gfx_text_trunc(&g_font16, lx + 60, y + 27, lw - 74, C_MUTED, meta);
-      add_hit(lx, y, lw, 50, 8, i);
+        gfx_text_trunc(&g_font20, lx + 60, y + 4, lw - 74, ncol, it->name);
+        char meta[192] = "", gtag[32] = "", ctag[32] = "";
+        if (it->gender > 0)
+          snprintf(gtag, sizeof(gtag), " • %s", db_item_gender_name(it->gender));
+        if (it->clan > 0)
+          snprintf(ctag, sizeof(ctag), " • %s", db_item_clan_name(it->clan));
+        else if (strcmp(it->category, "Clothes") == 0)
+          snprintf(ctag, sizeof(ctag), "%s", TR(" • Mọi phái", " • All Clans"));
+        if (it->phys_max > 0)
+          snprintf(meta, sizeof(meta), TR("%s%s%s • Lv.%d • #%d • Công %d~%d", "%s%s%s • Lv.%d • #%d • ATK %d~%d"), it->sub_vi, gtag, ctag, it->req_level, it->id, it->phys_min, it->phys_max);
+        else if (it->def_p > 0 || it->def_c > 0)
+          snprintf(meta, sizeof(meta), TR("%s%s%s • Lv.%d • #%d • Thủ %d/%d", "%s%s%s • Lv.%d • #%d • DEF %d/%d"), it->sub_vi, gtag, ctag, it->req_level, it->id, it->def_p, it->def_c);
+        else
+          snprintf(meta, sizeof(meta), "%s%s%s • Lv.%d • #%d%s", it->sub_vi, gtag, ctag, it->req_level, it->id, it->is_set ? " • [SET]" : "");
+        gfx_text_trunc(&g_font16, lx + 60, y + 27, lw - 74, C_MUTED, meta);
+        add_hit(lx, y, lw, 50, 8, i);
+      }
+      draw_scrollbar(lx + lw + 3, ly, 9 * 54 - 4, cnt, 9, g_ui.m_scroll);
+
+      const DbItem *sel_it = (cnt > 0 && g_ui.m_sel >= 0 && g_ui.m_sel < cnt)
+                               ? &g_db_items[matches[g_ui.m_sel]] : NULL;
+      draw_item_detail_card(dx, ly, dw, dh, sel_it, NULL, sel_it != NULL);
     }
-    draw_scrollbar(lx + lw + 3, ly, 9 * 54 - 4, cnt, 9, g_ui.m_scroll);
-
-    const DbItem *sel_it = (cnt > 0 && g_ui.m_sel >= 0 && g_ui.m_sel < cnt)
-                             ? &g_db_items[matches[g_ui.m_sel]] : NULL;
-    draw_item_detail_card(dx, ly, dw, dh, sel_it, NULL, sel_it != NULL);
     free(matches);
   } else if (g_ui.modal == MODAL_TITLE_PICKER) {
     int *matches = malloc(sizeof(int) * (size_t)(g_db_title_count > 0 ? g_db_title_count : 1));

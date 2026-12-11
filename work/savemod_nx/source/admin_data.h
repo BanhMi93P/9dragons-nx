@@ -136,6 +136,8 @@ void admin_scan_backups(void);
 int  admin_restore_backup(int idx);
 
 int  admin_add_item(int target_list /* 0=bag, 1=worn, 2=storage */, const char *cat, int id, int qty, int refine);
+int  admin_add_item_ex(int target_list, const char *cat, int id, int qty, int refine, int rec, int dur_max);
+int  admin_add_set(int target_list /* 0=bag, 2=storage */, const DbSet *set);
 int  admin_add_title(const DbTitle *t);
 void admin_send_mail(int64_t to_char, const char *subject, const char *body,
                      int64_t gold, const char *cat, int item_id, int item_qty);

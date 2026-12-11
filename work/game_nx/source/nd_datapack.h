@@ -31,5 +31,6 @@ int      nd_dpk_close(int fd);
 
 void nd_dpk_get_stats(uint64_t *opens, uint64_t *cache_hits,
                       uint64_t *cache_fills, uint64_t *sd_bytes);
+size_t nd_dpk_purge_cache(void);
 
 #endif /* ND_DATAPACK_H */

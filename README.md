@@ -23,10 +23,11 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 
 ### Công Cụ Admin (`9d_admin.nro`)
 - **Song Ngữ Việt / Anh**: Chuyển đổi ngôn ngữ tức thì bằng nút **`R3`** (ấn cần Analog phải), chạm nút **`[VI] R3` / `[EN] R3`** trên thanh tiêu đề hoặc dòng đầu tiên trong tab **Hệ Thống / System**; tự động lưu tùy chọn vào `admin_lang.cfg`.
+- **Công Cụ Save Editor Trên PC (`9D_SaveEditor_PC.exe`)**: Phiên bản chạy trực tiếp trên Windows để mở thư mục `saves/` trên PC, thừa hưởng toàn bộ tính năng của bản Switch cùng giao diện kéo-thả, bảng icon màu phẩm chất và thao tác hàng loạt bằng chuột/phím.
 - **7 Tab Quản Lý Toàn Diện**:
   - **Nhân Vật (`Char`)**: Tạo mới, nhân bản, chuyển đổi, đổi tên (hỗ trợ tiếng Việt Unicode), dịch chuyển map, chỉnh Level, EXP, Bạc, Kim Long, điểm tiềm năng/thành tựu, HP/MP, nội ngoại thương, Huyết điểm, mở rộng ô túi & kho.
   - **Danh Hiệu (`Title`)**: Chỉnh Thiện Danh, Ác Danh, rửa Ác Danh, PK Thắng/Thua và duyệt ban toàn bộ 656 danh hiệu (có bộ lọc theo **Phái**).
-  - **Vật Phẩm (`Bag`)**: Quản lý Hành Trang, Đang Mặc, Kho Tài Khoản; tìm kiếm kho vật phẩm kèm icon (`items_vi.tsv` + `icons.bin`) hỗ trợ lọc theo **Phái (`[-]`)** và **Giới tính (`[+]`)** để thêm/cường hóa/đục lỗ/xóa đồ.
+  - **Vật Phẩm (`Bag`)**: Quản lý Hành Trang, Đang Mặc, Kho Tài Khoản; hỗ trợ phân loại đầy đủ (**Vũ Khí**, **Áo**, **Quần**, **Đai / Bao Tay**, **Giày**, **Phụ Kiện**, **Set Trang Bị** theo bộ cộng hưởng, **Ngoại Trang**, **Bí Kíp**, **Đan Dược**, **Đá Khảm**, **Linh Dược**, **Nhiệm Vụ**, **Nguyên Liệu**, **Túi Đeo**); hiển thị chi tiết chỉ số & **màu phẩm chất** trong tên đồ, lọc theo **Phái (`[-]`)** / **Giới tính (`[+]`)**, và **chọn nhiều món** để thêm/xóa hàng loạt.
   - **Server (`Server`)**: Tùy chỉnh tỉ lệ EXP quái, EXP võ công, tỉ lệ rơi đồ/bạc, tỉ lệ cường hóa & chống vỡ/tụt cấp, giới hạn cấp, thời gian hồi sinh quái & Boss (`mod_rates.json`).
   - **Admin (`GM`)**: Mở khóa bảng GM gốc trong game, Bất tử, Khóa HP/MP, 1 Hit Max Damage, Không Hồi Chiêu, Không tăng độc dược, Tự nhặt đồ, tốc độ chạy/game, và gửi thư kèm quà vào Hòm Thư.
   - **Sự Kiện (`Event`)**: Bật/tắt hoặc chỉnh sửa phần thưởng và giftcode của các sự kiện offline.
@@ -71,6 +72,34 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 
 ---
 
+## Thay Đổi Phiên Bản v1.0.4
+
+### Game Client (`9dragons_nx.nro` — NACP `1.0.4`)
+- **Sửa lỗi Đóng góp môn phái**: Đóng góp bạc/vật phẩm vào môn phái hoạt động bình thường, không còn báo lỗi *"Chưa kết nối máy chủ."*
+- **Sửa lỗi Học kỹ năng môn phái**: Cho phép học chiêu thức ngay khi đạt đủ cấp độ yêu cầu, đồng thời hiển thị đầy đủ phân loại kỹ năng và cảnh giới/cấp độ yêu cầu trên giao diện học võ công.
+- **Giữ % thanh Nộ khi thoát game**: Lưu và khôi phục chính xác mức % Nộ đang có khi thoát ra vào lại game.
+- **Sửa vũ khí Đao bị đánh tay không**: Sửa lỗi một số thanh Đao (Ma Giáo) khi trang bị vào nhân vật lại xuất chiêu đấm tay không.
+- **Âm thanh NPC & Bản đồ**: Bổ sung âm thanh khi trị thương và sửa vũ khí tại NPC; khắc phục lỗi âm thanh môi trường (tiếng sói hú, chim ưng...) bị lặp lại liên tục.
+- **Điều hướng hội thoại NPC bằng Joy-Con**: Hỗ trợ dùng Analog/D-Pad trái để di chuyển qua các mục nhiệm vụ, mua bán, chữa trị, rèn/sửa, trò chuyện, kết thúc và bấm **`A`** để chọn.
+- **Mở rộng tầm Auto Đánh & Hỗ trợ gói Map mới**: Tăng bán kính tự tìm quái đánh tự động, nạp đầy đủ toàn bộ 31 gói map cục bộ từ Data Pack, đồng thời tối ưu dọn bộ nhớ khi chuyển map.
+
+### Công Cụ Admin (`9d_admin.nro`) & Save Editor PC (`9D_SaveEditor_PC.exe`)
+- **Ra mắt Save Editor cho PC (`9D_SaveEditor_PC.exe`)**: Ứng dụng chạy trên Windows mở trực tiếp thư mục `saves/` với đầy đủ tính năng tương đương bản Switch, song ngữ Việt/Anh và hiển thị **màu phẩm chất** trong tên trang bị/vũ khí/ngoại trang.
+- **Bổ sung mục Đai & 7 Tab vật phẩm mới**: Thêm mục **Đai / Bao Tay** cùng các tab **Bí Kíp**, **Đan Dược**, **Đá Khảm**, **Linh Dược**, **Nhiệm Vụ**, **Nguyên Liệu**, **Túi Đeo**.
+- **Hoàn thiện Set Trang Bị Cộng Hưởng**: Tách riêng mục **Set Trang Bị** gom đúng nguyên bộ có kích hoạt cộng hưởng trang bị (hỗ trợ thêm nhanh cả bộ).
+- **Chọn nhiều món & Hiển thị đầy đủ chỉ số**: Cho phép chọn nhiều vật phẩm cùng lúc để thêm hoặc xóa khỏi hành trang/kho; hiển thị chi tiết chỉ số **Phụ Kiện** / **Ngoại Trang** và sửa lỗi hiển thị sai icon / ẩn các item thử nghiệm không dùng được trong game.
+
+### Data Pack — Bổ Sung 20 Map Mới (Tổng 31 Map)
+- **Map chính & Luyện cấp**: Hàng Châu, Đại Đồng, Liêu Đông, Nam Xương, Tế Nam, Bá Vương Động, Bắc Hải Băng Cung, Tây Tạng, Lâu Lan.
+- **Map phó bản, Boss & Đặc biệt**: Diêm Vương Cốc, Hắc Chu, Kim Vương, Hoàng Kim Thành, Ngục Băng Giá, Tỷ Võ Trường, Phó bản Boss Hàng Châu (2 map), Phó bản Boss Nam Xương (2 map), Phó bản Boss Liêu Đông.
+
+### Trạng Thái & Vấn Đề Đã Biết (Sẽ Khắc Phục Ở Bản Tiếp Theo)
+- Map **Bắc Hải Băng Cung** và map **Tây Tạng** hiện vẫn bị **crash** khi tải vào chơi trên Switch.
+- Các map **Lâu Lan**, **Côn Lôn Sơn**, **Đông Thần Điện**, **Tây Thần Điện** hiện **chưa thể truy cập được**.
+- Các vấn đề trên sẽ được tiếp tục kiểm tra và sửa trong bản cập nhật kế tiếp.
+
+---
+
 ## Thay Đổi Phiên Bản v1.0.3
 
 ### Game Client (`9dragons_nx.nro` — giữ NACP `1.0.2`)
@@ -111,11 +140,13 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 
 ## Hướng Dẫn Cài Đặt (Từ Release)
 
-Tải **cả 2** file nén mới nhất tại trang [Releases](../../releases) (nếu đang nâng cấp từ `v1.0.0` / `v1.0.1` / `v1.0.2`, chỉ cần tải **`9dragons_nx_v1.0.3_base.zip`**):
-1. `9dragons_nx_v1.0.3_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
-2. `9dragons_nx_v1.0.3_packs.zip` — gồm gói dữ liệu map/model (`assets/packs/`).
+Tải các file nén mới nhất tại trang [Releases](../../releases) (nếu đã có gói dữ liệu từ `v1.0.3` và chỉ muốn cập nhật map mới + bản vá mới, bạn vẫn nên tải lại bộ 3 file dưới đây để đồng bộ `vapk_index.txt` và 20 map mới; gói Save Editor PC là tùy chọn thêm):
+1. `9dragons_nx_v1.0.4_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
+2. `9dragons_nx_v1.0.4_packs_core.zip` — gồm các gói dữ liệu lõi (giao diện, nhân vật, kỹ năng, âm thanh, vật phẩm...).
+3. `9dragons_nx_v1.0.4_packs_maps.zip` — gồm toàn bộ **31 gói map** (gồm 11 map cũ và 20 map mới).
+4. `9dragons_nx_v1.0.4_pc_save_editor.zip` *(tùy chọn)* — công cụ **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) dành cho Windows để chỉnh sửa trực tiếp thư mục `saves/` trên máy tính.
 
-Giải nén cả 2 file vào **thư mục gốc của thẻ nhớ Switch (`sdmc:/`)**, chọn ghi đè/gộp thư mục khi được hỏi để có cấu trúc như sau:
+Giải nén các gói Switch (`base`, `packs_core`, `packs_maps`) vào **thư mục gốc của thẻ nhớ Switch (`sdmc:/`)**, chọn ghi đè/gộp thư mục khi được hỏi để có cấu trúc như sau:
 
 ```text
 sdmc:/

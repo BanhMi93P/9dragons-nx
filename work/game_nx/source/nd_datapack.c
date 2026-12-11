@@ -18,9 +18,9 @@
 #define DPK_BLK_SHIFT     18u
 #define DPK_BLK_SIZE      (1u << DPK_BLK_SHIFT) /* 256 KB block (8x fewer FS IPCs) */
 #define DPK_BLK_MASK      ((uint64_t)(DPK_BLK_SIZE - 1u))
-#define DPK_SETS          128u
+#define DPK_SETS          32u
 #define DPK_WAYS          4u
-#define DPK_BLK_SLOTS     (DPK_SETS * DPK_WAYS) /* 512 x 256 KB = 128 MB max (lazy) */
+#define DPK_BLK_SLOTS     (DPK_SETS * DPK_WAYS) /* 128 x 256 KB = 32 MB max (lazy) */
 #define DPK_DIRECT_THRESH (1024u * 1024u)       /* >=1 MB bypasses block cache */
 
 #pragma pack(push, 1)
@@ -221,7 +221,7 @@ int nd_dpk_init(const char *game_root) {
   g_names_size = hdr.name_pool_size;
   g_dpk_state = 1;
 
-  LOGI("dpk", "mounted assets/bin/data_pack.bin (%u files, %.1f MB, cache 512x256KB=128MB)",
+  LOGI("dpk", "mounted assets/bin/data_pack.bin (%u files, %.1f MB, cache 256x256KB=64MB)",
        (unsigned)g_count, (double)g_dpk_file_size / (1024.0 * 1024.0));
   return 1;
 }
@@ -489,4 +489,20 @@ void nd_dpk_get_stats(uint64_t *opens, uint64_t *cache_hits,
   if (cache_hits)  *cache_hits  = g_dpk_hits;
   if (cache_fills) *cache_fills = g_dpk_fills;
   if (sd_bytes)    *sd_bytes    = g_dpk_sd_bytes;
+}
+
+size_t nd_dpk_purge_cache(void) {
+  size_t freed = 0;
+  mutexLock(&g_dpk_lock);
+  for (uint32_t i = 0; i < DPK_BLK_SLOTS; i++) {
+    if (g_blks[i].buf) {
+      free(g_blks[i].buf);
+      g_blks[i].buf = NULL;
+      freed += DPK_BLK_SIZE;
+    }
+    g_blks[i].valid = 0;
+    g_blks[i].len = 0;
+  }
+  mutexUnlock(&g_dpk_lock);
+  return freed;
 }

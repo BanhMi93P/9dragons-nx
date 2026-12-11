@@ -14,6 +14,7 @@ import json
 import os
 import re
 import struct
+import sys
 import zipfile
 import zlib
 from PIL import Image, ImageFont
@@ -245,8 +246,8 @@ def _parse_int(s: str) -> int:
         return 0
 
 
-def _classify_item(cat: str, typ: str):
-    """Map game category+type -> (primary_group 1..9, subtype_vi)."""
+def _classify_item(cat: str, typ: str, b1: int = -1):
+    """Map game category + type + equip_slot_rt b1 -> (primary_group 1..10, subtype_vi)."""
     tp = typ.split("/")[0].upper() if typ else ""
 
     if cat == "Weapon":
@@ -265,21 +266,35 @@ def _classify_item(cat: str, typ: str):
         return 1, wmap.get(tp, "Vũ Khí")
 
     if cat == "Clothes":
+        if b1 == 0:
+            return 2, "Áo (Thượng Y)"
+        if b1 == 1:
+            return 3, "Quần (Hạ Khố)"
+        if b1 == 2:
+            return 4, "Đai / Bao Tay"
+        if b1 == 3:
+            return 5, "Giày / Hài"
+        if b1 == 4:
+            return 6, "Mũ / Nón (Phụ Kiện)"
+        if b1 == 7:
+            return 6, "Túi Đeo (Phụ Kiện)"
+        if b1 == 8:
+            return 8, "Ngoại Trang (Bộ Phục)"
         if tp in ("CLOTH_Y", "BODY_THAN"):
             return 2, "Áo (Thượng Y)"
         if tp in ("CLOTH_KHO", "LEG_KHO"):
             return 3, "Quần (Hạ Khố)"
-        if tp in ("CLOTH_NGOA", "FOOT_GIAY"):
-            return 4, "Giày / Hài"
-        if tp in ("CLOTH_MAO", "CLOTH_MU", "HEAD_MAO"):
-            return 5, "Mũ / Nón (Phụ Kiện)"
         if tp in ("CLOTH_DAI", "WAIST_DAI"):
-            return 5, "Đai Lưng (Phụ Kiện)"
+            return 4, "Đai / Bao Tay"
+        if tp in ("CLOTH_NGOA", "FOOT_GIAY"):
+            return 5, "Giày / Hài"
+        if tp in ("CLOTH_MAO", "CLOTH_MU", "HEAD_MAO"):
+            return 6, "Mũ / Nón (Phụ Kiện)"
         if tp == "CLOTH_NANG":
-            return 5, "Túi Đeo (Phụ Kiện)"
+            return 6, "Túi Đeo (Phụ Kiện)"
         if tp == "CLOTH_PHUC":
-            return 7, "Ngoại Trang (Bộ Phục)"
-        return 7, "Ngoại Trang"
+            return 8, "Ngoại Trang (Bộ Phục)"
+        return 8, "Ngoại Trang"
 
     if cat == "Accessory":
         amap = {
@@ -289,10 +304,10 @@ def _classify_item(cat: str, typ: str):
             "PENDANT": "Ngọc Bội (Phụ Kiện)",
             "RING_HOAN": "Nhẫn / Hoàn (Phụ Kiện)",
         }
-        return 5, amap.get(tp, "Phụ Kiện")
+        return 6, amap.get(tp, "Phụ Kiện")
 
     if cat == "CashShop":
-        return 7, "Kỳ Trân Các / Ngoại Trang"
+        return 8, "Kỳ Trân Các / Ngoại Trang"
 
     if cat in ("Potion", "Elixir", "Book", "Consuming", "Box", "Quest", "Resource"):
         imap = {
@@ -304,7 +319,7 @@ def _classify_item(cat: str, typ: str):
             "Quest": "Vật Phẩm Nhiệm Vụ",
             "Resource": "Nguyên Liệu",
         }
-        return 8, imap.get(cat, "Vật Phẩm")
+        return 9, imap.get(cat, "Vật Phẩm")
 
     tmap = {
         "Socket": "Đá Khảm / Bảo Thạch",
@@ -312,57 +327,254 @@ def _classify_item(cat: str, typ: str):
         "Life": "Công Cụ Sinh Hoạt",
         "Dismantle": "Công Cụ Phân Giải",
     }
-    return 9, tmap.get(cat, "Công Cụ")
+    return 10, tmap.get(cat, "Công Cụ")
 
 
-def load_equip_rules() -> dict:
-    """Extract gender (1=Nam, 2=Nữ, 3=Nam&Nữ) & clan (0=Mọi phái, 1..6=clan) from equip_rt."""
-    rules = {}
-    txt = ""
-    with zipfile.ZipFile(SRC_APK) as z:
-        fast_name = "assets/bin/Data/458aabecb6193e1469ae90a7f092bf6a"
-        if fast_name in z.namelist():
-            raw = z.read(fast_name)
-            if b"\x08\x00\x00\x00equip_rt" in raw:
-                txt = extract_text_asset(raw, b"equip_rt")
-        if not txt:
-            for info in z.infolist():
-                nm = info.filename
-                if not nm.startswith("assets/bin/Data/") or not (10000 < info.file_size < 15000000):
-                    continue
-                base = nm[16:]
-                if len(base) != 32 or not all(c in "0123456789abcdef" for c in base):
-                    continue
-                with z.open(info) as f:
-                    if b"\x08\x00\x00\x00equip_rt" not in f.read(8192):
-                        continue
-                txt = extract_text_asset(z.read(info), b"equip_rt")
-                break
-    if not txt:
-        raise RuntimeError("equip_rt TextAsset not found inside APK")
-    obj = json.loads(txt)
-    for r in obj.get("rows", []):
-        k = str(r.get("key", ""))
-        if not k:
+def _format_equip_opts(r: dict, states: dict) -> str:
+    parts = []
+    pk = int(r.get("pk", 0) or 0)
+    if pk > 0:
+        parts.append(f"+{pk} ô balo")
+    acc = int(r.get("acc", 0) or 0)
+    if acc != 0:
+        parts.append(f"Chính xác {'+' if acc > 0 else ''}{acc}")
+    dod = int(r.get("dod", 0) or 0)
+    if dod != 0:
+        parts.append(f"Né tránh {'+' if dod > 0 else ''}{dod}")
+    cri = int(r.get("cri", 0) or 0)
+    if cri > 0:
+        parts.append(f"Chí mạng +{cri / 100:g}%")
+
+    req_specs = (("rstr", "Cân lực"), ("rdex", "Mẫn tiệp"), ("rvit", "Sinh lực"),
+                 ("rzen", "Chân khí"), ("rint", "Trí tuệ"))
+    reqs = [f"{lbl} {int(r.get(rk, 0) or 0)}" for rk, lbl in req_specs if int(r.get(rk, 0) or 0) > 0]
+    if reqs:
+        parts.append("YC: " + ", ".join(reqs))
+
+    special_fmt = {
+        149: lambda v: f"Chống tê liệt +{v}",
+        308: lambda v: f"Sức sát thương +{v}",
+        309: lambda v: f"Sát thương khí công +{v}",
+        511: lambda v: f"Sát thương Boss +{v}",
+        512: lambda v: f"Sát thương khí công Boss +{v}",
+        1019: lambda v: f"Giảm lực phòng thủ {v}",
+    }
+
+    opt = r.get("opt") or []
+    for i in range(0, len(opt) - 2, 3):
+        sid = int(opt[i])
+        val = int(opt[i + 1])
+        pct = int(opt[i + 2])
+        v = val if val != 0 else pct
+        if sid <= 0 or v == 0 or sid == 28:
             continue
-        g_raw = int(r.get("g", 0) or 0)
-        gender = g_raw if g_raw in (1, 2, 3) else 0
-        cs_raw = int(r.get("cs", 0) or 0)
-        clan = cs_raw if 1 <= cs_raw <= 6 else 0
-        rules[k] = (gender, clan)
-    return rules
+        if sid in special_fmt:
+            s_out = special_fmt[sid](v)
+        else:
+            tmpl = str(states.get(sid, {}).get("text", "") or "").strip()
+            if not tmpl:
+                where = str(states.get(sid, {}).get("where", "") or sid)
+                s_out = f"{where}: {'+' if v > 0 else ''}{v}"
+            elif "%d/10000" in tmpl:
+                s_out = tmpl.replace("%d/10000", f"{v / 100:g}%").rstrip(".")
+            elif "%d" in tmpl:
+                s_out = tmpl.replace("%%", "%").replace("%d", str(v)).rstrip(".")
+            else:
+                s_out = f"{tmpl.rstrip('.')} (+{v})"
+        s_out = sanitize_tsv(s_out)
+        if s_out and s_out not in parts:
+            parts.append(s_out)
+
+    res = sanitize_tsv("; ".join(parts))
+    if len(res) > 360:
+        res = res[:357].rsplit(";", 1)[0].strip() + "..."
+    return res
 
 
-def build_items_tsv(icon_map: dict):
-    equip_rules = load_equip_rules()
+def _load_apk_text_asset(z: zipfile.ZipFile, name: str, fast_path: str = None) -> str:
+    nb = name.encode("utf-8")
+    marker = struct.pack("<I", len(nb)) + nb
+    if fast_path and fast_path in z.namelist():
+        raw = z.read(fast_path)
+        if marker in raw:
+            return extract_text_asset(raw, nb)
+    for info in z.infolist():
+        nm = info.filename
+        if not nm.startswith("assets/bin/Data/") or not (200 < info.file_size < 15000000):
+            continue
+        base = nm[16:]
+        if len(base) != 32 or not all(c in "0123456789abcdef" for c in base):
+            continue
+        with z.open(info) as f:
+            if marker not in f.read(8192):
+                continue
+        return extract_text_asset(z.read(info), nb)
+    raise RuntimeError(f"TextAsset {name} not found inside APK")
+
+
+def _clean_col_hex(col: str) -> str:
+    s = (col or "").strip()
+    if not s:
+        return ""
+    if s.lower().startswith("0x"):
+        s = s[2:]
+    if len(s) == 8:
+        s = s[2:]
+    if len(s) == 6 and all(c in "0123456789abcdefABCDEF" for c in s):
+        return s.upper()
+    return ""
+
+
+def _clan_str_to_id(s: str) -> int:
+    low = (s or "").lower()
+    if "cái bang" in low or "cai bang" in low: return 1
+    if "bí cung" in low or "bi cung" in low: return 2
+    if "thiếu lâm" in low or "thieu lam" in low: return 3
+    if "lục lâm" in low or "luc lam" in low: return 4
+    if "võ đang" in low or "vo dang" in low: return 5
+    if "ma giáo" in low or "ma giao" in low: return 6
+    return 0
+
+
+def _clean_bonus_ratios(txt: str) -> str:
+    def _rep10000(m):
+        return f"{int(m.group(1)) / 100:g}%"
+    def _rep1000(m):
+        return f"{int(m.group(1)) / 10:g}%"
+    txt = re.sub(r"(\d+)\s*/\s*10000\b", _rep10000, txt)
+    txt = re.sub(r"(\d+)\s*/\s*1000\b", _rep1000, txt)
+    return txt
+
+
+def load_apk_enrichment():
+    """Load equip_rt, equip_slot_rt, item_extra, set_rt, cloth_rec, acc_rec, weapon_rec from APK."""
+    equip_rules = {}
+    cloth_b1 = {}
+    item_extra = {}
+    recs = {}
+    sets_S = {}
+    sets_M = {}
+    sets_W = {}
+
+    with zipfile.ZipFile(SRC_APK) as z:
+        obj = json.loads(_load_apk_text_asset(z, "equip_rt", "assets/bin/Data/458aabecb6193e1469ae90a7f092bf6a"))
+        states = {int(st["s"]): st for st in obj.get("states", []) if st.get("s") is not None}
+        for r in obj.get("rows", []):
+            k = str(r.get("key", ""))
+            if not k:
+                continue
+            g_raw = int(r.get("g", 0) or 0)
+            gender = g_raw if g_raw in (1, 2, 3) else 0
+            cs_raw = int(r.get("cs", 0) or 0)
+            clan = cs_raw if 1 <= cs_raw <= 6 else 0
+            rlv = int(r.get("rlv", 0) or 0)
+            df = int(r.get("df", 0) or 0)
+            opts_str = _format_equip_opts(r, states)
+            equip_rules[k] = (gender, clan, rlv, df, opts_str)
+
+        es_txt = _load_apk_text_asset(z, "equip_slot_rt", "assets/bin/Data/2dee7bb94fa47a240a23f3897cb3308d")
+        for ln in es_txt.splitlines():
+            if not ln or ln.startswith("#"):
+                continue
+            p = ln.split("\t")
+            if p[0] == "C" and len(p) >= 4 and p[2] == "0":
+                cloth_b1[int(p[1])] = int(p[3])
+
+        ie_obj = json.loads(_load_apk_text_asset(z, "item_extra", "assets/bin/Data/ad534b2c11a33604d8d120f70bc022a5"))
+        for r in ie_obj.get("rows", []):
+            k = str(r.get("key", ""))
+            if k:
+                item_extra[k] = r
+
+        for name, fpath in (
+            ("cloth_rec", "assets/bin/Data/915a6f7e6790af148a82432c477016f1"),
+            ("acc_rec", "assets/bin/Data/dd6c1e3ce58e6094d8223fe05fa6e6b7"),
+            ("weapon_rec", "assets/bin/Data/f1d2d5badac354f42afb530313d4fdcf"),
+        ):
+            rtxt = _load_apk_text_asset(z, name, fpath)
+            vocab = {}
+            for ln in rtxt.splitlines():
+                if not ln or ln.startswith("#"):
+                    continue
+                p = ln.split("\t")
+                if p[0] == "V" and len(p) >= 3:
+                    vocab[p[1]] = p[2]
+                elif len(p) >= 3:
+                    key = p[0]
+                    rec_id = _parse_int(p[1])
+                    d = {}
+                    for kv in p[2].split("|"):
+                        if "=" in kv:
+                            kk, vv = kv.split("=", 1)
+                            if vv.startswith("@"):
+                                vv = vocab.get(vv[1:], vv)
+                            d[kk] = vv
+                    recs[(key, rec_id)] = d
+
+        sr_txt = _load_apk_text_asset(z, "set_rt", "assets/bin/Data/da7ace46e8c2f8d469a6d6bd27dc4ce6")
+        for ln in sr_txt.splitlines():
+            if not ln or ln.startswith("#"):
+                continue
+            p = ln.split("\t")
+            t = p[0]
+            if t == "S" and len(p) > 5 and p[5].strip():
+                sid = int(p[1])
+                cnt = int(p[2])
+                txt = _clean_bonus_ratios(p[5].strip().replace("|", "; "))
+                sets_S.setdefault(sid, []).append((cnt, txt))
+            elif t == "M" and len(p) >= 5:
+                sid = int(p[1])
+                sets_M.setdefault(sid, []).append((p[2], int(p[3]), sanitize_tsv(p[4])))
+            elif t == "W" and len(p) >= 5:
+                sid = int(p[4])
+                sets_W.setdefault(sid, {})[(p[1], int(p[2]))] = int(p[3])
+
+    return {
+        "equip_rules": equip_rules,
+        "cloth_b1": cloth_b1,
+        "item_extra": item_extra,
+        "recs": recs,
+        "sets_S": sets_S,
+        "sets_M": sets_M,
+        "sets_W": sets_W,
+    }
+
+
+def _build_real_set_lookup(enr: dict):
+    sets_S = enr["sets_S"]
+    sets_M = enr["sets_M"]
+    real_sids = sorted(sid for sid in sets_M if sets_S.get(sid))
+    item_to_set = {}
+    set_bonus_str = {}
+    for sid in real_sids:
+        tiers = sorted(sets_S[sid], key=lambda x: x[0])
+        bstr = sanitize_tsv(" | ".join(f"[{n} món] {t}" for n, t in tiers))
+        set_bonus_str[sid] = bstr
+        for cat, iid, _ in sets_M[sid]:
+            key = f"{cat}:{iid}"
+            if key not in item_to_set:
+                item_to_set[key] = (sid, bstr)
+    return real_sids, item_to_set, set_bonus_str
+
+
+def build_items_tsv(icon_map: dict, enr: dict):
+    equip_rules = enr["equip_rules"]
+    cloth_b1 = enr["cloth_b1"]
+    item_extra = enr["item_extra"]
+    _, item_to_set, _ = _build_real_set_lookup(enr)
+
     raw = open(SRC_SHARED_TEXT, "rb").read()
     txt = extract_text_asset(raw, b"item_db_unity")
     lines_out = []
+    item_meta = {}
     grp_counts = {}
     gender_counts = {0: 0, 1: 0, 2: 0, 3: 0}
     clan_restricted = 0
     with_icon = 0
     with_set = 0
+    with_opts = 0
+    with_color = 0
+    color_counts = {}
     skipped = 0
 
     for line in txt.splitlines()[1:]:
@@ -374,9 +586,12 @@ def build_items_tsv(icon_map: dict):
         cat = sanitize_tsv(cols[0])
         iid_s = cols[1].strip()
         name = sanitize_tsv(cols[2])
-        if not cat or not iid_s.isdigit() or not name or name == "0" or name.startswith("ItemTable_") or cat == "CashShop":
+        if (not cat or not iid_s.isdigit() or name == "0" or cat == "CashShop"
+                or ((not name or name.startswith("ItemTable_")) and f"{cat}:{iid_s}" not in item_to_set)):
             skipped += 1
             continue
+        if not name or name.startswith("ItemTable_"):
+            name = f"(Chưa đặt tên) #{iid_s}"
 
         iid = int(iid_s)
         typ = sanitize_tsv(cols[3])
@@ -390,31 +605,59 @@ def build_items_tsv(icon_map: dict):
         def_p = _parse_int(cols[12])
         def_c = _parse_int(cols[13])
         power = _parse_int(cols[14])
-        set_id = _parse_int(cols[15])
+        set_id = 0
         cash_price = _parse_int(cols[16])
         desc_vn = sanitize_tsv(cols[20])
         def_p_max = _parse_int(cols[21])
         def_c_max = _parse_int(cols[22])
         sockets = _parse_int(cols[23])
-        set_bonus = sanitize_tsv(cols[24])
+        set_bonus = ""
 
-        if len(set_bonus) > 180:
-            set_bonus = set_bonus[:177] + "..."
         if len(desc_vn) > 240:
             desc_vn = desc_vn[:237] + "..."
 
-        grp, sub_vi = _classify_item(cat, typ)
-        is_set = 1 if (set_id > 0 or len(set_bonus) > 0) else 0
         key = f"{cat}:{iid}"
+        b1_val = cloth_b1.get(iid, -1) if cat == "Clothes" else -1
+        grp, sub_vi = _classify_item(cat, typ, b1_val)
         icon_idx = icon_map.get(key, icon_map.get(key.lower(), -1))
 
-        if cat == "Clothes" and not typ and icon_idx < 0:
+        if cat == "Clothes" and not typ and icon_idx < 0 and b1_val < 0:
             skipped += 1
             continue
 
-        gender, clan = equip_rules.get(key, (0, 0))
+        if key in item_to_set:
+            set_id, set_bonus = item_to_set[key]
+        is_set = 1 if set_id > 0 else 0
+        if len(set_bonus) > 180:
+            set_bonus = set_bonus[:177] + "..."
+
+        gender, clan, eq_rlv, eq_def, opts_str = equip_rules.get(key, (0, 0, 0, 0, ""))
+        ie = item_extra.get(key, {})
+        color_hex = _clean_col_hex(ie.get("col", ""))
+        nick = sanitize_tsv(str(ie.get("nick", "") or ""))
+        if len(nick) > 60:
+            nick = nick[:57] + "..."
+
+        if ie.get("eff"):
+            eff_parts = [p.strip() for p in opts_str.split("; ") if p.strip()] if opts_str else []
+            for ep in ie["eff"]:
+                es = sanitize_tsv(str(ep or ""))
+                if es and es not in eff_parts:
+                    eff_parts.append(es)
+            opts_str = sanitize_tsv("; ".join(eff_parts))
+            if len(opts_str) > 360:
+                opts_str = opts_str[:357].rsplit(";", 1)[0].strip() + "..."
+
+        if req_lv == 0 and eq_rlv > 0:
+            req_lv = eq_rlv
+        if req_lv == 0 and _parse_int(str(ie.get("rlv", 0))) > 0:
+            req_lv = _parse_int(str(ie.get("rlv", 0)))
+        if def_p == 0 and eq_def > 0:
+            def_p = eq_def
+        if clan == 0 and ie.get("clan"):
+            clan = _clan_str_to_id(str(ie.get("clan", "")))
         if clan == 0 and cat in ("Clothes", "Book", "Weapon", "Accessory"):
-            txt = (name + " " + desc_vn).lower()
+            txt_ck = (name + " " + desc_vn).lower()
             clan_kws = (
                 (1, ("cái bang", "cai bang")),
                 (2, ("bí cung", "bi cung")),
@@ -423,13 +666,13 @@ def build_items_tsv(icon_map: dict):
                 (5, ("võ đang", "vo dang")),
                 (6, ("ma giáo", "ma giao")),
             )
-            hits = [cid for cid, kws in clan_kws if any(kw in txt for kw in kws)]
+            hits = [cid for cid, kws in clan_kws if any(kw in txt_ck for kw in kws)]
             if len(hits) == 1:
                 clan = hits[0]
         if cat == "Clothes" and gender == 0:
             nl = name.lower()
-            has_nam = "(nam)" in nl or " nam)" in nl
-            has_nu = "(nữ)" in nl or "(nu)" in nl or " nữ)" in nl
+            has_nam = "(nam)" in nl or " nam)" in nl or "[nam]" in nl
+            has_nu = "(nữ)" in nl or "(nu)" in nl or " nữ)" in nl or "[nữ]" in nl
             if has_nam and not has_nu:
                 gender = 1
             elif has_nu and not has_nam:
@@ -444,14 +687,26 @@ def build_items_tsv(icon_map: dict):
             with_icon += 1
         if is_set:
             with_set += 1
+        if opts_str:
+            with_opts += 1
+        if color_hex:
+            with_color += 1
+            color_counts[color_hex] = color_counts.get(color_hex, 0) + 1
         grp_counts[grp] = grp_counts.get(grp, 0) + 1
+
+        item_meta[key] = {
+            "cat": cat, "id": iid, "group": grp, "sub_vi": sub_vi,
+            "name": name, "req_lv": req_lv, "icon_idx": icon_idx,
+            "gender": gender, "clan": clan, "color_hex": color_hex, "nick": nick,
+        }
 
         lines_out.append(
             f"{cat}\t{iid}\t{grp}\t{is_set}\t{req_lv}\t{icon_idx}\t"
             f"{phys_min}\t{phys_max}\t{chi_min}\t{chi_max}\t"
             f"{def_p}\t{def_p_max}\t{def_c}\t{def_c_max}\t"
             f"{power}\t{sockets}\t{set_id}\t{price_buy}\t{price_sell}\t{cash_price}\t"
-            f"{sub_vi}\t{name}\t{set_bonus}\t{desc_vn}\t{gender}\t{clan}\n"
+            f"{sub_vi}\t{name}\t{set_bonus}\t{desc_vn}\t{gender}\t{clan}\t{opts_str}\t"
+            f"{color_hex}\t{nick}\n"
         )
 
     out_path = os.path.join(ROMFS_DIR, "items_vi.tsv")
@@ -459,9 +714,185 @@ def build_items_tsv(icon_map: dict):
         f.writelines(lines_out)
     print(
         f"items_vi.tsv: {len(lines_out)} items (skipped {skipped} dummy), "
-        f"icons={with_icon}, sets={with_set}, gender={gender_counts}, clan={clan_restricted}, "
+        f"icons={with_icon}, sets={with_set}, opts={with_opts}, colors={with_color} {color_counts}, "
+        f"gender={gender_counts}, clan={clan_restricted}, "
         f"groups={dict(sorted(grp_counts.items()))}, size={os.path.getsize(out_path)} B"
     )
+    return item_meta
+
+
+def _derive_set_series_name(piece_names: list) -> str:
+    if not piece_names:
+        return "Bộ Trang Bị"
+    n = piece_names[0]
+    n = re.sub(r"\s*[\(\[]\s*(?:Nam|Nữ|Nu)\s*[\)\]]\s*$", "", n, flags=re.IGNORECASE).strip()
+    n = re.sub(r"\s*[\(\[]\s*Loại\s+[^\)\]]+[\)\]]\s*$", "", n, flags=re.IGNORECASE).strip()
+    n = re.sub(r"\s+(?:mạo|y|khố|đai|ngoa|cân|quan|nang|bài|châu|cương|phục)$", "", n, flags=re.IGNORECASE).strip()
+    return n or piece_names[0]
+
+
+def build_sets_tsv(enr: dict, item_meta: dict):
+    real_sids, _, set_bonus_str = _build_real_set_lookup(enr)
+    sets_M = enr["sets_M"]
+    sets_W = enr["sets_W"]
+    recs = enr["recs"]
+    item_extra = enr["item_extra"]
+    cloth_b1 = enr["cloth_b1"]
+
+    raw_rows = []
+    name_freq = {}
+    for sid in real_sids:
+        ms = sets_M[sid]
+        specs = []
+        pnames = []
+        nicks = []
+        cols = []
+        rlvs = []
+        genders = set()
+        clans = set()
+        best_icon = -1
+
+        for cat, iid, pname in ms:
+            key = f"{cat}:{iid}"
+            rec_id = sets_W.get(sid, {}).get((cat, iid), 0)
+            rd = recs.get((key, rec_id), {}) if rec_id > 0 else {}
+            ie = item_extra.get(key, {})
+            meta = item_meta.get(key, {})
+
+            dm = _parse_int(str(rd.get("dm", 0) or 0))
+            if dm <= 0:
+                dur = _parse_int(str(rd.get("dur", 0) or ie.get("dur", 0) or 0))
+                if dur > 0:
+                    dm = dur * 100
+            col = _clean_col_hex(rd.get("col") or ie.get("col") or meta.get("color_hex", ""))
+            nk = sanitize_tsv(str(rd.get("nick") or ie.get("nick") or meta.get("nick", "") or ""))
+            rlv = _parse_int(str(rd.get("rlv") or ie.get("rlv") or meta.get("req_lv", 0) or 0))
+            if col:
+                cols.append(col)
+            if nk and nk not in nicks:
+                nicks.append(nk)
+            if rlv > 0:
+                rlvs.append(rlv)
+            if meta.get("gender"):
+                genders.add(meta["gender"])
+            if meta.get("clan"):
+                clans.add(meta["clan"])
+            ic = meta.get("icon_idx", -1)
+            if ic >= 0:
+                if cat == "Clothes" and cloth_b1.get(iid) == 0:
+                    best_icon = ic
+                elif best_icon < 0:
+                    best_icon = ic
+
+            sub = meta.get("sub_vi") or cat
+            sub_short = sub.split(" (")[0]
+            disp_p = rd.get("name") or pname or meta.get("name") or key
+            specs.append(f"{cat}:{iid}:{rec_id}:{dm}")
+            pnames.append(f"{sub_short}: {sanitize_tsv(disp_p)}")
+
+        series = _derive_set_series_name([pn for _, _, pn in ms])
+        base_name = f"{nicks[0]} — {series}" if nicks else series
+        if 1 in genders and 2 not in genders:
+            gender = 1
+        elif 2 in genders and 1 not in genders:
+            gender = 2
+        elif 3 in genders or (1 in genders and 2 in genders):
+            gender = 3
+        else:
+            gender = 0
+        clan = next(iter(clans)) if len(clans) == 1 else 0
+        color_hex = cols[0] if cols else ""
+        req_lv = max(rlvs) if rlvs else 0
+        bonuses = set_bonus_str.get(sid, "")
+
+        # Hint if identical nick+series occurs for Công/Khí/Thủ
+        blow = bonuses.lower()
+        role_hint = ""
+        if "khí công" in blow and "sát thương tăng" not in blow and "phòng thủ tăng" not in blow:
+            role_hint = "Khí"
+        elif "sinh mệnh" in blow and "sát thương" not in blow:
+            role_hint = "Thủ/Máu"
+        elif "chí mạng" in blow or "sát thương" in blow or "độ chính xác" in blow:
+            role_hint = "Công"
+
+        row_d = {
+            "sid": sid, "base_name": base_name, "color_hex": color_hex,
+            "req_lv": req_lv, "gender": gender, "clan": clan, "icon_idx": best_icon,
+            "pieces_spec": ";".join(specs), "piece_names": ";".join(pnames),
+            "bonuses": bonuses, "role_hint": role_hint,
+        }
+        name_freq[base_name] = name_freq.get(base_name, 0) + 1
+        raw_rows.append(row_d)
+
+    seen_final = {}
+    lines_out = []
+    for r in raw_rows:
+        nm = r["base_name"]
+        if name_freq.get(nm, 0) > 1:
+            g_tag = " (Nam)" if r["gender"] == 1 else (" (Nữ)" if r["gender"] == 2 else "")
+            if g_tag and g_tag.strip() not in nm:
+                nm = nm + g_tag
+            if seen_final.get(nm, 0) >= 1 or sum(1 for x in raw_rows if x["base_name"] == r["base_name"] and x["gender"] == r["gender"]) > 1:
+                if r["role_hint"]:
+                    nm = f"{nm} [{r['role_hint']}]"
+        if nm in seen_final:
+            nm = f"{nm} #{r['sid']}"
+        seen_final[nm] = seen_final.get(nm, 0) + 1
+        if len(nm) > 120:
+            nm = nm[:117] + "..."
+        lines_out.append(
+            f"{r['sid']}\t{sanitize_tsv(nm)}\t{r['color_hex']}\t{r['req_lv']}\t"
+            f"{r['gender']}\t{r['clan']}\t{r['icon_idx']}\t"
+            f"{r['pieces_spec']}\t{r['piece_names']}\t{r['bonuses']}\n"
+        )
+
+    out_path = os.path.join(ROMFS_DIR, "sets_vi.tsv")
+    with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+        f.writelines(lines_out)
+    print(f"sets_vi.tsv: {len(lines_out)} resonance sets, size={os.path.getsize(out_path)} B")
+
+
+def build_rec_meta_tsv(enr: dict):
+    recs = enr["recs"]
+    sets_W = enr["sets_W"]
+    rec_to_set = {}
+    for sid, mp in sets_W.items():
+        if not enr["sets_S"].get(sid):
+            continue
+        for (cat, iid), rec_id in mp.items():
+            if rec_id > 0:
+                rec_to_set[(cat, iid, rec_id)] = sid
+
+    lines_out = []
+    seen = set()
+    for (key, rec_id), rd in sorted(recs.items()):
+        if rec_id <= 0 or ":" not in key:
+            continue
+        cat, iid_s = key.split(":", 1)
+        if not iid_s.isdigit():
+            continue
+        iid = int(iid_s)
+        sid = rec_to_set.get((cat, iid, rec_id), 0)
+        col = _clean_col_hex(rd.get("col", ""))
+        nick = sanitize_tsv(str(rd.get("nick", "") or ""))
+        nm = sanitize_tsv(str(rd.get("name", "") or ""))
+        if not col and not nick and sid == 0:
+            continue
+        sig = (cat, iid, rec_id)
+        if sig in seen:
+            continue
+        seen.add(sig)
+        lines_out.append(f"{cat}\t{iid}\t{rec_id}\t{nm}\t{nick}\t{col}\t{sid}\n")
+
+    pc_data_dir = os.path.join(ROOT, "work", "savemod_pc", "data")
+    os.makedirs(pc_data_dir, exist_ok=True)
+    out_path = os.path.join(pc_data_dir, "rec_meta.tsv")
+    with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+        f.writelines(lines_out)
+    old_nx = os.path.join(ROMFS_DIR, "rec_meta.tsv")
+    if os.path.exists(old_nx):
+        os.remove(old_nx)
+    print(f"rec_meta.tsv: {len(lines_out)} rec entries, size={os.path.getsize(out_path)} B")
 
 
 def build_titles_tsv():
@@ -539,14 +970,43 @@ def build_maps_tsv():
     print(f"maps_vi.tsv: {len(maps)} maps")
 
 
+def load_existing_icon_map() -> dict:
+    icon_map = {}
+    tsv = os.path.join(ROMFS_DIR, "items_vi.tsv")
+    if os.path.exists(tsv):
+        with open(tsv, "r", encoding="utf-8") as f:
+            for line in f:
+                c = line.rstrip("\r\n").split("\t")
+                if len(c) >= 6:
+                    try:
+                        idx = int(c[5])
+                    except ValueError:
+                        idx = -1
+                    if idx >= 0:
+                        icon_map[f"{c[0]}:{c[1]}"] = idx
+    return icon_map
+
+
 def main():
     os.makedirs(ROMFS_DIR, exist_ok=True)
+    if "--items-only" in sys.argv:
+        icon_map = load_existing_icon_map()
+        if not icon_map:
+            icon_map = build_icons_pack()
+        enr = load_apk_enrichment()
+        item_meta = build_items_tsv(icon_map, enr)
+        build_sets_tsv(enr, item_meta)
+        build_rec_meta_tsv(enr)
+        return
     build_icon()
     cps = collect_codepoints()
     for sz in (16, 20, 26):
         build_font(sz, f"font{sz}.bin", cps)
     icon_map = build_icons_pack()
-    build_items_tsv(icon_map)
+    enr = load_apk_enrichment()
+    item_meta = build_items_tsv(icon_map, enr)
+    build_sets_tsv(enr, item_meta)
+    build_rec_meta_tsv(enr)
     build_titles_tsv()
     build_fame_tsv()
     build_maps_tsv()

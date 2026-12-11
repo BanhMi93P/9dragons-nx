@@ -81,6 +81,15 @@ void nd_glCompressedTexImage2D(uint32_t target, int32_t level, uint32_t internal
   glCompressedTexImage2D((GLenum)target, (GLint)level, (GLenum)internalformat,
                          (GLsizei)width, (GLsizei)height, (GLint)border,
                          (GLsizei)imageSize, data);
+  GLenum err = glGetError();
+  if (err != GL_NO_ERROR) {
+    static unsigned nfail = 0;
+    if (nfail < 24) {
+      nfail++;
+      debugPrintf("[gfx] glCompressedTexImage2D ERR=0x%x tgt=0x%x lv=%d ifmt=0x%x %dx%d sz=%d\n",
+                  (unsigned)err, target, level, internalformat, width, height, imageSize);
+    }
+  }
   uint64_t dt = mono_ns_shim() - t0;
   g_astc_calls++;
   g_astc_ns += dt;
@@ -518,6 +527,7 @@ static struct RaPin {
   long           size;
   unsigned char *buf;
   int            ready;
+  size_t         slab_off;
 } g_ra_pinned[] = {
   { "data_fx_0.bundle",     0, NULL, 0 },
   { "data_fxv4_0.bundle",   0, NULL, 0 },
@@ -540,6 +550,13 @@ static Thread       g_ra_prefetch_thr;
 static int          g_ra_prefetch_started = 0;
 static volatile int g_ra_prefetch_stop    = 0;
 static volatile int g_ra_prefetch_done    = 0;
+static Mutex        g_ra_prefetch_ctl_lock;
+static unsigned char *g_ra_slab[2]        = { NULL, NULL };
+static size_t         g_ra_slab_sz[2]     = { 0, 0 };
+
+static int ra_pin_group(int idx) {
+  return (idx >= 6) ? 1 : 0; /* 0 = data_fx* + data_sfx* (~61 MB), 1 = data_skills_0..7 (~260 MB) */
+}
 
 static struct RaFd {
   int      fd;         /* -1 == free */
@@ -884,8 +901,8 @@ static long ra_read_fd(int fd, void *buf, size_t count) {
         f->pos += (long)n;
       }
       g_ra_hits++;
-      mutexUnlock(&g_ra_lock);
       if (n > 0 && src) memcpy(buf, src, n);
+      mutexUnlock(&g_ra_lock);
       return (long)n;
     }
   }
@@ -920,8 +937,8 @@ long ra_pread_fd(int fd, void *buf, size_t count, long off) {
         src = p->buf + off;
       }
       g_ra_hits++;
-      mutexUnlock(&g_ra_lock);
       if (n > 0 && src) memcpy(buf, src, n);
+      mutexUnlock(&g_ra_lock);
       return (long)n;
     }
   }
@@ -933,81 +950,112 @@ long ra_pread_fd(int fd, void *buf, size_t count, long off) {
 static void ra_prefetch_worker(void *arg) {
   (void)arg;
   extern char *fake_heap_end;
+  extern void *__real_malloc(size_t);
+  extern void  __real_free(void *);
   int pinned_cnt = 0;
   double pinned_mb = 0.0;
   uint64_t t0 = armGetSystemTick();
 
-  for (int i = 0; i < RA_PIN_COUNT; i++) {
+  for (int g = 0; g < 2; g++) {
     if (__atomic_load_n(&g_ra_prefetch_stop, __ATOMIC_ACQUIRE)) break;
-    if (__atomic_load_n(&g_ra_pinned[i].ready, __ATOMIC_ACQUIRE) == 1) continue;
 
-    char path[384];
-    snprintf(path, sizeof(path), "%s/assets/packs/%s", cp_game_root(), g_ra_pinned[i].name);
-    int fd = open(path, O_RDONLY);
-    if (fd < 0) continue;
-
-    struct stat st;
-    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0) {
-      close(fd);
-      continue;
+    long fsz[RA_PIN_COUNT];
+    size_t total_g = 0;
+    for (int i = 0; i < RA_PIN_COUNT; i++) {
+      fsz[i] = 0;
+      if (ra_pin_group(i) != g) continue;
+      if (__atomic_load_n(&g_ra_pinned[i].ready, __ATOMIC_ACQUIRE) == 1) continue;
+      char path[384];
+      snprintf(path, sizeof(path), "%s/assets/packs/%s", cp_game_root(), g_ra_pinned[i].name);
+      struct stat st;
+      if (stat(path, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0) continue;
+      if ((size_t)st.st_size > (64ULL << 20)) continue;
+      fsz[i] = (long)st.st_size;
+      total_g += (size_t)st.st_size;
     }
-    long sz = (long)st.st_size;
+    if (total_g == 0) continue;
 
     uintptr_t cur_brk = (uintptr_t)sbrk(0);
     size_t top_free = ((uintptr_t)fake_heap_end > cur_brk)
                         ? (size_t)((uintptr_t)fake_heap_end - cur_brk) : 0;
-    if (top_free < (size_t)sz + (320ULL << 20)) {
-      debugPrintf("[ra] pin stop at %s: top_free=%uMB need=%uMB\n",
-                  g_ra_pinned[i].name, (unsigned)(top_free >> 20),
-                  (unsigned)(((size_t)sz >> 20) + 320u));
-      close(fd);
-      break;
-    }
-
-    unsigned char *buf = malloc((size_t)sz);
-    if (!buf) {
-      debugPrintf("[ra] pin stop at %s: malloc(%ld) failed\n", g_ra_pinned[i].name, sz);
-      close(fd);
-      break;
-    }
-
-    long got = 0;
-    int aborted = 0;
-    while (got < sz) {
-      while (!__atomic_load_n(&g_ra_prefetch_stop, __ATOMIC_ACQUIRE)) {
-        uint64_t fg = __atomic_load_n(&g_ra_last_fg_tick, __ATOMIC_RELAXED);
-        uint64_t now = armGetSystemTick();
-        if (fg == 0 || now < fg || armTicksToNs(now - fg) >= 250000000ULL)
-          break;
-        svcSleepThread(40000000ULL);
-      }
-      if (__atomic_load_n(&g_ra_prefetch_stop, __ATOMIC_ACQUIRE)) {
-        aborted = 1;
-        break;
-      }
-      long rem = sz - got;
-      size_t want = (rem > (long)(512u << 10)) ? (512u << 10) : (size_t)rem;
-      long k = read(fd, buf + got, want);
-      if (k <= 0) {
-        aborted = 1;
-        break;
-      }
-      got += k;
-      svcSleepThread(2000000ULL);
-    }
-    close(fd);
-
-    if (aborted || got != sz) {
-      free(buf);
-      if (__atomic_load_n(&g_ra_prefetch_stop, __ATOMIC_ACQUIRE)) break;
+    size_t floor_mb = (g == 0) ? 256u : 416u;
+    if (top_free < total_g + (floor_mb << 20)) {
+      debugPrintf("[ra] slab %d skipped (need %u MB + %zu MB floor, top_free=%u MB)\n",
+                  g, (unsigned)(total_g >> 20), floor_mb, (unsigned)(top_free >> 20));
       continue;
     }
 
-    g_ra_pinned[i].buf = buf;
-    g_ra_pinned[i].size = sz;
-    __atomic_store_n(&g_ra_pinned[i].ready, 1, __ATOMIC_RELEASE);
-    pinned_cnt++;
-    pinned_mb += (double)sz / (1024.0 * 1024.0);
+    unsigned char *slab = (unsigned char *)__real_malloc(total_g);
+    if (!slab) {
+      debugPrintf("[ra] slab %d malloc(%zu MB) failed\n", g, total_g >> 20);
+      continue;
+    }
+    mutexLock(&g_ra_lock);
+    g_ra_slab[g]    = slab;
+    g_ra_slab_sz[g] = total_g;
+    mutexUnlock(&g_ra_lock);
+    debugPrintf("[ra] slab %d reserved %.1f MB contiguous (top_free=%u MB)\n",
+                g, (double)total_g / (1024.0 * 1024.0), (unsigned)(top_free >> 20));
+
+    size_t off = 0;
+    for (int i = 0; i < RA_PIN_COUNT; i++) {
+      if (fsz[i] <= 0) continue;
+      if (__atomic_load_n(&g_ra_prefetch_stop, __ATOMIC_ACQUIRE)) break;
+
+      char path[384];
+      snprintf(path, sizeof(path), "%s/assets/packs/%s", cp_game_root(), g_ra_pinned[i].name);
+      int fd = open(path, O_RDONLY);
+      if (fd < 0) {
+        off += (size_t)fsz[i];
+        continue;
+      }
+
+      size_t slab_off = off;
+      unsigned char *buf = slab + off;
+      off += (size_t)fsz[i];
+      long sz = fsz[i];
+      long got = 0;
+      int aborted = 0;
+      while (got < sz) {
+        while (!__atomic_load_n(&g_ra_prefetch_stop, __ATOMIC_ACQUIRE)) {
+          uint64_t fg = __atomic_load_n(&g_ra_last_fg_tick, __ATOMIC_RELAXED);
+          uint64_t now = armGetSystemTick();
+          if (fg == 0 || now < fg || armTicksToNs(now - fg) >= 250000000ULL)
+            break;
+          svcSleepThread(40000000ULL);
+        }
+        if (__atomic_load_n(&g_ra_prefetch_stop, __ATOMIC_ACQUIRE)) {
+          aborted = 1;
+          break;
+        }
+        long rem = sz - got;
+        size_t want = (rem > (long)(512u << 10)) ? (512u << 10) : (size_t)rem;
+        long k = read(fd, buf + got, want);
+        if (k <= 0) {
+          aborted = 1;
+          break;
+        }
+        got += k;
+        svcSleepThread(1000000ULL);
+      }
+      close(fd);
+
+      if (aborted || got != sz) {
+        if (__atomic_load_n(&g_ra_prefetch_stop, __ATOMIC_ACQUIRE)) break;
+        continue;
+      }
+
+      mutexLock(&g_ra_lock);
+      if (!__atomic_load_n(&g_ra_prefetch_stop, __ATOMIC_ACQUIRE)) {
+        g_ra_pinned[i].buf      = buf;
+        g_ra_pinned[i].size     = sz;
+        g_ra_pinned[i].slab_off = slab_off;
+        __atomic_store_n(&g_ra_pinned[i].ready, 1, __ATOMIC_RELEASE);
+        pinned_cnt++;
+        pinned_mb += (double)sz / (1024.0 * 1024.0);
+      }
+      mutexUnlock(&g_ra_lock);
+    }
   }
 
   uintptr_t cur_brk = (uintptr_t)sbrk(0);
@@ -1023,25 +1071,146 @@ static void ra_prefetch_worker(void *arg) {
 }
 
 void ra_prefetch_start(void) {
-  if (g_ra_prefetch_started) return;
-  __atomic_store_n(&g_ra_prefetch_stop, 0, __ATOMIC_RELEASE);
-  __atomic_store_n(&g_ra_prefetch_done, 0, __ATOMIC_RELEASE);
-  Result rc = threadCreate(&g_ra_prefetch_thr, ra_prefetch_worker, NULL, NULL, 0x8000, 0x3B, -2);
-  if (R_SUCCEEDED(rc)) {
-    threadStart(&g_ra_prefetch_thr);
-    g_ra_prefetch_started = 1;
-    debugPrintf("[ra] background action-bundle prefetcher started (%d targets)\n", RA_PIN_COUNT);
-  } else {
-    debugPrintf("[ra] background prefetcher threadCreate failed: 0x%x\n", rc);
+  mutexLock(&g_ra_prefetch_ctl_lock);
+  if (!g_ra_prefetch_started) {
+    __atomic_store_n(&g_ra_prefetch_stop, 0, __ATOMIC_RELEASE);
+    __atomic_store_n(&g_ra_prefetch_done, 0, __ATOMIC_RELEASE);
+    Result rc = threadCreate(&g_ra_prefetch_thr, ra_prefetch_worker, NULL, NULL, 0x8000, 0x3B, -2);
+    if (R_SUCCEEDED(rc)) {
+      threadStart(&g_ra_prefetch_thr);
+      g_ra_prefetch_started = 1;
+      debugPrintf("[ra] background action-bundle prefetcher started (%d targets)\n", RA_PIN_COUNT);
+    } else {
+      debugPrintf("[ra] background prefetcher threadCreate failed: 0x%x\n", rc);
+    }
   }
+  mutexUnlock(&g_ra_prefetch_ctl_lock);
 }
 
 void ra_prefetch_stop(void) {
-  if (!g_ra_prefetch_started) return;
-  __atomic_store_n(&g_ra_prefetch_stop, 1, __ATOMIC_RELEASE);
-  threadWaitForExit(&g_ra_prefetch_thr);
-  threadClose(&g_ra_prefetch_thr);
-  g_ra_prefetch_started = 0;
+  mutexLock(&g_ra_prefetch_ctl_lock);
+  if (g_ra_prefetch_started) {
+    __atomic_store_n(&g_ra_prefetch_stop, 1, __ATOMIC_RELEASE);
+    threadWaitForExit(&g_ra_prefetch_thr);
+    threadClose(&g_ra_prefetch_thr);
+    g_ra_prefetch_started = 0;
+  }
+  mutexUnlock(&g_ra_prefetch_ctl_lock);
+}
+
+static size_t ra_reclaim_caches(size_t target_bytes) {
+  extern void __real_free(void *);
+  size_t freed = 0;
+  mutexLock(&g_ra_lock);
+  for (uint32_t s = 0; s < RA_SETS; s++) {
+    for (uint32_t w = 0; w < RA_WAYS; w++) {
+      if (g_ra_blks[s][w].data) {
+        free(g_ra_blks[s][w].data);
+        g_ra_blks[s][w].data = NULL;
+        freed += RA_BLK_SIZE;
+      }
+      g_ra_blks[s][w].file_key = 0;
+      g_ra_blks[s][w].len = 0;
+    }
+  }
+  if (g_ra_seq_buf) {
+    free(g_ra_seq_buf);
+    g_ra_seq_buf = NULL;
+    freed += (size_t)RA_SEQ_MAX * RA_BLK_SIZE;
+  }
+  mutexUnlock(&g_ra_lock);
+
+  freed += nd_dpk_purge_cache();
+
+  if (target_bytes > 0 && freed < target_bytes) {
+    extern void *__real_realloc(void *, size_t);
+    ra_prefetch_stop();
+    for (int g = 1; g >= 0 && freed < target_bytes; g--) {
+      unsigned char *slab_ptr = NULL;
+      size_t slab_sz = 0, keep_sz = 0;
+      mutexLock(&g_ra_lock);
+      slab_ptr = g_ra_slab[g];
+      slab_sz  = g_ra_slab_sz[g];
+      if (slab_ptr) {
+        if (g == 1 && target_bytes != (size_t)-1) {
+          /* Peel tail skill bundles (data_skills_7 down toward _0) in-place until target_bytes is met. */
+          for (int i = RA_PIN_COUNT - 1; i >= 0; i--) {
+            if (ra_pin_group(i) != g) continue;
+            if (!__atomic_load_n(&g_ra_pinned[i].ready, __ATOMIC_ACQUIRE)) continue;
+            __atomic_store_n(&g_ra_pinned[i].ready, 0, __ATOMIC_RELEASE);
+            g_ra_pinned[i].buf      = NULL;
+            g_ra_pinned[i].size     = 0;
+            g_ra_pinned[i].slab_off = 0;
+            keep_sz = 0;
+            for (int j = 0; j < RA_PIN_COUNT; j++) {
+              if (ra_pin_group(j) == g && __atomic_load_n(&g_ra_pinned[j].ready, __ATOMIC_ACQUIRE)) {
+                size_t end_j = g_ra_pinned[j].slab_off + (size_t)g_ra_pinned[j].size;
+                if (end_j > keep_sz) keep_sz = end_j;
+              }
+            }
+            if (keep_sz > 0 && freed + (slab_sz - keep_sz) >= target_bytes) break;
+          }
+        } else {
+          keep_sz = 0;
+        }
+        if (keep_sz == 0) {
+          for (int i = 0; i < RA_PIN_COUNT; i++) {
+            if (ra_pin_group(i) == g) {
+              __atomic_store_n(&g_ra_pinned[i].ready, 0, __ATOMIC_RELEASE);
+              g_ra_pinned[i].buf      = NULL;
+              g_ra_pinned[i].size     = 0;
+              g_ra_pinned[i].slab_off = 0;
+            }
+          }
+          g_ra_slab[g]    = NULL;
+          g_ra_slab_sz[g] = 0;
+        }
+      }
+      mutexUnlock(&g_ra_lock);
+
+      if (slab_ptr) {
+        if (keep_sz > 0 && keep_sz < slab_sz) {
+          void *shrunk = __real_realloc(slab_ptr, keep_sz);
+          if (shrunk == slab_ptr) {
+            mutexLock(&g_ra_lock);
+            g_ra_slab_sz[g] = keep_sz;
+            mutexUnlock(&g_ra_lock);
+            freed += (slab_sz - keep_sz);
+          } else {
+            mutexLock(&g_ra_lock);
+            for (int i = 0; i < RA_PIN_COUNT; i++) {
+              if (ra_pin_group(i) == g) {
+                __atomic_store_n(&g_ra_pinned[i].ready, 0, __ATOMIC_RELEASE);
+                g_ra_pinned[i].buf      = NULL;
+                g_ra_pinned[i].size     = 0;
+                g_ra_pinned[i].slab_off = 0;
+              }
+            }
+            g_ra_slab[g]    = NULL;
+            g_ra_slab_sz[g] = 0;
+            mutexUnlock(&g_ra_lock);
+            if (shrunk) __real_free(shrunk);
+            freed += slab_sz;
+          }
+        } else if (keep_sz == 0) {
+          __real_free(slab_ptr);
+          freed += slab_sz;
+        }
+      }
+    }
+  }
+
+  if (freed > 0) {
+    debugPrintf("[mem] reclaimed %u MB from I/O caches (target=%u MB, slabs=%d/%d)\n",
+                (unsigned)(freed >> 20),
+                (target_bytes == (size_t)-1) ? 9999u : (unsigned)(target_bytes >> 20),
+                g_ra_slab[0] != NULL, g_ra_slab[1] != NULL);
+  }
+  return freed;
+}
+
+size_t nd_reclaim_io_caches(size_t target_mb) {
+  return ra_reclaim_caches(target_mb << 20);
 }
 
 /* lseek for arm64: off_t is already 64-bit, so this also services lseek64.
@@ -1655,8 +1824,9 @@ extern u64    g_alias_base, g_alias_size;
 
 #define BIONIC_MAP_ANONYMOUS 0x20
 #define MMAP_PAGE       0x1000u
-#define MMAP_BIG_ALIGN  MMAP_ARENA_ALIGN
-#define MMAP_BIG_THRESH MMAP_ARENA_ALIGN
+#define MMAP_BIG_ALIGN     MMAP_ARENA_ALIGN
+#define MMAP_BIG_THRESH    MMAP_ARENA_ALIGN
+#define OC_ANON_MIN_THRESH ((size_t)512 * 1024)
 #define BIONIC_PROT_NONE 0x0
 #define BIONIC_PROT_WRITE 0x2
 #define BIONIC_MADV_DONTNEED 4
@@ -1786,7 +1956,7 @@ static uint8_t *oc_base;        // stack-region window base (256MB-aligned)
 static size_t   oc_pages;       // window size in pages (0 => OC disabled)
 static uint8_t *oc_used;        // 1/page: address space reserved by an mmap
 static uint8_t *oc_committed;   // 1/page: physically backed via svcMapMemory
-static int32_t *oc_phys_idx;    // oc_pages: -1 unbacked, >=0 pool page idx, -2 overflow
+static int32_t *oc_phys_idx;    // oc_pages: -1 unbacked, >=0 pool page idx, <=-10 overflow chunk
 static uint8_t *oc_pool;        // commit-pool base (heap, page-aligned)
 static uint8_t *oc_pool_used;   // oc_pool_pages: 1 = mapped in use, 0 = free
 static size_t   oc_pool_pages;  // pool capacity in pages
@@ -1795,6 +1965,17 @@ static size_t   oc_pool_live;   // currently mapped pool pages
 static size_t   oc_live_pages;  // total committed pages (pool + overflow)
 static size_t   oc_overflow_pages; // dynamic __real_memalign fallback pages
 static size_t   oc_reclaimed_pages; // cumulative pool pages reclaimed via svcUnmapMemory
+
+#define OC_OV_CHUNK_PAGES 256u  /* 1 MB max overflow slab: avoids 64 MB contiguous failure */
+#define OC_OV_MAX         16384
+typedef struct {
+  uint32_t vp_start;
+  uint16_t npages;
+  uint16_t live_pages;
+  void    *raw_alloc;
+} OcOvChunk;
+static OcOvChunk oc_ov[OC_OV_MAX];
+static size_t    oc_ov_hint = 0;
 
 void nd_oc_get_stats(unsigned *live_mb, unsigned *pool_mb, unsigned *overflow_mb) {
   if (live_mb)     *live_mb     = (unsigned)((oc_live_pages * MMAP_PAGE) >> 20);
@@ -1819,6 +2000,8 @@ int oc_arena_init(void *window, size_t window_bytes, void *pool, size_t pool_byt
   }
   for (size_t i = 0; i < wp; i++) pidx[i] = -1;
   mutexLock(&g_mmap_lock);
+  memset(oc_ov, 0, sizeof(oc_ov));
+  oc_ov_hint = 0;
   oc_base = (uint8_t *)window; oc_pages = wp; oc_used = u; oc_committed = c;
   oc_phys_idx = pidx;
   oc_pool = (uint8_t *)pool; oc_pool_used = pused; oc_pool_pages = pp;
@@ -1873,23 +2056,62 @@ static void *oc_alloc_locked(size_t len, size_t *got) {
   if (!oc_pages) return NULL;
   size_t need = (len + MMAP_PAGE - 1) / MMAP_PAGE; if (!need) need = 1;
   const size_t step = MMAP_BIG_ALIGN / MMAP_PAGE;
-  size_t kept = need > step ? need - step : need;
-  for (size_t i = 0; i + need <= oc_pages; i += step) {        // pass 1: full over-map fits
-    size_t run = 0; while (run < need && !oc_used[i + run]) run++;
-    if (run == need) {
-      if (oc_range_occupied(i, need)) continue;   // a thread stack landed here -> skip
-      for (size_t k = 0; k < need; k++) oc_used[i + k] = 1;
-      *got = need * MMAP_PAGE; return oc_base + i * MMAP_PAGE;
+  if (len >= (128u * 1024u * 1024u) ||
+      (len >= MMAP_BIG_THRESH && ((len & (MMAP_BIG_ALIGN - 1u)) == 0))) {
+    size_t kept = need > step ? need - step : need;
+    for (size_t i = 0; i + need <= oc_pages; i += step) {        // pass 1: full over-map fits (bottom-up 32MB slots)
+      size_t run = 0; while (run < need && !oc_used[i + run]) run++;
+      if (run == need) {
+        if (oc_range_occupied(i, need)) continue;   // a thread stack landed here -> skip
+        for (size_t k = 0; k < need; k++) oc_used[i + k] = 1;
+        *got = need * MMAP_PAGE; return oc_base + i * MMAP_PAGE;
+      }
+    }
+    for (size_t i = 0; i < oc_pages; i += step) {                // pass 2: tail slot (bottom-up 32MB slots)
+      if (i + need <= oc_pages) continue;
+      size_t avail = oc_pages - i; if (avail < kept) continue;
+      size_t run = 0; while (run < avail && !oc_used[i + run]) run++;
+      if (run == avail) {
+        if (oc_range_occupied(i, avail)) continue;  // a thread stack landed here -> skip
+        for (size_t k = 0; k < avail; k++) oc_used[i + k] = 1;
+        *got = avail * MMAP_PAGE; return oc_base + i * MMAP_PAGE;
+      }
     }
   }
-  for (size_t i = 0; i < oc_pages; i += step) {                // pass 2: tail slot
-    if (i + need <= oc_pages) continue;
-    size_t avail = oc_pages - i; if (avail < kept) continue;
-    size_t run = 0; while (run < avail && !oc_used[i + run]) run++;
-    if (run == avail) {
-      if (oc_range_occupied(i, avail)) continue;  // a thread stack landed here -> skip
-      for (size_t k = 0; k < avail; k++) oc_used[i + k] = 1;
-      *got = avail * MMAP_PAGE; return oc_base + i * MMAP_PAGE;
+  /* Pass 3: sub-128 MB non-32M-aligned anon blocks (including >= 512 KB Boehm GC &
+   * sub-32 MB pools) allocate TOP-DOWN so they never fragment the bottom-up 32 MB
+   * aligned slots reserved for Unity's 65532 KB DynamicHeap over-maps. */
+  if (need < (128u * 1024u * 1024u) / MMAP_PAGE && oc_pages >= need) {
+    const size_t fine_step = 64u; /* 256 KB granularity from top downward */
+    size_t start = ((oc_pages - need) / fine_step) * fine_step;
+    for (size_t idx = start + fine_step; idx >= fine_step; idx -= fine_step) {
+      size_t i = idx - fine_step;
+      size_t run = 0; while (run < need && !oc_used[i + run]) run++;
+      if (run == need) {
+        if (oc_range_occupied(i, need)) continue;
+        for (size_t k = 0; k < need; k++) oc_used[i + k] = 1;
+        *got = need * MMAP_PAGE; return oc_base + i * MMAP_PAGE;
+      }
+    }
+  }
+  return NULL;
+}
+
+static void *oc_alloc_aligned_blocks_32m_locked(size_t kept_bytes, size_t *got) {
+  *got = 0;
+  if (!oc_pages) return NULL;
+  const size_t block_pages = MMAP_BIG_ALIGN / MMAP_PAGE;
+  size_t need = (kept_bytes + MMAP_PAGE - 1) / MMAP_PAGE;
+  if (!need) need = block_pages;
+  for (size_t i = 0; i + need <= oc_pages; i += block_pages) {
+    uint8_t *cand = oc_base + i * MMAP_PAGE;
+    if (((uintptr_t)cand & (MMAP_BIG_ALIGN - 1u)) != 0) continue;
+    size_t run = 0; while (run < need && !oc_used[i + run]) run++;
+    if (run == need) {
+      if (oc_range_occupied(i, need)) continue;
+      for (size_t k = 0; k < need; k++) oc_used[i + k] = 1;
+      *got = need * MMAP_PAGE;
+      return cand;
     }
   }
   return NULL;
@@ -1935,6 +2157,7 @@ static int oc_commit_locked(void *addr, size_t len) {
     while (i + run < cnt && !oc_committed[first + i + run]) run++;
     size_t vp = first + i;
     size_t done = 0;
+    int restarted = 0;
     while (done < run) {
       size_t pp = 0;
       size_t got = oc_pool_take_locked(run - done, &pp);
@@ -1961,17 +2184,66 @@ static int oc_commit_locked(void *addr, size_t len) {
                       (oc_pool_live * MMAP_PAGE) >> 20, (oc_pool_pages * MMAP_PAGE) >> 20,
                       (oc_reclaimed_pages * MMAP_PAGE) >> 20);
       } else {
-        /* Pool full: dynamically back remaining pages using __real_memalign with
-         * leading/trailing guard pages around svcMapMemory. */
+        /* Pool full: back remaining pages in <= 1 MB chunks using __real_memalign
+         * with guard pages, tracked in oc_ov[] so munmap/PROT_NONE reclaims RAM. */
         extern void *__real_memalign(size_t align, size_t size);
         extern void  __real_free(void *p);
+        int cidx = -1;
+        for (size_t pass = 0; pass < OC_OV_MAX; pass++) {
+          size_t idx = (oc_ov_hint + pass) % OC_OV_MAX;
+          if (!oc_ov[idx].raw_alloc) { cidx = (int)idx; oc_ov_hint = (idx + 1) % OC_OV_MAX; break; }
+        }
+        if (cidx < 0) {
+          debugPrintf("[oc] overflow table FULL (%d chunks, ov=%zu MB)\n",
+                      OC_OV_MAX, (oc_overflow_pages * MMAP_PAGE) >> 20);
+          return 0;
+        }
         size_t rem = run - done;
-        size_t need_bytes = rem * MMAP_PAGE;
+        size_t chunk_pages = (rem > OC_OV_CHUNK_PAGES) ? OC_OV_CHUNK_PAGES : rem;
+        size_t need_bytes  = chunk_pages * MMAP_PAGE;
         size_t alloc_bytes = need_bytes + 2u * MMAP_PAGE;
         void *src = __real_memalign(MMAP_PAGE, alloc_bytes);
         if (!src) {
+          mutexUnlock(&g_mmap_lock);
+          size_t recl = ra_reclaim_caches(alloc_bytes + (64u << 20));
+          mutexLock(&g_mmap_lock);
+          if (oc_ov[cidx].raw_alloc) {
+            cidx = -1;
+            for (size_t pass = 0; pass < OC_OV_MAX; pass++) {
+              size_t idx = (oc_ov_hint + pass) % OC_OV_MAX;
+              if (!oc_ov[idx].raw_alloc) { cidx = (int)idx; oc_ov_hint = (idx + 1) % OC_OV_MAX; break; }
+            }
+            if (cidx < 0) return 0;
+          }
+          if (recl > 0) {
+            int partial = 0;
+            for (size_t k = 0; k < chunk_pages; k++) {
+              if (oc_committed[vp + done + k]) { partial = 1; break; }
+            }
+            if (partial) {
+              done = run;
+              i = 0;
+              restarted = 1;
+              break;
+            }
+          }
+          src = __real_memalign(MMAP_PAGE, alloc_bytes);
+          if (!src && chunk_pages > 16u) {
+            chunk_pages = 16u;
+            need_bytes  = chunk_pages * MMAP_PAGE;
+            alloc_bytes = need_bytes + 2u * MMAP_PAGE;
+            src = __real_memalign(MMAP_PAGE, alloc_bytes);
+          }
+          if (!src) {
+            mutexUnlock(&g_mmap_lock);
+            ra_reclaim_caches((size_t)-1);
+            mutexLock(&g_mmap_lock);
+            src = __real_memalign(MMAP_PAGE, alloc_bytes);
+          }
+        }
+        if (!src) {
           debugPrintf("[oc] commit-pool & overflow EXHAUSTED: need %zu pages (live %zu MB, overflow %zu MB)\n",
-                      rem, (oc_live_pages * MMAP_PAGE) >> 20, (oc_overflow_pages * MMAP_PAGE) >> 20);
+                      chunk_pages, (oc_live_pages * MMAP_PAGE) >> 20, (oc_overflow_pages * MMAP_PAGE) >> 20);
           return 0;
         }
         void *map_src = (uint8_t *)src + MMAP_PAGE;
@@ -1979,17 +2251,21 @@ static int oc_commit_locked(void *addr, size_t len) {
         Result rc = svcMapMemory(dst, map_src, (u64)need_bytes);
         if (R_FAILED(rc)) {
           __real_free(src);
-          debugPrintf("[oc] overflow svcMapMemory FAIL dst=%p rem=%zu rc=0x%x\n", dst, rem, rc);
+          debugPrintf("[oc] overflow svcMapMemory FAIL dst=%p rem=%zu rc=0x%x\n", dst, chunk_pages, rc);
           return 0;
         }
         memset(dst, 0, need_bytes);
-        for (size_t k = 0; k < rem; k++) {
+        oc_ov[cidx].vp_start   = (uint32_t)(vp + done);
+        oc_ov[cidx].npages     = (uint16_t)chunk_pages;
+        oc_ov[cidx].live_pages = (uint16_t)chunk_pages;
+        oc_ov[cidx].raw_alloc  = src;
+        for (size_t k = 0; k < chunk_pages; k++) {
           oc_committed[vp + done + k] = 1;
-          oc_phys_idx[vp + done + k]  = -2;
+          oc_phys_idx[vp + done + k]  = -(int32_t)(cidx + 10);
         }
-        oc_overflow_pages += rem;
-        oc_live_pages     += rem;
-        done += rem;
+        oc_overflow_pages += chunk_pages;
+        oc_live_pages     += chunk_pages;
+        done += chunk_pages;
         {
           static size_t next_ov_log = 0;
           if (oc_overflow_pages >= next_ov_log) {
@@ -2001,15 +2277,16 @@ static int oc_commit_locked(void *addr, size_t len) {
         }
       }
     }
-    i += run;
+    if (!restarted) i += run;
   }
   return 1;
 }
 
-// Reclaim physical pool pages in [addr,len) via svcUnmapMemory. If release_va
-// is non-zero (munmap), also release oc_used VA reservation for reclaimed or
-// uncommitted pages; for mprotect(PROT_NONE), keep oc_used=1. caller holds g_mmap_lock.
+// Reclaim physical pool/overflow pages in [addr,len) via svcUnmapMemory. If
+// release_va is non-zero (munmap), also release oc_used VA reservation.
+// caller holds g_mmap_lock.
 static void oc_reclaim_locked(void *addr, size_t len, int release_va) {
+  extern void __real_free(void *p);
   if ((uint8_t *)addr < oc_base) return;
   size_t first = ((uint8_t *)addr - oc_base) / MMAP_PAGE;
   size_t cnt   = (len + MMAP_PAGE - 1) / MMAP_PAGE;
@@ -2023,8 +2300,46 @@ static void oc_reclaim_locked(void *addr, size_t len, int release_va) {
       continue;
     }
     int32_t pp0 = oc_phys_idx[first + i];
+    if (pp0 <= -10) {
+      size_t cidx = (size_t)(-pp0 - 10);
+      size_t run = 1;
+      while (i + run < cnt && oc_committed[first + i + run] &&
+             oc_phys_idx[first + i + run] == pp0) {
+        run++;
+      }
+      if (cidx < OC_OV_MAX && oc_ov[cidx].raw_alloc) {
+        OcOvChunk *c = &oc_ov[cidx];
+        size_t off_in_chunk = (first + i) - (size_t)c->vp_start;
+        void *dst = oc_base + (first + i) * MMAP_PAGE;
+        void *src = (uint8_t *)c->raw_alloc + (1u + off_in_chunk) * MMAP_PAGE;
+        Result rc = svcUnmapMemory(dst, src, (u64)run * MMAP_PAGE);
+        if (R_SUCCEEDED(rc)) {
+          for (size_t k = 0; k < run; k++) {
+            oc_committed[first + i + k] = 0;
+            oc_phys_idx[first + i + k]  = -1;
+            if (release_va) oc_used[first + i + k] = 0;
+          }
+          oc_overflow_pages  = (oc_overflow_pages >= run) ? (oc_overflow_pages - run) : 0;
+          oc_live_pages      = (oc_live_pages     >= run) ? (oc_live_pages     - run) : 0;
+          oc_reclaimed_pages += run;
+          c->live_pages = (c->live_pages >= (uint16_t)run) ? (uint16_t)(c->live_pages - run) : 0;
+          if (c->live_pages == 0) {
+            __real_free(c->raw_alloc);
+            c->raw_alloc = NULL;
+          }
+        } else {
+          static unsigned ov_nfail = 0;
+          if (ov_nfail < 8) {
+            ov_nfail++;
+            debugPrintf("[oc] ov svcUnmapMemory FAIL dst=%p src=%p run=%zu rc=0x%x\n",
+                        dst, src, run, (unsigned)rc);
+          }
+        }
+      }
+      i += run;
+      continue;
+    }
     if (pp0 < 0) {
-      /* Dynamic overflow page (-2): keep VA & committed marked so no later VA collides */
       i++;
       continue;
     }
@@ -2168,21 +2483,66 @@ static void mmap_arena_free(void *addr, size_t len) {
 // sub-1MB il2cpp allocations that were failing and surfaces il2cpp's true mmap
 // appetite in the log to size the proper fix.
 #define MMAP_FALLBACK_MAX 4096
-static struct { void *ptr; size_t len; size_t kept; } g_fb[MMAP_FALLBACK_MAX];
+static struct { void *ptr; size_t len; size_t head; size_t kept; uint8_t is_anon; uint8_t was_big; } g_fb[MMAP_FALLBACK_MAX];
 static int   g_fb_n = 0;
 static size_t g_fb_bytes = 0;
 static Mutex g_fb_lock;
 
-static void *mmap_fallback(size_t length, int flags, int fd, long offset) {
+#define OVERMAP_TAIL_MAX 64
+static struct { uint8_t *base; size_t len; } g_phantom_tails[OVERMAP_TAIL_MAX];
+static int g_phantom_tails_n = 0;
+
+static void phantom_tail_add(void *tail_base, size_t tail_len) {
+  mutexLock(&g_fb_lock);
+  if (g_phantom_tails_n < OVERMAP_TAIL_MAX) {
+    g_phantom_tails[g_phantom_tails_n].base = (uint8_t *)tail_base;
+    g_phantom_tails[g_phantom_tails_n].len  = tail_len;
+    g_phantom_tails_n++;
+  }
+  mutexUnlock(&g_fb_lock);
+}
+
+static int phantom_tail_consume(void *addr, size_t length) {
+  mutexLock(&g_fb_lock);
+  for (int i = 0; i < g_phantom_tails_n; i++) {
+    if (g_phantom_tails[i].base == (uint8_t *)addr && g_phantom_tails[i].len == length) {
+      g_phantom_tails[i] = g_phantom_tails[--g_phantom_tails_n];
+      mutexUnlock(&g_fb_lock);
+      return 1;
+    }
+  }
+  mutexUnlock(&g_fb_lock);
+  return 0;
+}
+
+static void *mmap_fallback(size_t length, int flags, int fd, long offset, size_t overmap_kept) {
   /* Big anonymous reservations are Unity Dynamic-Heap pools: its allocator masks
    * pointers down to a large-aligned pool base to derive block indices, so a
    * 4KB-aligned block makes that math walk off into unmapped memory (the
    * libunity+0xdce75c Data Abort). Hand big anon maps a MMAP_BIG_ALIGN-aligned
    * base so the index math lands correctly even out here in the newlib overflow. */
-  size_t align = (length >= MMAP_BIG_THRESH && (flags & BIONIC_MAP_ANONYMOUS))
+  size_t req_len = overmap_kept ? overmap_kept : length;
+  size_t align = (req_len >= MMAP_BIG_THRESH && (flags & BIONIC_MAP_ANONYMOUS))
                    ? MMAP_BIG_ALIGN : MMAP_PAGE;
-  void *q = __real_memalign(align, length);
+  void *q = __real_memalign(align, req_len);
+  if (!q) {
+    if (ra_reclaim_caches(req_len + (32u << 20)) > 0)
+      q = __real_memalign(align, req_len);
+  }
+  if (!q) {
+    if (ra_reclaim_caches((size_t)-1) > 0)
+      q = __real_memalign(align, req_len);
+  }
+  if (!q && align > MMAP_PAGE && length < (128u * 1024u * 1024u)) {
+    req_len = length;
+    overmap_kept = 0;
+    q = __real_memalign(MMAP_PAGE, req_len);
+  }
   if (!q) return NULL;
+  if (overmap_kept) {
+    phantom_tail_add((uint8_t *)q + overmap_kept, length - overmap_kept);
+    length = req_len;
+  }
   long got = 0;
   if (flags & BIONIC_MAP_ANONYMOUS) {
     memset(q, 0, length);
@@ -2209,7 +2569,16 @@ static void *mmap_fallback(size_t length, int flags, int fd, long offset) {
     if ((size_t)got < length) memset((char *)q + got, 0, length - got);
   }
   mutexLock(&g_fb_lock);
-  if (g_fb_n < MMAP_FALLBACK_MAX) { g_fb[g_fb_n].ptr = q; g_fb[g_fb_n].len = length; g_fb[g_fb_n].kept = length; g_fb_n++; g_fb_bytes += length; }
+  if (g_fb_n < MMAP_FALLBACK_MAX) {
+    g_fb[g_fb_n].ptr     = q;
+    g_fb[g_fb_n].len     = length;
+    g_fb[g_fb_n].head    = 0;
+    g_fb[g_fb_n].kept    = length;
+    g_fb[g_fb_n].is_anon = !!(flags & BIONIC_MAP_ANONYMOUS);
+    g_fb[g_fb_n].was_big = (length >= MMAP_BIG_THRESH);
+    g_fb_n++;
+    g_fb_bytes += length;
+  }
   const size_t total = g_fb_bytes;
   mutexUnlock(&g_fb_lock);
   if (TRACE_MMAP) debugPrintf("[mmap] fallback %u KB -> %p  anon=%d fd=%d off=0x%lx got=%ld (total %u MB)\n",
@@ -2218,22 +2587,41 @@ static void *mmap_fallback(size_t length, int flags, int fd, long offset) {
   return q;
 }
 
-// returns 1 and frees once the retained span is unmapped (tracking partial alignment trims)
+// returns 1 and frees/shrinks once alignment trims or full unmap arrive
 static int mmap_fallback_free(void *addr, size_t length) {
+  extern void *__real_realloc(void *p, size_t sz);
+  extern void  __real_free(void *p);
   mutexLock(&g_fb_lock);
   for (int i = 0; i < g_fb_n; i++) {
     uint8_t *base = (uint8_t *)g_fb[i].ptr;
     size_t   blen = g_fb[i].len;
     if ((uint8_t *)addr >= base && (uint8_t *)addr < base + blen) {
-      if ((uint8_t *)addr == base) {
-        if (length >= g_fb[i].kept) {
-          free(g_fb[i].ptr);
+      size_t off = (size_t)((uint8_t *)addr - base);
+      if (off <= g_fb[i].head) {
+        if (off + length >= g_fb[i].kept) {
+          __real_free(g_fb[i].ptr);
           g_fb_bytes -= blen;
           g_fb[i] = g_fb[--g_fb_n];
+        } else if (off + length > g_fb[i].head) {
+          g_fb[i].head = off + length;
         }
       } else {
-        size_t off = (size_t)((uint8_t *)addr - base);
-        if (off < g_fb[i].kept) g_fb[i].kept = off;
+        if (off < g_fb[i].kept) {
+          g_fb[i].kept = off;
+          /* Release the unmapped ~32 MB over-map tail immediately back to newlib. */
+          if (g_fb[i].len - off >= (1u << 20)) {
+            void *shrunk = __real_realloc(base, off);
+            if (shrunk == base) {
+              g_fb_bytes -= (g_fb[i].len - off);
+              g_fb[i].len = off;
+            }
+          }
+        }
+        if (g_fb[i].head >= g_fb[i].kept) {
+          __real_free(g_fb[i].ptr);
+          g_fb_bytes -= g_fb[i].len;
+          g_fb[i] = g_fb[--g_fb_n];
+        }
       }
       mutexUnlock(&g_fb_lock);
       return 1;
@@ -2274,13 +2662,23 @@ void *mmap_fake(void *addr, size_t length, int prot, int flags, int fd, long off
   (void)addr;
   if (length == 0) length = 1;
 
-  // Big anonymous reservations (PROT_NONE or eager RW like Unity's 128 MB
+  const int is_overmap_32m =
+      (flags & BIONIC_MAP_ANONYMOUS) &&
+      (length >= (2u * MMAP_BIG_ALIGN - MMAP_PAGE)) &&
+      (((length + MMAP_PAGE) & (MMAP_BIG_ALIGN - 1u)) == 0);
+  const size_t overmap_kept = is_overmap_32m
+      ? (length + MMAP_PAGE - MMAP_BIG_ALIGN) : 0;
+
+  // Big anonymous reservations (PROT_NONE or eager RW like Unity's 32M/64M
   // aligned over-maps) -> stack-region OC arena: cheap VA slots with
   // svcMapMemory/svcUnmapMemory physical reclamation instead of newlib OOM.
-  if (oc_pages && length >= MMAP_BIG_THRESH && (flags & BIONIC_MAP_ANONYMOUS)) {
+  if (oc_pages && (flags & BIONIC_MAP_ANONYMOUS) &&
+      (is_overmap_32m || length >= OC_ANON_MIN_THRESH)) {
     size_t ocres = 0;
     mutexLock(&g_mmap_lock);
-    void *op = oc_alloc_locked(length, &ocres);
+    void *op = is_overmap_32m
+                 ? oc_alloc_aligned_blocks_32m_locked(overmap_kept, &ocres)
+                 : oc_alloc_locked(length, &ocres);
     if (op && prot != BIONIC_PROT_NONE) {
       if (!oc_commit_locked(op, ocres)) {
         oc_reclaim_locked(op, ocres, 1);
@@ -2289,6 +2687,8 @@ void *mmap_fake(void *addr, size_t length, int prot, int flags, int fd, long off
     }
     mutexUnlock(&g_mmap_lock);
     if (op) {
+      if (is_overmap_32m)
+        phantom_tail_add((uint8_t *)op + overmap_kept, length - overmap_kept);
       if (TRACE_MMAP) debugPrintf("[mmap] %u MB (prot=0x%x anon=1) -> %p  [OC reserve %u MB]\n",
                   (unsigned)(length >> 20), prot, op, (unsigned)(ocres >> 20));
       return op;
@@ -2328,12 +2728,39 @@ void *mmap_fake(void *addr, size_t length, int prot, int flags, int fd, long off
     int ro_file = fd >= 0 && !(flags & BIONIC_MAP_ANONYMOUS) && !(prot & BIONIC_PROT_WRITE);
     uint64_t mino = (ro_file && fd < FD_INO_MAX) ? g_fd_ino[fd] : 0;
     if (mino) { void *hit = mapcache_get(mino, offset, length); if (hit) return hit; }
-    void *q = mmap_fallback(length, flags, fd, offset);
+    if (is_overmap_32m) {
+      static int overmap_fb_logs = 0;
+      if (overmap_fb_logs < 16) {
+        overmap_fb_logs++;
+        debugPrintf("[mmap] overmap_32m fallback len=%u KB kept=%u MB prot=0x%x (oc live=%zu/%zu MB va=%zu MB)\n",
+                    (unsigned)(length >> 10), (unsigned)(overmap_kept >> 20), prot,
+                    (oc_live_pages * MMAP_PAGE) >> 20, (oc_pool_pages * MMAP_PAGE) >> 20,
+                    (oc_pages * MMAP_PAGE) >> 20);
+      }
+    }
+    void *q = mmap_fallback(length, flags, fd, offset, overmap_kept);
     if (q) { if (mino) mapcache_put(mino, offset, length, q); return q; }
-    debugPrintf("[mmap] arena FULL and newlib fallback FAILED for %u KB (fb=%u MB, oc_live=%zu/%zu MB, reclaimed=%zu MB)\n",
-                (unsigned)(length >> 10), (unsigned)(g_fb_bytes >> 20),
-                (oc_pool_live * MMAP_PAGE) >> 20, (oc_pool_pages * MMAP_PAGE) >> 20,
-                (oc_reclaimed_pages * MMAP_PAGE) >> 20);
+    {
+      size_t fb_kept = 0, fb_anon = 0, fb_big = 0, oc_used_p = 0;
+      mutexLock(&g_fb_lock);
+      int fn = g_fb_n;
+      for (int i = 0; i < g_fb_n; i++) {
+        size_t k = (g_fb[i].kept > g_fb[i].head) ? (g_fb[i].kept - g_fb[i].head) : 0;
+        fb_kept += k;
+        if (g_fb[i].is_anon) fb_anon += g_fb[i].len;
+        if (g_fb[i].was_big) fb_big += g_fb[i].len;
+      }
+      mutexUnlock(&g_fb_lock);
+      if (oc_pages && oc_used) {
+        for (size_t i = 0; i < oc_pages; i++) if (oc_used[i]) oc_used_p++;
+      }
+      debugPrintf("[mmap] arena FULL and newlib fallback FAILED for %u KB (fb=%u MB [n=%d kept=%zu anon=%zu big=%zu], oc=%zu/%zu MB va=%zu/%zu MB reclaimed=%zu MB)\n",
+                  (unsigned)(length >> 10), (unsigned)(g_fb_bytes >> 20), fn,
+                  fb_kept >> 20, fb_anon >> 20, fb_big >> 20,
+                  (oc_live_pages * MMAP_PAGE) >> 20, (oc_pool_pages * MMAP_PAGE) >> 20,
+                  (oc_used_p * MMAP_PAGE) >> 20, (oc_pages * MMAP_PAGE) >> 20,
+                  (oc_reclaimed_pages * MMAP_PAGE) >> 20);
+    }
     errno = ENOMEM; return (void *)-1;
   }
 
@@ -2405,6 +2832,7 @@ void *mmap_fake(void *addr, size_t length, int prot, int flags, int fd, long off
 }
 
 int munmap_fake(void *addr, size_t length) {
+  if (phantom_tail_consume(addr, length)) return 0;
   if (mmap_fallback_free(addr, length)) return 0;   // newlib fallback allocation
   if (oc_contains(addr)) {                   // stack-region OC reservation
     mutexLock(&g_mmap_lock);
