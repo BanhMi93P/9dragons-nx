@@ -156,10 +156,10 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 
 ## Hướng Dẫn Cài Đặt (Từ Release)
 
-Tải các file nén mới nhất tại trang [Releases](../../releases) (nếu bạn đã cài đầy đủ gói dữ liệu từ `v1.0.4`, chỉ cần tải thêm `9dragons_nx_v1.0.5_base.zip` và giải nén đè để cập nhật bản game/admin mới; gói `packs_core` và `packs_maps` của `v1.0.4` vẫn dùng nguyên, gói Save Editor PC là tùy chọn thêm):
+Tải các file nén mới nhất tại trang [Releases](../../releases) (nếu bạn đã cài đầy đủ gói dữ liệu từ `v1.0.4`, chỉ cần tải thêm `9dragons_nx_v1.0.5_base.zip` để cập nhật bản game/admin mới vì dữ liệu gói `packs_core` và `packs_maps` không thay đổi; gói Save Editor PC là tùy chọn thêm):
 1. `9dragons_nx_v1.0.5_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
-2. `9dragons_nx_v1.0.4_packs_core.zip` *(dùng chung từ v1.0.4)* — gồm các gói dữ liệu lõi (giao diện, nhân vật, kỹ năng, âm thanh, vật phẩm...).
-3. `9dragons_nx_v1.0.4_packs_maps.zip` *(dùng chung từ v1.0.4)* — gồm toàn bộ **31 gói map** (gồm 11 map cũ và 20 map mới).
+2. `9dragons_nx_v1.0.5_packs_core.zip` — gồm các gói dữ liệu lõi (giao diện, nhân vật, kỹ năng, âm thanh, vật phẩm...).
+3. `9dragons_nx_v1.0.5_packs_maps.zip` — gồm toàn bộ **31 gói map** (gồm 11 map cũ và 20 map mới).
 4. `9dragons_nx_v1.0.5_pc_save_editor.zip` *(tùy chọn)* — công cụ **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) dành cho Windows để chỉnh sửa trực tiếp thư mục `saves/` trên máy tính.
 
 Giải nén các gói Switch (`base`, `packs_core`, `packs_maps`) vào **thư mục gốc của thẻ nhớ Switch (`sdmc:/`)**, chọn ghi đè/gộp thư mục khi được hỏi để có cấu trúc như sau:

@@ -156,10 +156,10 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 
 ## Installation (Release Archives)
 
-Download the latest release archives from the [Releases](../../releases) page (if you already have the `v1.0.4` data packs, simply extract `9dragons_nx_v1.0.5_base.zip` over your microSD card to update the executables and config; `packs_core` and `packs_maps` from `v1.0.4` remain unchanged, and the PC Save Editor archive is optional):
+Download the latest release archives from the [Releases](../../releases) page (all archives are included on `v1.0.5`; if you already have the `v1.0.4` data packs, simply extract `9dragons_nx_v1.0.5_base.zip` over your microSD card to update the executables and config since `packs_core` and `packs_maps` did not change, and the PC Save Editor archive is optional):
 1. `9dragons_nx_v1.0.5_base.zip` — `9dragons_nx.nro`, `9d_admin.nro`, runtime `.so` libraries, fonts, configs, and base `assets/`.
-2. `9dragons_nx_v1.0.4_packs_core.zip` *(shared from v1.0.4)* — core game data bundles (UI, characters, skills, audio, items, shared assets).
-3. `9dragons_nx_v1.0.4_packs_maps.zip` *(shared from v1.0.4)* — all **31 map bundles** (11 base maps + 20 newly added maps).
+2. `9dragons_nx_v1.0.5_packs_core.zip` — core game data bundles (UI, characters, skills, audio, items, shared assets).
+3. `9dragons_nx_v1.0.5_packs_maps.zip` — all **31 map bundles** (11 base maps + 20 newly added maps).
 4. `9dragons_nx_v1.0.5_pc_save_editor.zip` *(optional)* — **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) for editing your `saves/` folder on Windows.
 
 Extract the Switch archives (`base`, `packs_core`, `packs_maps`) directly to the root of your Switch microSD card (`sdmc:/`), merging folders when prompted so the final layout is:
