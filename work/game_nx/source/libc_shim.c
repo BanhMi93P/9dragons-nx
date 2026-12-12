@@ -2670,11 +2670,15 @@ void *mmap_fake(void *addr, size_t length, int prot, int flags, int fd, long off
   const size_t overmap_kept = is_overmap_32m
       ? (length + MMAP_PAGE - MMAP_BIG_ALIGN) : 0;
 
-  // Big anonymous reservations (PROT_NONE or eager RW like Unity's 32M/64M
-  // aligned over-maps) -> stack-region OC arena: cheap VA slots with
-  // svcMapMemory/svcUnmapMemory physical reclamation instead of newlib OOM.
-  if (oc_pages && (flags & BIONIC_MAP_ANONYMOUS) &&
-      (is_overmap_32m || length >= OC_ANON_MIN_THRESH)) {
+  // Big anonymous reservations (PROT_NONE or >=16MB or 32MB aligned over-maps) ->
+  // stack-region OC arena: keeps Boehm GC (1-4MB eager RW) and small buffers off
+  // the fixed 1952MB stack VA window so Unity's 32MB VirtualAllocator blocks never
+  // spill into mmap_fallback.
+  const int use_oc =
+      is_overmap_32m ||
+      (prot == BIONIC_PROT_NONE && length >= OC_ANON_MIN_THRESH) ||
+      (length >= (size_t)16 * 1024 * 1024);
+  if (oc_pages && (flags & BIONIC_MAP_ANONYMOUS) && use_oc) {
     size_t ocres = 0;
     mutexLock(&g_mmap_lock);
     void *op = is_overmap_32m

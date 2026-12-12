@@ -791,7 +791,7 @@ static uint8_t hk_ls_movenext(void *self, void *mi) {
       int is_heavy = (want_mip > 0);
       if (self != g_ls_pre_unloaded_coro) {
         g_ls_pre_unloaded_coro = self;
-        g_ls_pre_drain_frames  = 3;
+        g_ls_pre_drain_frames  = is_heavy ? 6 : 3;
         g_post_scene_purged    = 0;
         int destroyed = 0;
         void *ls_this = *(void **)((uint8_t *)self + 32);
