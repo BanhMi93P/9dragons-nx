@@ -17,4 +17,10 @@ void nd_patches_shutdown(void);
 void  *nd_clock_tm(void);
 double nd_clock_last_time(void);
 
+/* Dynamically adjust inline Texture2D mip-strip level on heavy maps (0..2). */
+int nd_unity_set_global_mipmap_limit(int limit);
+
+/* Log cumulative Texture2D inline mip-strip statistics for a transition phase. */
+void nd_unity_log_tex_strip_stats(const char *tag);
+
 #endif /* ND_PATCHES_H */

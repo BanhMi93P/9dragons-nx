@@ -15,7 +15,7 @@ OUT_ADMIN = ROOT / "output" / "9d_admin"
 OUT_PC = ROOT / "output" / "9d_admin_pc" / "9D_SaveEditor_PC"
 RELEASE_DIR = ROOT / "release"
 
-DEFAULT_VERSION = "v1.0.4"
+DEFAULT_VERSION = "v1.0.5"
 BASE_ZIP = RELEASE_DIR / f"9dragons_nx_{DEFAULT_VERSION}_base.zip"
 PACKS_CORE_ZIP = RELEASE_DIR / f"9dragons_nx_{DEFAULT_VERSION}_packs_core.zip"
 PACKS_MAPS_ZIP = RELEASE_DIR / f"9dragons_nx_{DEFAULT_VERSION}_packs_maps.zip"
@@ -153,7 +153,8 @@ def build_pc_editor_zip() -> None:
 def main() -> None:
     global BASE_ZIP, PACKS_CORE_ZIP, PACKS_MAPS_ZIP, PC_EDITOR_ZIP
     ap = argparse.ArgumentParser(description="Build 9Dragons NX GitHub Release zip archives.")
-    ap.add_argument("--version", default=DEFAULT_VERSION, help="Release version tag prefix (default: v1.0.4)")
+    ap.add_argument("--version", default=DEFAULT_VERSION, help=f"Release version tag prefix (default: {DEFAULT_VERSION})")
+    ap.add_argument("--skip-packs", action="store_true", help="Skip rebuilding core/maps pack zips when only code/binaries changed")
     args = ap.parse_args()
     BASE_ZIP = RELEASE_DIR / f"9dragons_nx_{args.version}_base.zip"
     PACKS_CORE_ZIP = RELEASE_DIR / f"9dragons_nx_{args.version}_packs_core.zip"
@@ -161,7 +162,8 @@ def main() -> None:
     PC_EDITOR_ZIP = RELEASE_DIR / f"9dragons_nx_{args.version}_pc_save_editor.zip"
     RELEASE_DIR.mkdir(parents=True, exist_ok=True)
     build_base_zip()
-    build_packs_zips()
+    if not args.skip_packs:
+        build_packs_zips()
     build_pc_editor_zip()
 
 

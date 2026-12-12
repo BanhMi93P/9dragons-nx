@@ -975,6 +975,104 @@ static int load_admin_mail(NdAdminMail *mails, int64_t *out_next_id) {
   return cnt;
 }
 
+/* ---- Dungeon / BossRoom Exit Table & Anti-Wipe Helpers ---- */
+typedef struct {
+  const char *dungeon_scene;
+  const char *exit_scene;
+  double      exit_x;
+  double      exit_z;
+} NdDungeonExit;
+
+static const NdDungeonExit k_dungeon_exits[] = {
+  { "SinhTu_Play",            "TrinhChau_Play",    189.464,  237.178  },
+  { "DiemVuong_Play",         "DaiDong_Play",       41.201, -205.3535 },
+  { "NamchangBoss_Play",      "NamXuong_Play",     128.91,  -424.7915 },
+  { "NamchangMainBoss_Play",  "HangChau_Play",     373.5285, 356.6675 },
+  { "HangjooBoss_Play",       "HangChau_Play",     373.5285, 356.6675 },
+  { "HangjooMainBoss_Play",   "NamXuong_Play",     128.91,  -424.7915 },
+  { "YodongBoss_Play",        "LieuDong_Play",     -65.6,   -352.0    },
+  { "KimVuong_Play",          "TayTang_Play",      364.7795,-241.4725 },
+  { "HacChu_Play",            "TayTang_Play",      -15.519,  377.89   },
+  { "NgucBangGia_Play",       "BacHai_Play",       184.331, -453.703  },
+  { "HoangKimThanh_Play",     "LauLan_Play",      -137.2015,-413.899  },
+  { "BaVuongQuyet_Play",      "BaVuongDong_Play", -235.207,  196.091  },
+  { "TeDanHacKyLan_Play",     "DongThanDien_Play", 141.0105,-228.59   },
+  { "TeDanHuyetKyLan_Play",   "TayThanDien_Play",  139.5335,-219.4005 },
+};
+
+static const NdDungeonExit k_sinhtu_black_exit = {
+  "SinhTu_Play", "ThachGiaTrang_Play", 312.98, -23.13
+};
+
+static const NdDungeonExit *find_dungeon_exit(const char *scene, int64_t clan) {
+  if (!scene || !scene[0]) return NULL;
+  if (strcasecmp(scene, "SinhTu_Play") == 0) {
+    /* Black clans (2=Bi Cung, 4=Luc Lam, 6=Ma Giao) enter via Thach Gia Trang; White clans via Trinh Chau */
+    if (clan == 2 || clan == 4 || clan == 6) return &k_sinhtu_black_exit;
+    return &k_dungeon_exits[0];
+  }
+  for (size_t i = 0; i < sizeof(k_dungeon_exits) / sizeof(k_dungeon_exits[0]); i++) {
+    if (strcasecmp(scene, k_dungeon_exits[i].dungeon_scene) == 0)
+      return &k_dungeon_exits[i];
+  }
+  return NULL;
+}
+
+static char *json_replace_scalar_field(const char *json, size_t len,
+                                       const char *key, const char *raw_val,
+                                       size_t *out_len) {
+  if (!json || !len || !key || !raw_val) return NULL;
+  const char *v = find_json_key(json, len, key);
+  if (!v) return NULL;
+  const char *end = json + len;
+  const char *ve = v;
+  if (*ve == '"') {
+    ve++;
+    while (ve < end) {
+      if (*ve == '\\' && ve + 1 < end) { ve += 2; continue; }
+      if (*ve == '"') { ve++; break; }
+      ve++;
+    }
+  } else {
+    while (ve < end && *ve != ',' && *ve != '}' && *ve != ']' && !isspace((unsigned char)*ve))
+      ve++;
+  }
+  size_t pre = (size_t)(v - json);
+  size_t rlen = strlen(raw_val);
+  size_t suf = (size_t)(end - ve);
+  char *res = malloc(pre + rlen + suf + 1u);
+  if (!res) return NULL;
+  memcpy(res, json, pre);
+  memcpy(res + pre, raw_val, rlen);
+  memcpy(res + pre + rlen, ve, suf);
+  res[pre + rlen + suf] = '\0';
+  if (!is_valid_json_object(res, pre + rlen + suf)) {
+    free(res);
+    return NULL;
+  }
+  if (out_len) *out_len = pre + rlen + suf;
+  return res;
+}
+
+static char *relocate_dungeon_save_json(char *raw, size_t *io_len,
+                                        const NdDungeonExit *ex) {
+  if (!raw || !io_len || !ex) return raw;
+  char sbuf[96], xbuf[48], zbuf[48];
+  snprintf(sbuf, sizeof(sbuf), "\"%s\"", ex->exit_scene);
+  snprintf(xbuf, sizeof(xbuf), "%.4f", ex->exit_x);
+  snprintf(zbuf, sizeof(zbuf), "%.4f", ex->exit_z);
+  size_t nl = *io_len;
+  char *p = json_replace_scalar_field(raw, nl, "scene", sbuf, &nl);
+  if (p) { free(raw); raw = p; *io_len = nl; }
+  p = json_replace_scalar_field(raw, nl, "x", xbuf, &nl);
+  if (p) { free(raw); raw = p; *io_len = nl; }
+  p = json_replace_scalar_field(raw, nl, "y", "0.0", &nl);
+  if (p) { free(raw); raw = p; *io_len = nl; }
+  p = json_replace_scalar_field(raw, nl, "z", zbuf, &nl);
+  if (p) { free(raw); raw = p; *io_len = nl; }
+  return raw;
+}
+
 /* ---- HTTP Route Dispatcher ---- */
 static int nd_http_dispatch(const char *method, const char *raw_path,
                             const char *body, size_t body_len,
@@ -1051,6 +1149,16 @@ static int nd_http_dispatch(const char *method, const char *raw_path,
   /* Character list & creation */
   if (strcmp(path, "/api/v1/characters") == 0 || strcmp(path, "/characters") == 0) {
     if (strcmp(method, "GET") == 0) {
+      int fixed_summary = 0;
+      for (int i = 0; i < g_store.char_count; i++) {
+        int64_t cl = strtoll(g_store.chars[i].clan, NULL, 10);
+        const NdDungeonExit *ex = find_dungeon_exit(g_store.chars[i].scene, cl);
+        if (ex) {
+          snprintf(g_store.chars[i].scene, sizeof(g_store.chars[i].scene), "%s", ex->exit_scene);
+          fixed_summary = 1;
+        }
+      }
+      if (fixed_summary) store_save_chars();
       sb_append_cstr(out_body, "{\"characters\":");
       sb_append_characters_array(out_body);
       sb_append_cstr(out_body, "}");
@@ -1135,6 +1243,24 @@ static int nd_http_dispatch(const char *method, const char *raw_path,
           return 200;
         }
         {
+          char cur_scene[64] = "";
+          int64_t cur_clan = 0;
+          json_get_str(raw, flen, "scene", cur_scene, sizeof(cur_scene));
+          json_get_i64(raw, flen, "clan", &cur_clan);
+          if (cur_clan == 0 && cs && cs->clan[0]) cur_clan = strtoll(cs->clan, NULL, 10);
+          const NdDungeonExit *ex = find_dungeon_exit(cur_scene, cur_clan);
+          if (ex) {
+            raw = relocate_dungeon_save_json(raw, &flen, ex);
+            write_atomic_file(spath, raw, flen);
+            if (cs) {
+              snprintf(cs->scene, sizeof(cs->scene), "%s", ex->exit_scene);
+              store_save_chars();
+            }
+            LOGI("http", "Relocated stuck dungeon save id=%lld: %s -> %s (%.2f, %.2f)",
+                 (long long)cid, cur_scene, ex->exit_scene, ex->exit_x, ex->exit_z);
+          }
+        }
+        {
           int64_t fval = 0, fmode = 0;
           json_get_i64(raw, flen, "furyVal", &fval);
           json_get_i64(raw, flen, "furyMode", &fmode);
@@ -1172,6 +1298,57 @@ static int nd_http_dispatch(const char *method, const char *raw_path,
              (long long)cid, body_len, dlen);
         sb_append_cstr(out_body, "{\"error\":\"InvalidSaveData\"}");
         return 400;
+      }
+      {
+        char save_scene[64] = "";
+        int64_t save_clan = 0;
+        if (!json_get_str(save_data, dlen, "scene", save_scene, sizeof(save_scene)) || !save_scene[0])
+          json_get_str(body, body_len, "scene", save_scene, sizeof(save_scene));
+        json_get_i64(save_data, dlen, "clan", &save_clan);
+        const NdDungeonExit *dex = find_dungeon_exit(save_scene, save_clan);
+        if (dex) {
+          /* Do NOT persist mid-dungeon saves: if the player quits or crashes inside
+           * a dungeon, disk retains the exact pre-dungeon snapshot on the parent map
+           * (rolling back any gold/items looted inside the dungeon). Completing or
+           * exiting back to an overworld map saves normally on the next PUT /save. */
+          NdCharSummary *cs_d = find_char_by_id(cid, NULL);
+          int64_t keep_rev = cs_d ? cs_d->revision : 1;
+          free(save_data);
+          snprintf(num, sizeof(num), "{\"revision\":%lld,\"savedAt\":%lld}",
+                   (long long)keep_rev, (long long)now);
+          sb_append_cstr(out_body, num);
+          LOGI("http", "Skipped save inside dungeon scene=%s (id=%lld rev=%lld -> exit=%s)",
+               save_scene, (long long)cid, (long long)keep_rev, dex->exit_scene);
+          return 200;
+        }
+      }
+      /* Anti-wipe guard: if incoming save suddenly has gold==0 AND empty bag while the
+       * existing save on disk had gold>0 & items in bag, preserve a .prewipe snapshot. */
+      {
+        int64_t new_gold = -1;
+        json_get_i64(save_data, dlen, "gold", &new_gold);
+        if (new_gold == 0 && strstr(save_data, "\"bag\":[]") != NULL) {
+          size_t old_len = 0;
+          char *old_raw = read_whole_file(spath, &old_len);
+          if (old_raw && old_len >= 16000 && old_len > dlen + 4096 &&
+              strstr(old_raw, "\"bag\":[]") == NULL) {
+            int64_t old_gold = 0;
+            json_get_i64(old_raw, old_len, "gold", &old_gold);
+            if (old_gold > 0) {
+              char pwpath[340];
+              snprintf(pwpath, sizeof(pwpath), "%s.prewipe", spath);
+              FILE *chk = fopen(pwpath, "rb");
+              if (chk) {
+                fclose(chk);
+              } else {
+                write_atomic_file(pwpath, old_raw, old_len);
+              }
+              LOGW("http", "Anti-wipe guard: id=%lld shrank %zu->%zu B (gold %lld->0, bag empty) -> saved %s",
+                   (long long)cid, old_len, dlen, (long long)old_gold, pwpath);
+            }
+          }
+          free(old_raw);
+        }
       }
       if (!find_json_key(save_data, dlen, "furyVal")) {
         int32_t fval = 0, fmode = 0;
@@ -1645,6 +1822,15 @@ static int nd_http_dispatch(const char *method, const char *raw_path,
   if (strncmp(path, "/api/v1/world/channels", 22) == 0 || strncmp(path, "/world/channels", 15) == 0) {
     sb_append_cstr(out_body, "{\"channels\":[{\"zoneId\":1,\"channel\":1,\"players\":1,\"capacity\":200,\"full\":false,\"load\":0}]}");
     return 200;
+  }
+
+  /* Explicitly reject online-only authoritative state sync routes (eco/quest) with 503
+   * so the client NEVER parses an empty 200 OK JSON as authoritative gold=0 / bag=[]! */
+  if (strncmp(path, "/api/v1/eco/", 12) == 0 || strncmp(path, "/eco/", 5) == 0 ||
+      strncmp(path, "/api/v1/quest/", 14) == 0 || strncmp(path, "/quest/", 7) == 0) {
+    LOGI("http", "Offline sync route rejected cleanly: %s %s -> 503", method, raw_path);
+    sb_append_cstr(out_body, "{\"ok\":false,\"error\":\"offline\"}");
+    return 503;
   }
 
   LOGW("http", "Unhandled local endpoint %s %s (returning 200 ok)", method, raw_path);

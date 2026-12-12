@@ -14,6 +14,7 @@ typedef struct {
   int selftest_only;
   int trace_io;
   int hw_astc;
+  int view_distance;
 } NdDebugCfg;
 
 typedef struct {

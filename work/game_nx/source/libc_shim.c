@@ -1210,6 +1210,7 @@ static size_t ra_reclaim_caches(size_t target_bytes) {
 }
 
 size_t nd_reclaim_io_caches(size_t target_mb) {
+  if (target_mb == (size_t)-1) return ra_reclaim_caches((size_t)-1);
   return ra_reclaim_caches(target_mb << 20);
 }
 

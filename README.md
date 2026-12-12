@@ -72,6 +72,22 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 
 ---
 
+## Thay Đổi Phiên Bản v1.0.5
+
+### Game Client (`9dragons_nx.nro` — NACP `1.0.5`)
+- **Mở khóa & Sửa lỗi các Map Lớn**: Khắc phục crash tràn RAM khi tải **Bắc Hải Băng Cung** và **Tây Tạng**; sửa lỗi *"Di chuyển tiêu cục bị thất bại."* để dịch chuyển trực tiếp tới **Lâu Lan** (hỗ trợ đầy đủ 5 điểm đến).
+- **Tối ưu FPS Toàn Bộ Map (Giữ Nguyên Đồ Họa)**: Giới hạn tầm nhìn camera mặc định ở `150m` (`view_distance=150` trong `debug.cfg`, chỉnh `0` để về mặc định gốc) kèm kéo đồng bộ sương mù tự nhiên, giúp tăng FPS rõ rệt khi quay góc nhìn xa trên mọi bản đồ mà không làm giảm chất lượng chi tiết gần/trung.
+- **Hiển thị Icon Boss trên Minimap & Map Lớn**: Hiển thị icon đầu lâu đỏ đánh dấu vị trí Boss dã ngoại trên cả minimap và bản đồ lớn giống bản mobile (giữ nguyên cơ chế & thời gian hồi sinh gốc).
+- **Thoát Phụ Bản An Toàn & Chống Mất Save**: Nếu thoát game hoặc gặp sự cố khi đang ở trong phụ bản (Tử Vong Cốc/Sinh Tử Quyết, Diêm Vương Cốc, Ngục Băng Giá, Hoàng Kim Thành, Kim Vương/Hắc Chu...), nhân vật tự động quay về map bên ngoài tương ứng khi vào lại game và không lưu vàng/vật phẩm nhặt giữa chừng trong phụ bản; đồng thời bổ sung cơ chế chống ghi đè mất đồ/vàng/nhiệm vụ.
+
+### Công Cụ Admin (`9d_admin.nro`) & Save Editor PC (`9D_SaveEditor_PC.exe`)
+- **Cập nhật Map Lâu Lan**: Bổ sung **Lâu Lan (`LauLan_Play`)** cùng tọa độ mặc định vào danh sách dịch chuyển trên cả bản Switch và PC.
+
+### Trạng Thái Các Map Còn Lại
+- Các map **Côn Lôn Sơn**, **Đông Thần Điện**, **Tây Thần Điện** hiện chưa có dữ liệu gói map cục bộ.
+
+---
+
 ## Thay Đổi Phiên Bản v1.0.4
 
 ### Game Client (`9dragons_nx.nro` — NACP `1.0.4`)
@@ -140,11 +156,11 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 
 ## Hướng Dẫn Cài Đặt (Từ Release)
 
-Tải các file nén mới nhất tại trang [Releases](../../releases) (nếu đã có gói dữ liệu từ `v1.0.3` và chỉ muốn cập nhật map mới + bản vá mới, bạn vẫn nên tải lại bộ 3 file dưới đây để đồng bộ `vapk_index.txt` và 20 map mới; gói Save Editor PC là tùy chọn thêm):
-1. `9dragons_nx_v1.0.4_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
-2. `9dragons_nx_v1.0.4_packs_core.zip` — gồm các gói dữ liệu lõi (giao diện, nhân vật, kỹ năng, âm thanh, vật phẩm...).
-3. `9dragons_nx_v1.0.4_packs_maps.zip` — gồm toàn bộ **31 gói map** (gồm 11 map cũ và 20 map mới).
-4. `9dragons_nx_v1.0.4_pc_save_editor.zip` *(tùy chọn)* — công cụ **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) dành cho Windows để chỉnh sửa trực tiếp thư mục `saves/` trên máy tính.
+Tải các file nén mới nhất tại trang [Releases](../../releases) (nếu bạn đã cài đầy đủ gói dữ liệu từ `v1.0.4`, chỉ cần tải thêm `9dragons_nx_v1.0.5_base.zip` và giải nén đè để cập nhật bản game/admin mới; gói `packs_core` và `packs_maps` của `v1.0.4` vẫn dùng nguyên, gói Save Editor PC là tùy chọn thêm):
+1. `9dragons_nx_v1.0.5_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
+2. `9dragons_nx_v1.0.4_packs_core.zip` *(dùng chung từ v1.0.4)* — gồm các gói dữ liệu lõi (giao diện, nhân vật, kỹ năng, âm thanh, vật phẩm...).
+3. `9dragons_nx_v1.0.4_packs_maps.zip` *(dùng chung từ v1.0.4)* — gồm toàn bộ **31 gói map** (gồm 11 map cũ và 20 map mới).
+4. `9dragons_nx_v1.0.5_pc_save_editor.zip` *(tùy chọn)* — công cụ **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) dành cho Windows để chỉnh sửa trực tiếp thư mục `saves/` trên máy tính.
 
 Giải nén các gói Switch (`base`, `packs_core`, `packs_maps`) vào **thư mục gốc của thẻ nhớ Switch (`sdmc:/`)**, chọn ghi đè/gộp thư mục khi được hỏi để có cấu trúc như sau:
 

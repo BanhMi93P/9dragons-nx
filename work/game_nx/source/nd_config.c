@@ -21,6 +21,7 @@ NdDebugCfg g_nd_debug_cfg = {
   .selftest_only = 0,
   .trace_io = 0,
   .hw_astc = 1,
+  .view_distance = 150,
 };
 
 NdModRates g_nd_mod_rates = {
@@ -152,6 +153,9 @@ static void write_default_debug_cfg(const char *path) {
     "# Enable Tegra X1 GM20B hardware ASTC/ETC2 (0=software fallback, 1=hardware)\n"
     "hw_astc=1\n"
     "\n"
+    "# Max camera view distance in meters (0=original uncapped, default=150)\n"
+    "view_distance=150\n"
+    "\n"
     "# Legacy sd2-nx compatibility options\n"
     "log=1\n"
     "fps=60\n",
@@ -189,6 +193,7 @@ void nd_debug_cfg_load(const char *root) {
     else if (!strcmp(k, "selftest_only")) g_nd_debug_cfg.selftest_only = atoi(v) != 0;
     else if (!strcmp(k, "trace_io")) g_nd_debug_cfg.trace_io = atoi(v) != 0;
     else if (!strcmp(k, "hw_astc")) g_nd_debug_cfg.hw_astc = atoi(v) != 0;
+    else if (!strcmp(k, "view_distance")) g_nd_debug_cfg.view_distance = atoi(v);
     else if (!strcmp(k, "log")) sd2_config.log = atoi(v) != 0;
     else if (!strcmp(k, "fps")) sd2_config.fps = atoi(v) > 0 ? atoi(v) : 60;
   }

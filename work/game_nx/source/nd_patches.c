@@ -17,6 +17,7 @@
 #include <elf.h>
 #include <stdint.h>
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <switch.h>
@@ -56,6 +57,34 @@ typedef struct {
 #define ND_RVA_FMOD_BUFGEOM   0x01211920u
 #define ND_GUARD_FMOD_BLS     0x54000089u /* b.ls +0x10 */
 #define ND_PATCH_FMOD_B       0x14000004u /* b    +0x10 */
+
+/* Verified 0.3.61 Unity 6000.3.27f1 QualitySettings / Texture2D deserialization RVAs */
+#define ND_RVA_GET_MGR_CTX          0x0058cfc8u
+#define ND_RVA_TEX_SET_GMIP         0x0062aa5cu
+#define ND_RVA_TEX2D_TRANSFER_READ  0x0060c098u
+#define ND_GUARD_TEX2D_TR_0         0xd10443ffu /* sub sp, sp, #0x110 */
+#define ND_GUARD_TEX2D_TR_1         0xa90d7bfdu /* stp x29, x30, [sp, #208] */
+#define ND_GUARD_TEX2D_TR_2         0xa90e5ff8u /* stp x24, x23, [sp, #224] */
+#define ND_GUARD_TEX2D_TR_3         0xa90f57f6u /* stp x22, x21, [sp, #240] */
+#define ND_RVA_TEX2D_ALLOC_DATA     0x0060a5acu
+#define ND_GUARD_TEX2D_ALLOC_0      0xd101c3ffu /* sub sp, sp, #0x70 */
+#define ND_GUARD_TEX2D_ALLOC_1      0xf90013feu /* str x30, [sp, #32] */
+
+typedef void     (*fn_tex2d_transfer_read)(void *tex, void *reader);
+typedef void     (*fn_tex2d_alloc_data)(void *tex, uint8_t alloc_pixels);
+typedef uint8_t *(*fn_texbuf_get_ptr)(void *buf, uintptr_t arg0);
+
+static fn_tex2d_transfer_read g_orig_tex2d_transfer_read = NULL;
+static fn_tex2d_alloc_data    g_fn_tex2d_alloc_data      = NULL;
+static volatile int           g_tex_load_mip_drop        = 0;
+static volatile uint64_t      g_tex_strip_count          = 0;
+static volatile uint64_t      g_tex_strip_saved_bytes    = 0;
+
+static uintptr_t g_unity_mod_base  = 0;
+static uintptr_t g_unity_text_base = 0;
+static size_t    g_unity_text_size = 0;
+static int       g_cur_mip_limit   = -1;
+static int       g_mip_warned      = 0;
 
 /* Fingerprints */
 static const NdFpWord FP_TM_UPDATE[] = {
@@ -347,6 +376,96 @@ static int nd_install_region_patch(so_module *unity, uintptr_t text_base, size_t
   return 0;
 }
 
+static void hk_tex2d_transfer_read(void *tex, void *reader) {
+  if (g_orig_tex2d_transfer_read)
+    g_orig_tex2d_transfer_read(tex, reader);
+
+  int drop = __atomic_load_n(&g_tex_load_mip_drop, __ATOMIC_ACQUIRE);
+  if (drop <= 0 || !tex || !g_fn_tex2d_alloc_data)
+    return;
+
+  uint8_t *t = (uint8_t *)tex;
+  uint8_t is_readable = *(const uint8_t *)(t + 318);
+  int32_t img_count   = *(const int32_t *)(t + 312);
+  int32_t w           = *(const int32_t *)(t + 284);
+  int32_t h           = *(const int32_t *)(t + 288);
+  int32_t gfmt        = *(const int32_t *)(t + 292);
+  int32_t mips        = *(const int32_t *)(t + 104);
+  void   *buf         = *(void **)(t + 72);
+
+  if (is_readable != 0 || img_count != 1 || !buf || mips <= 1 ||
+      w < 128 || h < 128 || w > 4096 || h > 4096 ||
+      (w & (w - 1)) != 0 || (h & (h - 1)) != 0)
+    return;
+
+  int bpp = 0;
+  if (gfmt == 3 || gfmt == 7)
+    bpp = 3; /* RGB24 sRGB / UNorm (opaque 3D world/lightmap textures) */
+  else if (gfmt == 87 || gfmt == 88)
+    bpp = 4; /* ARGB32 sRGB / UNorm (legacy 3D world/mob textures; UI uses RGBA32) */
+  else
+    return;
+
+  int actual_drop = 0, nw = w, nh = h, nm = mips;
+  while (actual_drop < drop && nm > 1 && nw >= 128 && nh >= 128) {
+    nw >>= 1;
+    nh >>= 1;
+    nm -= 1;
+    actual_drop++;
+  }
+  if (actual_drop <= 0)
+    return;
+
+  size_t expected_total = 0;
+  size_t skip = 0;
+  int cw = w, ch = h;
+  for (int m = 0; m < mips; m++) {
+    size_t sz = (size_t)cw * (size_t)ch * (size_t)bpp;
+    expected_total += sz;
+    if (m < actual_drop)
+      skip += sz;
+    if (cw > 1) cw >>= 1;
+    if (ch > 1) ch >>= 1;
+  }
+
+  size_t cur_buf_sz = *(const size_t *)((const uint8_t *)buf + 32);
+  uint64_t cur_comp_sz = *(const uint64_t *)(t + 304);
+  if (cur_buf_sz != expected_total || cur_comp_sz != (uint64_t)expected_total ||
+      skip == 0 || skip >= expected_total)
+    return;
+
+  void **vt = *(void ***)buf;
+  if (!vt || !vt[1])
+    return;
+  uint8_t *old_ptr = ((fn_texbuf_get_ptr)vt[1])(buf, 0);
+  if (!old_ptr)
+    return;
+
+  size_t new_size = expected_total - skip;
+  uint8_t *tmp = (uint8_t *)malloc(new_size);
+  if (!tmp)
+    return;
+  memcpy(tmp, old_ptr + skip, new_size);
+
+  *(int32_t  *)(t + 284) = nw;
+  *(int32_t  *)(t + 288) = nh;
+  *(int32_t  *)(t + 104) = nm;
+  *(uint64_t *)(t + 304) = (uint64_t)new_size;
+  g_fn_tex2d_alloc_data(tex, 1);
+
+  void *new_buf = *(void **)(t + 72);
+  if (new_buf && *(const size_t *)((const uint8_t *)new_buf + 32) == new_size) {
+    void **nvt = *(void ***)new_buf;
+    uint8_t *new_ptr = (nvt && nvt[1]) ? ((fn_texbuf_get_ptr)nvt[1])(new_buf, 0) : NULL;
+    if (new_ptr) {
+      memcpy(new_ptr, tmp, new_size);
+      __atomic_add_fetch(&g_tex_strip_count, 1ULL, __ATOMIC_RELAXED);
+      __atomic_add_fetch(&g_tex_strip_saved_bytes, (uint64_t)skip, __ATOMIC_RELAXED);
+    }
+  }
+  free(tmp);
+}
+
 int nd_patches_install(so_module *unity) {
   if (!unity || !unity->load_virtbase) return -1;
   mutexInit(&g_clock_lock);
@@ -359,6 +478,9 @@ int nd_patches_install(so_module *unity) {
   }
 
   uintptr_t mod_base = (uintptr_t)unity->load_virtbase;
+  g_unity_mod_base  = mod_base;
+  g_unity_text_base = text_base;
+  g_unity_text_size = text_size;
   const uint32_t *w = (const uint32_t *)text_base;
   size_t nwords = text_size / 4;
   int applied = 0;
@@ -422,6 +544,32 @@ int nd_patches_install(so_module *unity) {
           applied++;
         }
       }
+    }
+  }
+
+  /* 3b. Inline Texture2D mip-strip hook on heavy maps to prevent OOM during deserialization */
+  {
+    uintptr_t tr_va = mod_base + ND_RVA_TEX2D_TRANSFER_READ;
+    uintptr_t al_va = mod_base + ND_RVA_TEX2D_ALLOC_DATA;
+    if (tr_va >= text_base && tr_va + 16 <= text_base + text_size &&
+        al_va >= text_base && al_va + 8 <= text_base + text_size &&
+        *(const uint32_t *)(tr_va + 0)  == ND_GUARD_TEX2D_TR_0 &&
+        *(const uint32_t *)(tr_va + 4)  == ND_GUARD_TEX2D_TR_1 &&
+        *(const uint32_t *)(tr_va + 8)  == ND_GUARD_TEX2D_TR_2 &&
+        *(const uint32_t *)(tr_va + 12) == ND_GUARD_TEX2D_TR_3 &&
+        *(const uint32_t *)(al_va + 0)  == ND_GUARD_TEX2D_ALLOC_0 &&
+        *(const uint32_t *)(al_va + 4)  == ND_GUARD_TEX2D_ALLOC_1) {
+      g_fn_tex2d_alloc_data = (fn_tex2d_alloc_data)al_va;
+      g_orig_tex2d_transfer_read =
+        (fn_tex2d_transfer_read)hook_arm64_trampoline(tr_va, (uintptr_t)&hk_tex2d_transfer_read);
+      if (g_orig_tex2d_transfer_read) {
+        LOGI("patch", "Texture2D::Transfer mip-strip hook applied @ +0x%x (alloc=+0x%x)",
+             (unsigned)(tr_va - mod_base), (unsigned)(al_va - mod_base));
+        applied++;
+      }
+    } else {
+      LOGW("patch", "Texture2D::Transfer guard mismatch @ +0x%x / +0x%x",
+           (unsigned)(tr_va - mod_base), (unsigned)(al_va - mod_base));
     }
   }
 
@@ -503,4 +651,29 @@ void nd_patches_shutdown(void) {
   g_clock_thread_run = 0;
   threadWaitForExit(&g_clock_thread);
   threadClose(&g_clock_thread);
+}
+
+void nd_unity_log_tex_strip_stats(const char *tag) {
+  uint64_t cnt = __atomic_load_n(&g_tex_strip_count, __ATOMIC_RELAXED);
+  uint64_t bytes = __atomic_load_n(&g_tex_strip_saved_bytes, __ATOMIC_RELAXED);
+  if (cnt > 0 || bytes > 0) {
+    LOGI("mem", "Texture2D inline mip-strip (%s): stripped=%llu tex, saved=%llu MB",
+         tag ? tag : "?", (unsigned long long)cnt, (unsigned long long)(bytes >> 20));
+  }
+}
+
+int nd_unity_set_global_mipmap_limit(int limit) {
+  if (limit < 0) limit = 0;
+  if (limit > 2) limit = 2;
+
+  uint64_t prev_cnt = __atomic_exchange_n(&g_tex_strip_count, 0ULL, __ATOMIC_RELAXED);
+  uint64_t prev_bytes = __atomic_exchange_n(&g_tex_strip_saved_bytes, 0ULL, __ATOMIC_RELAXED);
+  int prev_drop = __atomic_exchange_n(&g_tex_load_mip_drop, limit, __ATOMIC_RELEASE);
+
+  if (prev_drop != limit || prev_cnt > 0) {
+    LOGI("mem", "Set Texture2D inline mip-drop=%d (prev stripped=%llu tex, saved=%llu MB)",
+         limit, (unsigned long long)prev_cnt, (unsigned long long)(prev_bytes >> 20));
+  }
+  g_cur_mip_limit = limit;
+  return 1;
 }

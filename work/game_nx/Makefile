@@ -13,7 +13,7 @@ include $(DEVKITPRO)/libnx/switch_rules
 TARGET      := 9dragons_nx
 APP_TITLE   := 9Dragons NX
 APP_AUTHOR  := Bánh Mì
-APP_VERSION := 1.0.4
+APP_VERSION := 1.0.5
 APP_ICON    := $(TOPDIR)/icon.jpg
 export APP_TITLE APP_AUTHOR APP_VERSION APP_ICON
 
