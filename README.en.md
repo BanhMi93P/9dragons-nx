@@ -72,6 +72,18 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 
 ---
 
+## Changelog — v1.0.6
+
+### Game Client (`9dragons_nx.nro` — keeps NACP `1.0.5`)
+- **New Map — Kunlun Mountain / Côn Lôn Sơn (`ConLon_Play`)**: Completed terrain, monsters, bosses, NPCs (names, titles, role icons, shops, dialogues), and 4 courier teleport points (*Đông Đạo Thiên Đường*, *Thăng Thiên Đường Môn*, *Dược Thôn*, *Bến Đò*).
+- **Crash Fixes & Transition Stability**: Fixed crashes when leaving Kunlun Mountain for another map (such as Viêm Ma Sơn); added unified scene-loading memory management and `DestroyWorld` safety guard for smoother map transitions.
+- **Bá Vương Động Courier Teleport Fix**: Fixed *"Di chuyển tiêu cục thất bại."* when teleporting via village ticket to Bá Vương Động (Floor 3 and Bá Vương Quyết entrance).
+
+### Admin Tool (`9d_admin.nro`) & PC Save Editor (`9D_SaveEditor_PC.exe`)
+- Added **Kunlun Mountain (`ConLon_Play`)** to the map teleport list and updated the item database.
+
+---
+
 ## Changelog — v1.0.5
 
 ### Game Client (`9dragons_nx.nro` — NACP `1.0.5`)
@@ -156,13 +168,14 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 
 ## Installation (Release Archives)
 
-Download the latest release archives from the [Releases](../../releases) page (all archives are included on `v1.0.5`; if you already have the `v1.0.4` data packs, simply extract `9dragons_nx_v1.0.5_base.zip` over your microSD card to update the executables and config since `packs_core` and `packs_maps` did not change, and the PC Save Editor archive is optional):
-1. `9dragons_nx_v1.0.5_base.zip` — `9dragons_nx.nro`, `9d_admin.nro`, runtime `.so` libraries, fonts, configs, and base `assets/`.
-2. `9dragons_nx_v1.0.5_packs_core.zip` — core game data bundles (UI, characters, skills, audio, items, shared assets).
-3. `9dragons_nx_v1.0.5_packs_maps.zip` — all **31 map bundles** (11 base maps + 20 newly added maps).
-4. `9dragons_nx_v1.0.5_pc_save_editor.zip` *(optional)* — **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) for editing your `saves/` folder on Windows.
+Download all archives from the [Releases](../../releases) page (`packs_maps` is split into 2 parts to stay under GitHub Releases' `2 GiB` per-file limit; the PC Save Editor archive is optional):
+1. `9dragons_nx_v1.0.6_base.zip` — `9dragons_nx.nro`, `9d_admin.nro`, runtime `.so` libraries, fonts, configs, and base `assets/`.
+2. `9dragons_nx_v1.0.6_packs_core.zip` — `maps.json` and core game data bundles (UI, characters, skills, audio, items, shared assets).
+3. `9dragons_nx_v1.0.6_packs_maps_part1.zip` — map bundles Part 1.
+4. `9dragons_nx_v1.0.6_packs_maps_part2.zip` — map bundles Part 2 (together with Part 1 providing all **39 map bundles**, including **Kunlun Mountain / Côn Lôn Sơn**).
+5. `9dragons_nx_v1.0.6_pc_save_editor.zip` *(optional)* — **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) for editing your `saves/` folder on Windows.
 
-Extract the Switch archives (`base`, `packs_core`, `packs_maps`) directly to the root of your Switch microSD card (`sdmc:/`), merging folders when prompted so the final layout is:
+Extract all Switch archives (`base`, `packs_core`, `packs_maps_part1`, `packs_maps_part2`) directly to the root of your Switch microSD card (`sdmc:/`), merging folders when prompted so the final layout is:
 
 ```text
 sdmc:/

@@ -40,12 +40,12 @@ static void format_dur_ui(const JsonVal *it, char *out, size_t sz) {
 static const char *ITEM_CATS_VI[] = {
   "Tất Cả", "Vũ Khí", "Áo", "Quần", "Đai", "Giày",
   "Phụ Kiện", "Set Trang Bị", "Ngoại Trang", "Item", "Công Cụ",
-  "Bí Kíp", "Đan Dược", "Đá Khảm", "Linh Dược", "Nhiệm Vụ", "Nguyên Liệu", "Túi Đeo"
+  "Bí Kíp", "Đan Dược", "Đá Khảm", "Linh Dược", "Nhiệm Vụ", "Nguyên Liệu", "Túi Đeo", "Vật Phẩm Mới"
 };
 static const char *ITEM_CATS_EN[] = {
   "All", "Weapon", "Coat", "Pants", "Bracers", "Boots",
   "Accessory", "Gear Sets", "Costumes", "Item", "Tools",
-  "Manuals", "Elixirs", "Gems", "Potions", "Quest", "Materials", "Bags"
+  "Manuals", "Elixirs", "Gems", "Potions", "Quest", "Materials", "Bags", "New Items"
 };
 
 static int item_in_cat(const DbItem *it, int cat) {
@@ -59,6 +59,7 @@ static int item_in_cat(const DbItem *it, int cat) {
     case 15: return strcmp(it->category, "Quest") == 0;
     case 16: return strcmp(it->category, "Resource") == 0;
     case 17: return strncmp(it->sub_vi, "Túi Đeo", 9) == 0;
+    case 18: return it->is_new != 0;
   }
   return 0;
 }
@@ -424,8 +425,10 @@ static void draw_item_detail_card(int x, int y, int w, int h, const DbItem *db,
   if (db->nick[0]) snprintf(full_nm, sizeof(full_nm), "[%s] %s", db->nick, db->name);
   else snprintf(full_nm, sizeof(full_nm), "%s", db->name);
   int ny = gfx_text_wrap(&g_font20, tx, y + 14, tw, 2, name_col, full_nm);
-  char sub[96];
-  snprintf(sub, sizeof(sub), "%s  •  #%d (%s)", db->sub_vi[0] ? db->sub_vi : db->category, db->id, db->category);
+  char sub[112];
+  snprintf(sub, sizeof(sub), "%s  •  #%d (%s)%s",
+           db->sub_vi[0] ? db->sub_vi : db->category, db->id, db->category,
+           db->is_new ? TR("  [MỚI]", "  [NEW]") : "");
   gfx_text_trunc(&g_font16, tx, ny + 2, tw, C_BLUE, sub);
   if (db->req_level > 0) {
     char lvb[48];

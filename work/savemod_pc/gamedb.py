@@ -43,6 +43,7 @@ ITEM_CATS = [
     ("Nhiệm Vụ", "Quest Items"),
     ("Nguyên Liệu", "Materials"),
     ("Túi Đeo", "Bags"),
+    ("Vật Phẩm Mới", "New Items"),
 ]
 
 # idx >= 11 are filtered by DB category (idx 7 = virtual Gear Sets tab)
@@ -56,6 +57,8 @@ def item_in_cat(it, idx: int) -> bool:
         return it.group == idx
     if idx == 17:
         return it.sub_vi.startswith("Túi Đeo")
+    if idx == 18:
+        return getattr(it, "is_new", False)
     return it.category.lower() == CAT_BY_IDX.get(idx, "")
 
 CLAN_MAP = {
@@ -199,6 +202,7 @@ class DbItem:
     opts: str
     color_hex: str
     nick: str
+    is_new: bool = False
 
 
 @dataclass
@@ -382,7 +386,7 @@ class GameDB:
                 c = line.rstrip("\r\n").split("\t")
                 if len(c) < 22:
                     continue
-                while len(c) < 29:
+                while len(c) < 30:
                     c.append("")
                 it = DbItem(
                     category=c[0],
@@ -414,6 +418,7 @@ class GameDB:
                     opts=c[26],
                     color_hex=c[27].upper(),
                     nick=c[28],
+                    is_new=self._int(c[29]) != 0,
                 )
                 self.items.append(it)
                 self._item_map[(it.category.lower(), it.id)] = it

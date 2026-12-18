@@ -60,6 +60,19 @@ typedef struct {
 
 static int        g_dpk_fd = -1;
 static int        g_dpk_state = 0; /* 0 = uninit, 1 = mounted, -1 = absent/err */
+static int        g_override_item_icons = 0; /* 1 if loose ItemIcons.asset exists on SD */
+static int        g_override_move_village = 0; /* 1 if loose Move_Village TextAsset exists on SD */
+static int        g_override_boss_room_rt = 0; /* 1 if loose boss_room_rt TextAsset exists on SD */
+static int        g_override_equip_slot_rt = 0; /* 1 if loose equip_slot_rt TextAsset exists on SD */
+static int        g_override_equip_rt = 0; /* 1 if loose equip_rt TextAsset exists on SD */
+static int        g_override_nonpk_roles = 0; /* 1 if loose non_pk_npc_roles exists on SD */
+static int        g_override_nonpk_shop  = 0; /* 1 if loose non_pk_npc_shop exists on SD */
+static int        g_override_nonpk_texts = 0; /* 1 if loose non_pk_npc_texts exists on SD */
+static int        g_override_gyodo_roles = 0; /* 1 if loose gyodo_npc_roles exists on SD */
+static int        g_override_gyodo_shop  = 0; /* 1 if loose gyodo_npc_shop exists on SD */
+static int        g_override_gyodo_texts = 0; /* 1 if loose gyodo_npc_texts exists on SD */
+static int        g_override_ox_shop     = 0; /* 1 if loose ox_npc_shop exists on SD */
+static int        g_override_ox_texts    = 0; /* 1 if loose ox_npc_texts exists on SD */
 static uint64_t   g_dpk_file_size = 0;
 static uint32_t   g_count = 0;
 static DpkEntry  *g_entries = NULL;
@@ -118,6 +131,19 @@ static int normalize_bin_data_rel(const char *path, char *out, size_t cap) {
   out[j] = '\0';
 
   if (strcmp(out, "bin/Data/boot.config") == 0) return 0;
+  if (g_override_item_icons && strcmp(out, "bin/Data/735853279d2c8904dbd81bf05f3af7ac") == 0) return 0;
+  if (g_override_move_village && strcmp(out, "bin/Data/1268c22e39b53354eba28070940a9bd9") == 0) return 0;
+  if (g_override_boss_room_rt && strcmp(out, "bin/Data/bdc933f098b4ba342a093e97ed4ca325") == 0) return 0;
+  if (g_override_equip_slot_rt && strcmp(out, "bin/Data/2dee7bb94fa47a240a23f3897cb3308d") == 0) return 0;
+  if (g_override_equip_rt && strcmp(out, "bin/Data/458aabecb6193e1469ae90a7f092bf6a") == 0) return 0;
+  if (g_override_nonpk_roles && strcmp(out, "bin/Data/cd9d4adb225decb4a8a5d1620e794392") == 0) return 0;
+  if (g_override_nonpk_shop  && strcmp(out, "bin/Data/be0abfd0fd0b9044c9f3028961996bd7") == 0) return 0;
+  if (g_override_nonpk_texts && strcmp(out, "bin/Data/11f2525857902cb4f88b89743071fd01") == 0) return 0;
+  if (g_override_gyodo_roles && strcmp(out, "bin/Data/b47aeaa152c79db479faf06f9a810a7e") == 0) return 0;
+  if (g_override_gyodo_shop  && strcmp(out, "bin/Data/79cfcc3cfc3a0c443be2cf54ae26dda3") == 0) return 0;
+  if (g_override_gyodo_texts && strcmp(out, "bin/Data/0bea6ea225ec7c64899608edd885e911") == 0) return 0;
+  if (g_override_ox_shop     && strcmp(out, "bin/Data/bc898108ca23494499817c3eafda048d") == 0) return 0;
+  if (g_override_ox_texts    && strcmp(out, "bin/Data/804d531ee94c39d43a8087c9f2380bab") == 0) return 0;
   return 1;
 }
 
@@ -153,6 +179,28 @@ int nd_dpk_init(const char *game_root) {
   if (g_dpk_state != 0) return g_dpk_state == 1;
   const char *root = (game_root && game_root[0]) ? game_root : cp_game_root();
   char path[512];
+  static const struct { const char *id; int *flag; } ovs[] = {
+    { "735853279d2c8904dbd81bf05f3af7ac", &g_override_item_icons },
+    { "1268c22e39b53354eba28070940a9bd9", &g_override_move_village },
+    { "bdc933f098b4ba342a093e97ed4ca325", &g_override_boss_room_rt },
+    { "2dee7bb94fa47a240a23f3897cb3308d", &g_override_equip_slot_rt },
+    { "458aabecb6193e1469ae90a7f092bf6a", &g_override_equip_rt },
+    { "cd9d4adb225decb4a8a5d1620e794392", &g_override_nonpk_roles },
+    { "be0abfd0fd0b9044c9f3028961996bd7", &g_override_nonpk_shop },
+    { "11f2525857902cb4f88b89743071fd01", &g_override_nonpk_texts },
+    { "b47aeaa152c79db479faf06f9a810a7e", &g_override_gyodo_roles },
+    { "79cfcc3cfc3a0c443be2cf54ae26dda3", &g_override_gyodo_shop },
+    { "0bea6ea225ec7c64899608edd885e911", &g_override_gyodo_texts },
+    { "bc898108ca23494499817c3eafda048d", &g_override_ox_shop },
+    { "804d531ee94c39d43a8087c9f2380bab", &g_override_ox_texts },
+  };
+  for (size_t i = 0; i < sizeof(ovs) / sizeof(ovs[0]); i++) {
+    snprintf(path, sizeof(path), "%s/assets/bin/Data/%s", root, ovs[i].id);
+    if (access(path, R_OK) == 0) {
+      *ovs[i].flag = 1;
+      LOGI("dpk", "loose override enabled for assets/bin/Data/%s", ovs[i].id);
+    }
+  }
   snprintf(path, sizeof(path), "%s/assets/bin/data_pack.bin", root);
 
   int fd = open(path, O_RDONLY);

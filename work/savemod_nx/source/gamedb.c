@@ -17,7 +17,7 @@ DbTitle    *g_db_titles = NULL;
 int         g_db_title_count = 0;
 DbFameTier  g_db_fame[16];
 int         g_db_fame_count = 0;
-DbMap       g_db_maps[32];
+DbMap       g_db_maps[64];
 int         g_db_map_count = 0;
 
 static int hex_nib(char c) {
@@ -61,12 +61,12 @@ static void load_items(void) {
     size_t llen = eol ? (size_t)(eol - p) : (size_t)(end - p);
     if (llen > 0 && p[llen - 1] == '\r') llen--;
 
-    const char *fs[29];
-    size_t      fl[29];
+    const char *fs[30];
+    size_t      fl[30];
     int nf = 0;
     const char *cur = p;
     const char *lend = p + llen;
-    while (nf < 29 && cur <= lend) {
+    while (nf < 30 && cur <= lend) {
       const char *tab = (cur < lend) ? memchr(cur, '\t', (size_t)(lend - cur)) : NULL;
       fs[nf] = cur;
       fl[nf] = tab ? (size_t)(tab - cur) : (size_t)(lend - cur);
@@ -106,6 +106,7 @@ static void load_items(void) {
       if (nf > 26) copy_field(it->opts, sizeof(it->opts), fs[26], fl[26]);
       if (nf > 27) it->color = db_parse_hex_color(fs[27], fl[27]);
       if (nf > 28) copy_field(it->nick, sizeof(it->nick), fs[28], fl[28]);
+      if (nf > 29) it->is_new = (uint8_t)(atoi(fs[29]) != 0);
     }
     p = eol ? eol + 1 : end;
   }
@@ -268,7 +269,7 @@ static void load_maps(void) {
   char *buf = nd_read_file("romfs:/maps_vi.tsv", &len);
   if (!buf) return;
   const char *p = buf, *end = buf + len;
-  while (p < end && g_db_map_count < 32) {
+  while (p < end && g_db_map_count < 64) {
     const char *eol = memchr(p, '\n', (size_t)(end - p));
     size_t llen = eol ? (size_t)(eol - p) : (size_t)(end - p);
     if (llen > 0 && p[llen - 1] == '\r') llen--;

@@ -10,6 +10,7 @@
 #include "diag.h"
 #include "libc_shim.h"
 
+#include <ctype.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stddef.h>
@@ -28,6 +29,8 @@ extern const char *nx_prefs_get(const char *key);
 extern void        nx_prefs_del(const char *key);
 extern void        nx_prefs_flush(void);
 extern size_t      nd_reclaim_io_caches(size_t target_mb);
+extern unsigned    cp_gpua_live_mb(void);
+extern void        cp_nvmap_stats(unsigned *live_bo, unsigned *peak_bo, unsigned *live_mb);
 
 typedef void *(*fn_il2cpp_get_corlib)(void);
 typedef void *(*fn_il2cpp_domain_get)(void);
@@ -684,6 +687,7 @@ typedef void    (*fn_zt_goscene)(void *player_go, void *scene_str, NdV2 xz,
 
 static fn_qnavi_rows    g_fn_qnavi_rows    = NULL;
 static fn_scene_of_zone g_fn_scene_of_zone = NULL;
+static fn_scene_of_zone g_orig_scene_of_zone = NULL;
 static fn_cur_zone_id   g_fn_cur_zone_id   = NULL;
 static fn_comp_get_go   g_fn_comp_get_go   = NULL;
 static fn_go_find_tag   g_fn_go_find_tag   = NULL;
@@ -736,21 +740,103 @@ static void nd_clear_runtime_assets_cache(void) {
   LOGI("mem", "Cleared RuntimeAssets._cache");
 }
 
-static int nd_scene_mip_limit(const char *scene_name) {
+typedef struct {
+  const char *scene;
+  int         mip;
+  int         full_reclaim;
+  int         drain_frames;
+} NdSceneLoadProfile;
+
+static const NdSceneLoadProfile k_scene_load_profiles[] = {
+  { "TayTang_Play",         2, 1, 8 },
+  { "HaiNam_Play",          1, 1, 6 },
+  { "TeDanHacKyLan_Play",   1, 1, 6 },
+  { "TeDanHuyetKyLan_Play", 1, 1, 6 },
+  { "HoangKimThanh_Play",   1, 1, 6 },
+  { "KimVuong_Play",        1, 1, 6 },
+  { "HacChu_Play",          1, 1, 6 },
+  { "BaVuongQuyet_Play",    1, 1, 6 },
+  { "VoTanMaGiao_Play",     1, 1, 6 },
+  { "VoTanVoDang_Play",     1, 1, 6 },
+};
+
+static int g_last_loaded_scene_heavy = 0;
+
+static unsigned nd_scene_bundle_size_mb(const char *scene_name) {
   if (!scene_name || !*scene_name) return 0;
-  if (strcmp(scene_name, "TayTang_Play") == 0) return 2;
-  if (strcmp(scene_name, "BacHai_Play") == 0 ||
-      strcmp(scene_name, "LauLan_Play") == 0 ||
-      strcmp(scene_name, "ConLon_Play") == 0 ||
-      strcmp(scene_name, "HuyetSaBinh_Play") == 0 ||
-      strcmp(scene_name, "TeDanHacKyLan_Play") == 0 ||
-      strcmp(scene_name, "TeDanHuyetKyLan_Play") == 0 ||
-      strcmp(scene_name, "NgucBangGia_Play") == 0 ||
-      strcmp(scene_name, "HoangKimThanh_Play") == 0 ||
-      strcmp(scene_name, "KimVuong_Play") == 0 ||
-      strcmp(scene_name, "HacChu_Play") == 0)
-    return 1;
-  return 0;
+  char lower[96];
+  size_t i = 0;
+  for (; scene_name[i] && i + 1 < sizeof(lower); i++)
+    lower[i] = (char)tolower((unsigned char)scene_name[i]);
+  lower[i] = '\0';
+
+  char path[256];
+  snprintf(path, sizeof(path), "%s/assets/packs/map_%s.bundle", cp_game_root(), lower);
+  struct stat st;
+  if (stat(path, &st) != 0 || st.st_size <= 0)
+    return 0;
+  return (unsigned)(((uint64_t)st.st_size + (1ULL << 19)) >> 20);
+}
+
+static void nd_classify_scene_load(const char *scene_name,
+                                   int        *out_mip,
+                                   int        *out_full_reclaim,
+                                   int        *out_drain_frames,
+                                   unsigned   *out_bundle_mb) {
+  unsigned bundle_mb = nd_scene_bundle_size_mb(scene_name);
+  int mip          = 0;
+  int full_reclaim = 0;
+  int drain        = 4;
+
+  /* 1. General bundle-size policy (covers all existing & future map_*.bundle) */
+  if (bundle_mb >= 220u) {
+    mip          = 2;
+    full_reclaim = 1;
+    drain        = 8;
+  } else if (bundle_mb >= 65u) {
+    mip          = 1;
+    full_reclaim = 1;
+    drain        = 6;
+  } else if (bundle_mb >= 45u) {
+    mip          = 0;
+    full_reclaim = 1;
+    drain        = 6;
+  }
+
+  /* 2. Per-map explicit override table */
+  if (scene_name && *scene_name) {
+    size_t n = sizeof(k_scene_load_profiles) / sizeof(k_scene_load_profiles[0]);
+    for (size_t i = 0; i < n; i++) {
+      if (strcmp(scene_name, k_scene_load_profiles[i].scene) == 0) {
+        if (k_scene_load_profiles[i].mip > mip)
+          mip = k_scene_load_profiles[i].mip;
+        if (k_scene_load_profiles[i].full_reclaim)
+          full_reclaim = 1;
+        if (k_scene_load_profiles[i].drain_frames > drain)
+          drain = k_scene_load_profiles[i].drain_frames;
+        break;
+      }
+    }
+  }
+
+  /* 3. Outgoing heavy scene or elevated live GPU/IO pressure -> always full reclaim & drain */
+  unsigned gpua = cp_gpua_live_mb();
+  unsigned nv_bo = 0, nv_pbo = 0, nv_mb = 0;
+  cp_nvmap_stats(&nv_bo, &nv_pbo, &nv_mb);
+  unsigned oc_l = 0, oc_p = 0, oc_o = 0;
+  nd_oc_get_stats(&oc_l, &oc_p, &oc_o);
+
+  if (g_last_loaded_scene_heavy || gpua >= 160u || nv_mb >= 220u || oc_l >= 650u) {
+    full_reclaim = 1;
+    if (drain < 6) drain = 6;
+  }
+  if (mip == 0 && bundle_mb >= 35u && (gpua >= 260u || nv_mb >= 340u))
+    mip = 1;
+
+  if (out_mip)          *out_mip = mip;
+  if (out_full_reclaim) *out_full_reclaim = full_reclaim;
+  if (out_drain_frames) *out_drain_frames = drain;
+  if (out_bundle_mb)    *out_bundle_mb = bundle_mb;
 }
 
 static void nd_run_gc_collect(void) {
@@ -774,6 +860,8 @@ void nd_il2cpp_purge_scene_memory(const char *tag) {
   LOGI("mem", "Scene transition memory purge (%s)", tag ? tag : "?");
 }
 
+static void nd_apply_custom_loading_bg(void *ls_this, const char *scene_name);
+
 static uint8_t hk_ls_movenext(void *self, void *mi) {
   /* Intercept LoadingScreen.<Run>d__27.MoveNext at state == 1 (after the opaque
    * loading overlay/art covers the screen, BEFORE MapPacks.Ensure and
@@ -787,14 +875,17 @@ static uint8_t hk_ls_movenext(void *self, void *mi) {
       char tname[96];
       tname[0] = '\0';
       il2cpp_str_to_utf8(target_scene, tname, sizeof(tname));
-      int want_mip = nd_scene_mip_limit(tname);
-      int is_heavy = (want_mip > 0);
+      int want_mip = 0, full_reclaim = 0, drain_frames = 4;
+      unsigned bundle_mb = 0;
+      nd_classify_scene_load(tname, &want_mip, &full_reclaim, &drain_frames, &bundle_mb);
       if (self != g_ls_pre_unloaded_coro) {
+        int prev_heavy         = g_last_loaded_scene_heavy;
         g_ls_pre_unloaded_coro = self;
-        g_ls_pre_drain_frames  = is_heavy ? 6 : 3;
+        g_ls_pre_drain_frames  = drain_frames;
         g_post_scene_purged    = 0;
         int destroyed = 0;
         void *ls_this = *(void **)((uint8_t *)self + 32);
+        nd_apply_custom_loading_bg(ls_this, tname);
         void *ls_go = (ls_this && g_fn_comp_get_go) ? g_fn_comp_get_go(ls_this, NULL) : NULL;
         if (g_fn_sm_get_active_scene && g_fn_scene_is_valid && g_fn_scene_is_loaded &&
             g_fn_scene_get_roots && g_fn_obj_destroy_imm2) {
@@ -821,20 +912,27 @@ static uint8_t hk_ls_movenext(void *self, void *mi) {
         nd_clear_runtime_assets_cache();
         nd_unity_set_global_mipmap_limit(want_mip);
         nd_run_gc_collect();
-        nd_reclaim_io_caches(is_heavy ? (size_t)-1 : 0);
+        nd_reclaim_io_caches(full_reclaim ? (size_t)-1 : 0);
+        unsigned gpua = cp_gpua_live_mb();
+        unsigned nv_bo = 0, nv_pbo = 0, nv_mb = 0;
+        cp_nvmap_stats(&nv_bo, &nv_pbo, &nv_mb);
+        unsigned oc_l = 0, oc_p = 0, oc_o = 0;
+        nd_oc_get_stats(&oc_l, &oc_p, &oc_o);
         void **cur_slot = (void **)((uint8_t *)self + 24);
         if (g_fn_res_unload_unused) {
           void *op = g_fn_res_unload_unused(NULL);
           *cur_slot = op;
           if (g_il2cpp.gc_wbarrier_set_field && op)
             g_il2cpp.gc_wbarrier_set_field(self, cur_slot, op);
-          LOGI("mem", "Pre-load scene/bundle teardown (%s, mip=%d, heavy=%d): destroyed=%d roots -> yielding UnloadUnusedAssets",
-               tname[0] ? tname : "?", want_mip, is_heavy, destroyed);
+          LOGI("mem", "Pre-load teardown (%s, bundle=%uMB mip=%d reclaim=%d drain=%d prevHeavy=%d gpua=%uMB nv=%uMB oc=%uMB): destroyed=%d -> yielding UnloadUnusedAssets",
+               tname[0] ? tname : "?", bundle_mb, want_mip, full_reclaim, drain_frames,
+               prev_heavy, gpua, nv_mb, oc_l, destroyed);
           return 1;
         }
         *cur_slot = NULL;
-        LOGI("mem", "Pre-load scene/bundle teardown (%s, mip=%d, heavy=%d): destroyed=%d roots -> draining render frames",
-             tname[0] ? tname : "?", want_mip, is_heavy, destroyed);
+        LOGI("mem", "Pre-load teardown (%s, bundle=%uMB mip=%d reclaim=%d drain=%d prevHeavy=%d gpua=%uMB nv=%uMB oc=%uMB): destroyed=%d -> draining render frames",
+             tname[0] ? tname : "?", bundle_mb, want_mip, full_reclaim, drain_frames,
+             prev_heavy, gpua, nv_mb, oc_l, destroyed);
         return 1;
       } else if (g_ls_pre_drain_frames > 0) {
         g_ls_pre_drain_frames--;
@@ -844,21 +942,41 @@ static uint8_t hk_ls_movenext(void *self, void *mi) {
       } else {
         g_ls_pre_unloaded_coro = NULL;
         g_ls_pre_drain_frames  = 0;
+        g_last_loaded_scene_heavy = (want_mip > 0 || bundle_mb >= 65u) ? 1 : 0;
         nd_unity_set_global_mipmap_limit(want_mip);
         nd_run_gc_collect();
-        nd_reclaim_io_caches(is_heavy ? (size_t)-1 : 0);
-        LOGI("mem", "Pre-load complete for '%s' (mipLimit=%d, heavy=%d) -> starting MapPacks.Ensure / LoadSceneAsync",
-             tname[0] ? tname : "?", want_mip, is_heavy);
+        nd_reclaim_io_caches(full_reclaim ? (size_t)-1 : 0);
+        LOGI("mem", "Pre-load complete for '%s' (bundle=%uMB mipLimit=%d reclaim=%d) -> starting MapPacks.Ensure / LoadSceneAsync",
+             tname[0] ? tname : "?", bundle_mb, want_mip, full_reclaim);
       }
     }
   }
   return g_orig_ls_movenext ? g_orig_ls_movenext(self, mi) : 0;
 }
 
+static void *nd_remap_missing_scene(void *scene_str, NdV2 *xz_opt) {
+  if (!scene_str || !g_il2cpp.string_new) return scene_str;
+  char sc[96];
+  sc[0] = '\0';
+  il2cpp_str_to_utf8(scene_str, sc, sizeof(sc));
+  if (strcmp(sc, "DongThanDien_Play") == 0) {
+    if (xz_opt) *xz_opt = (NdV2){ 149.7f, 100.0f };
+    LOGI("warp", "Remapped missing scene DongThanDien_Play -> TeDanHacKyLan_Play");
+    return g_il2cpp.string_new("TeDanHacKyLan_Play");
+  }
+  if (strcmp(sc, "TayThanDien_Play") == 0) {
+    if (xz_opt) *xz_opt = (NdV2){ 149.7f, 100.0f };
+    LOGI("warp", "Remapped missing scene TayThanDien_Play -> TeDanHuyetKyLan_Play");
+    return g_il2cpp.string_new("TeDanHuyetKyLan_Play");
+  }
+  return scene_str;
+}
+
 static void hk_zt_goscene(void *player_go, void *scene_str, NdV2 xz,
                           int32_t hp, int32_t mp, float invulSec,
                           uint8_t serverDecided, void *mi) {
   (void)mi;
+  scene_str = nd_remap_missing_scene(scene_str, &xz);
   g_post_scene_purged = 0;
   nd_il2cpp_purge_scene_memory("ZoneTravel.GoScene");
   if (g_orig_zt_goscene)
@@ -867,6 +985,7 @@ static void hk_zt_goscene(void *player_go, void *scene_str, NdV2 xz,
 
 static void hk_zs_load_scene(void *self, void *target, NdV2 xz, void *mi) {
   (void)mi;
+  target = nd_remap_missing_scene(target, &xz);
   g_post_scene_purged = 0;
   nd_il2cpp_purge_scene_memory("ZoneSession.LoadZoneScene");
   if (g_orig_zs_load_scene)
@@ -5619,7 +5738,7 @@ static int nd_classify_npc_icon(void *npc) {
 }
 
 static inline int nd_unity_obj_alive(void *obj) {
-  return obj != NULL && *(void **)((uint8_t *)obj + 0x10) != NULL;
+  return (uintptr_t)obj >= 0x100000ULL && *(void **)((uint8_t *)obj + 0x10) != NULL;
 }
 
 static void *nd_build_npc_icon_tex(int k) {
@@ -5995,9 +6114,12 @@ static void nd_refresh_minimap_bosses(void *rt_native) {
         if (rank < 2 || rank > 9) continue;
 
         void *members = g_mgs_off_members ? *(void **)((uint8_t *)sp + g_mgs_off_members) : NULL;
-        void **m_arr = members ? *(void ***)((uint8_t *)members + 16) : NULL;
-        int32_t m_cnt = (members && m_arr) ? *(const int32_t *)((const uint8_t *)members + 24) : 0;
+        void *m_arr_obj = members ? *(void **)((uint8_t *)members + 16) : NULL;
+        int32_t m_cnt = (members && m_arr_obj) ? *(const int32_t *)((const uint8_t *)members + 24) : 0;
+        uint32_t m_cap = m_arr_obj ? *(const uint32_t *)((const uint8_t *)m_arr_obj + 24) : 0;
         if (m_cnt < 0 || m_cnt > 128) m_cnt = 0;
+        if ((uint32_t)m_cnt > m_cap) m_cnt = (int32_t)m_cap;
+        void **m_arr = m_arr_obj ? (void **)((uint8_t *)m_arr_obj + 32) : NULL;
 
         void *hidden = g_mgs_off_hidden ? *(void **)((uint8_t *)sp + g_mgs_off_hidden) : NULL;
         int32_t h_cnt = hidden ? *(const int32_t *)((const uint8_t *)hidden + 32) : 0;
@@ -6786,6 +6908,316 @@ static size_t            g_env_off_fog_end    = 0;
 static float             g_last_clamped_far   = -1.0f;
 static fn_pd_regen_point g_orig_pd_regen_point = NULL;
 
+static void *hk_scene_of_zone(int32_t zone, void *mi) {
+  const char *ov = NULL;
+  switch (zone) {
+    case 14:
+    case 67: ov = "TeDanHacKyLan_Play"; break;
+    case 15:
+    case 68: ov = "TeDanHuyetKyLan_Play"; break;
+    case 21: ov = "BaVuongDong_Play"; break;
+    case 66: ov = "BaVuongQuyet_Play"; break;
+    case 71: ov = "ThanhDao_Play"; break;
+    case 72: ov = "HaiNam_Play"; break;
+    case 73: ov = "VoTanMaGiao_Play"; break;
+    case 74: ov = "VoTanVoDang_Play"; break;
+    default: break;
+  }
+  if (ov && g_il2cpp.string_new)
+    return g_il2cpp.string_new(ov);
+  return g_orig_scene_of_zone ? g_orig_scene_of_zone(zone, mi) : NULL;
+}
+
+typedef void *(*fn_ls_image_of)(void *scene_str, void *mi);
+static fn_ls_image_of g_orig_ls_image_of = NULL;
+
+static void *hk_ls_image_of(void *scene_str, void *mi) {
+  if (scene_str && g_il2cpp.string_new) {
+    char sc[96];
+    sc[0] = '\0';
+    il2cpp_str_to_utf8(scene_str, sc, sizeof(sc));
+    const char *bg = NULL;
+    if (strcmp(sc, "TeDanHacKyLan_Play") == 0)        bg = "us_LoadingBG_map_non_pk";
+    else if (strcmp(sc, "TeDanHuyetKyLan_Play") == 0) bg = "us_LoadingBG_Map_WestTemple";
+    else if (strcmp(sc, "HaiNam_Play") == 0)          bg = "";
+    else if (strcmp(sc, "ThanhDao_Play") == 0)        bg = "";
+    else if (strcmp(sc, "BaVuongQuyet_Play") == 0)    bg = "us_LoadingBG_map_Paewangdong";
+    else if (strcmp(sc, "VoTanMaGiao_Play") == 0)     bg = "us_LoadingBG_map_magyo";
+    else if (strcmp(sc, "VoTanVoDang_Play") == 0)     bg = "us_LoadingBG_map_moodang";
+    if (bg) return g_il2cpp.string_new(bg);
+  }
+  return g_orig_ls_image_of ? g_orig_ls_image_of(scene_str, mi) : NULL;
+}
+
+typedef void *(*fn_json_fromjson_generic)(void *json_str, void *mi);
+static fn_json_fromjson_generic g_orig_json_fromjson_generic = NULL;
+
+typedef struct {
+  void    *mi;
+  int32_t  jlen;
+  uint64_t hash;
+  void    *gc;
+} NdJsonCacheSlot;
+static NdJsonCacheSlot g_json_cache[8];
+static int             g_json_cache_n = 0;
+
+static uint64_t nd_fnv1a_head(const char *s) {
+  uint64_t h = 1469598103934665603ULL;
+  for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
+    h ^= *p;
+    h *= 1099511628211ULL;
+  }
+  return h ? h : 1ULL;
+}
+
+static void *hk_json_fromjson_boss_rules(void *json_str, void *mi) {
+  int cacheable = 0;
+  int32_t jlen = 0;
+  uint64_t hh = 0;
+  char head[96];
+  head[0] = '\0';
+  if (json_str) {
+    jlen = *(const int32_t *)((const uint8_t *)json_str + 16);
+    if (jlen >= 100000) {
+      il2cpp_str_to_utf8(json_str, head, sizeof(head));
+      if (strncmp(head, "{\"source\":", 10) == 0 ||
+          strncmp(head, "{\n  \"source\":", 13) == 0) {
+        cacheable = 1;
+        hh = nd_fnv1a_head(head);
+      }
+    }
+  }
+  if (cacheable && g_il2cpp.gchandle_get_target) {
+    for (int i = 0; i < g_json_cache_n; i++) {
+      if (g_json_cache[i].mi == mi && g_json_cache[i].jlen == jlen &&
+          g_json_cache[i].hash == hh && g_json_cache[i].gc) {
+        void *cached = g_il2cpp.gchandle_get_target(g_json_cache[i].gc);
+        if (cached) return cached;
+      }
+    }
+  }
+  void *res = g_orig_json_fromjson_generic ? g_orig_json_fromjson_generic(json_str, mi) : NULL;
+  if (cacheable && res && g_il2cpp.gchandle_new && g_json_cache_n < 8) {
+    int slot = g_json_cache_n++;
+    g_json_cache[slot].mi   = mi;
+    g_json_cache[slot].jlen = jlen;
+    g_json_cache[slot].hash = hh;
+    g_json_cache[slot].gc   = g_il2cpp.gchandle_new(res, 0);
+    LOGI("mem", "JsonCache[%d] cached large JSON (mi=%p len=%d head=%.28s)", slot, mi, jlen, head);
+  }
+  return res;
+}
+
+typedef uint8_t (*fn_ic_load_image)(void *tex, void *byte_arr, void *mi);
+static fn_ic_load_image g_fn_ic_load_image = NULL;
+static void            *g_byte_cls         = NULL;
+static size_t           g_ls_off_bg        = 0;
+static void            *g_custom_loading_tex_gc[2] = { NULL, NULL };
+
+static void nd_apply_custom_loading_bg(void *ls_this, const char *scene_name) {
+  if (!ls_this || !scene_name || !g_ls_off_bg || !g_tex2d_cls || !g_fn_tex_ctor2 ||
+      !g_byte_cls || !g_fn_ic_load_image || !g_fn_ri_set_tex ||
+      !g_il2cpp.object_new || !g_il2cpp.array_new || !g_il2cpp.gchandle_new ||
+      !g_il2cpp.gchandle_get_target)
+    return;
+
+  int slot = -1;
+  const char *fname = NULL;
+  if (strcmp(scene_name, "HaiNam_Play") == 0) {
+    slot = 0; fname = "loading_hainam.jpg";
+  } else if (strcmp(scene_name, "ThanhDao_Play") == 0) {
+    slot = 1; fname = "loading_thanhdao.jpg";
+  } else {
+    return;
+  }
+
+  void *tex = NULL;
+  if (g_custom_loading_tex_gc[slot]) {
+    tex = g_il2cpp.gchandle_get_target(g_custom_loading_tex_gc[slot]);
+  }
+  if (!tex) {
+    char path[512];
+    snprintf(path, sizeof(path), "%s/assets/bin/Data/%s", cp_game_root(), fname);
+    FILE *fp = fopen(path, "rb");
+    if (!fp) return;
+    if (fseek(fp, 0, SEEK_END) == 0) {
+      long fsz = ftell(fp);
+      if (fsz > 0 && fsz <= 4L * 1024L * 1024L && fseek(fp, 0, SEEK_SET) == 0) {
+        size_t sz = (size_t)fsz;
+        void *arr = g_il2cpp.array_new(g_byte_cls, (uintptr_t)sz);
+        if (arr && fread((uint8_t *)arr + 32, 1, sz, fp) == sz) {
+          void *t = g_il2cpp.object_new(g_tex2d_cls);
+          if (t) {
+            g_fn_tex_ctor2(t, 2, 2, NULL);
+            if (g_fn_ic_load_image(t, arr, NULL)) {
+              tex = t;
+              g_custom_loading_tex_gc[slot] = g_il2cpp.gchandle_new(t, 0);
+              LOGI("ui", "Loaded custom loading screen assets/bin/Data/%s (%zu B)", fname, sz);
+            }
+          }
+        }
+      }
+    }
+    fclose(fp);
+  }
+  if (!tex) return;
+
+  void *bg = *(void **)((uint8_t *)ls_this + g_ls_off_bg);
+  if (!nd_unity_obj_alive(bg)) return;
+  if (g_il2cpp.object_get_class && g_il2cpp.class_get_name) {
+    void *bcls = g_il2cpp.object_get_class(bg);
+    const char *cname = bcls ? g_il2cpp.class_get_name(bcls) : NULL;
+    if (cname && strcmp(cname, "RawImage") == 0) {
+      g_fn_ri_set_tex(bg, tex, NULL);
+    } else {
+      LOGW("ui", "LoadingScreen._bg unexpected class '%s' for %s", cname ? cname : "?", fname);
+    }
+  }
+}
+
+typedef uint8_t  (*fn_br_guide)(void **out_title, void **out_text, void *mi);
+typedef void    *(*fn_br_get_current)(void *mi);
+typedef int32_t  (*fn_br_get_i32)(void *self, void *mi);
+static fn_br_guide       g_orig_br_guide  = NULL;
+static fn_br_get_current g_fn_br_current  = NULL;
+static fn_br_get_i32     g_fn_br_stage    = NULL;
+static fn_br_get_i32     g_fn_br_alive    = NULL;
+static void             *g_br_guide_cur      = NULL;
+static int32_t           g_br_guide_stage    = -1;
+static int32_t           g_br_guide_alive    = -1;
+static uint8_t           g_br_guide_ret      = 0;
+static uint64_t          g_br_guide_ts_ms    = 0;
+static int               g_br_guide_valid    = 0;
+static void             *g_br_guide_title_gc = NULL;
+static void             *g_br_guide_text_gc  = NULL;
+
+static uint8_t hk_br_guide(void **out_title, void **out_text, void *mi) {
+  void *cur = g_fn_br_current ? g_fn_br_current(NULL) : NULL;
+  int32_t stg = (cur && g_fn_br_stage) ? g_fn_br_stage(cur, NULL) : -1;
+  int32_t alv = (cur && g_fn_br_alive) ? g_fn_br_alive(cur, NULL) : -1;
+  uint64_t now_ms = armTicksToNs(armGetSystemTick()) / 1000000ULL;
+  if (cur && g_br_guide_valid && cur == g_br_guide_cur &&
+      stg == g_br_guide_stage && alv == g_br_guide_alive &&
+      (now_ms - g_br_guide_ts_ms) < 4000ULL &&
+      g_il2cpp.gchandle_get_target) {
+    void *t = g_br_guide_title_gc ? g_il2cpp.gchandle_get_target(g_br_guide_title_gc) : NULL;
+    void *x = g_br_guide_text_gc  ? g_il2cpp.gchandle_get_target(g_br_guide_text_gc)  : NULL;
+    if (!g_br_guide_ret || (t && x)) {
+      if (out_title) *out_title = t;
+      if (out_text)  *out_text  = x;
+      return g_br_guide_ret;
+    }
+  }
+  uint8_t ret = g_orig_br_guide ? g_orig_br_guide(out_title, out_text, mi) : 0;
+  if (cur && g_il2cpp.gchandle_new) {
+    if (g_br_guide_title_gc && g_il2cpp.gchandle_free) g_il2cpp.gchandle_free(g_br_guide_title_gc);
+    if (g_br_guide_text_gc  && g_il2cpp.gchandle_free) g_il2cpp.gchandle_free(g_br_guide_text_gc);
+    g_br_guide_title_gc = (out_title && *out_title) ? g_il2cpp.gchandle_new(*out_title, 0) : NULL;
+    g_br_guide_text_gc  = (out_text  && *out_text)  ? g_il2cpp.gchandle_new(*out_text,  0) : NULL;
+    g_br_guide_cur      = cur;
+    g_br_guide_stage    = stg;
+    g_br_guide_alive    = alv;
+    g_br_guide_ret      = ret;
+    g_br_guide_ts_ms    = now_ms;
+    g_br_guide_valid    = 1;
+  }
+  return ret;
+}
+
+typedef void *(*fn_itemdb_load)(void *tsv_ta, void *mi);
+typedef void  (*fn_ta_create)(void *self, void *text_str, void *mi);
+static fn_itemdb_load g_orig_itemdb_load = NULL;
+static void          *g_ta_cls = NULL;
+static fn_ta_create   g_fn_ta_create = NULL;
+
+static void *hk_itemdb_load(void *tsv_ta, void *mi) {
+  void *use_ta = tsv_ta;
+  if (g_ta_cls && g_fn_ta_create && g_il2cpp.object_new && g_il2cpp.string_new) {
+    char path[512];
+    snprintf(path, sizeof(path), "%s/assets/bin/Data/item_db_unity.tsv", cp_game_root());
+    FILE *fp = fopen(path, "rb");
+    if (fp) {
+      if (fseek(fp, 0, SEEK_END) == 0) {
+        long fsz = ftell(fp);
+        if (fsz >= 100000L && fsz <= 16L * 1024L * 1024L && fseek(fp, 0, SEEK_SET) == 0) {
+          size_t sz = (size_t)fsz;
+          char *buf = (char *)malloc(sz + 1u);
+          if (buf) {
+            if (fread(buf, 1, sz, fp) == sz) {
+              buf[sz] = '\0';
+              void *str = g_il2cpp.string_new(buf);
+              if (str) {
+                void *ta = g_il2cpp.object_new(g_ta_cls);
+                if (ta) {
+                  g_fn_ta_create(ta, str, NULL);
+                  if (*(void **)((uint8_t *)ta + 16) != NULL) {
+                    use_ta = ta;
+                    LOGI("itemdb", "ItemDatabase.Load overridden via TextAsset from item_db_unity.tsv (%zu B)", sz);
+                  }
+                }
+              }
+            }
+            free(buf);
+          }
+        }
+      }
+      fclose(fp);
+    }
+  }
+  return g_orig_itemdb_load ? g_orig_itemdb_load(use_ta, mi) : NULL;
+}
+
+typedef void *(*fn_patchres_load_text)(void *path_str, void *mi);
+static fn_patchres_load_text g_orig_patchres_load_text = NULL;
+static void                 *g_ox_npc_roles_gc         = NULL;
+
+static void *hk_patchres_load_text(void *path_str, void *mi) {
+  void *ret = g_orig_patchres_load_text ? g_orig_patchres_load_text(path_str, mi) : NULL;
+  if (ret != NULL) return ret;
+  if (!path_str || !g_ta_cls || !g_fn_ta_create || !g_il2cpp.object_new || !g_il2cpp.string_new)
+    return NULL;
+  char key[192];
+  il2cpp_str_to_utf8(path_str, key, sizeof(key));
+  if (strstr(key, "ox_npc_roles") == NULL)
+    return NULL;
+  void *cached = nd_gc_target(g_ox_npc_roles_gc);
+  if (cached && nd_unity_obj_alive(cached))
+    return cached;
+  char path[512];
+  snprintf(path, sizeof(path), "%s/assets/bin/Data/ox_npc_roles.json", cp_game_root());
+  FILE *fp = fopen(path, "rb");
+  if (!fp) return NULL;
+  void *out_ta = NULL;
+  if (fseek(fp, 0, SEEK_END) == 0) {
+    long fsz = ftell(fp);
+    if (fsz >= 64L && fsz <= 4L * 1024L * 1024L && fseek(fp, 0, SEEK_SET) == 0) {
+      size_t sz = (size_t)fsz;
+      char *buf = (char *)malloc(sz + 1u);
+      if (buf) {
+        if (fread(buf, 1, sz, fp) == sz) {
+          buf[sz] = '\0';
+          void *str = g_il2cpp.string_new(buf);
+          if (str) {
+            void *ta = g_il2cpp.object_new(g_ta_cls);
+            if (ta) {
+              g_fn_ta_create(ta, str, NULL);
+              if (*(void **)((uint8_t *)ta + 16) != NULL) {
+                if (g_fn_obj_set_hideflags) g_fn_obj_set_hideflags(ta, 61, NULL);
+                nd_gc_set(&g_ox_npc_roles_gc, ta);
+                out_ta = ta;
+                LOGI("npc", "PatchRes.LoadText(%s) served ox_npc_roles.json (%zu B)", key, sz);
+              }
+            }
+          }
+        }
+        free(buf);
+      }
+    }
+  }
+  fclose(fp);
+  return out_ta;
+}
+
 static void nd_apply_view_distance_cap(void) {
   int vd = g_nd_debug_cfg.view_distance;
   if (vd <= 0 || !g_fn_cam_get_main || !g_fn_cam_get_far || !g_fn_cam_set_far)
@@ -6850,6 +7282,22 @@ static void hk_env_apply(void *self, void *mi) {
 }
 
 static uint8_t hk_pd_regen_point(int32_t zone, int32_t areaId, void **out_scene, NdV2 *out_xz, void *mi) {
+  if ((zone == 14 || zone == 67) && g_il2cpp.string_new) {
+    NdV2 pos = { 149.7f, 100.0f };
+    if (out_scene) *out_scene = g_il2cpp.string_new("TeDanHacKyLan_Play");
+    if (out_xz)    *out_xz = pos;
+    LOGI("warp", "PlayerDeath.RegenPoint pre-hook zone=%d area=%d -> TeDanHacKyLan_Play (149.7, 100.0)",
+         zone, areaId);
+    return 1;
+  }
+  if ((zone == 15 || zone == 68) && g_il2cpp.string_new) {
+    NdV2 pos = { 149.7f, 100.0f };
+    if (out_scene) *out_scene = g_il2cpp.string_new("TeDanHuyetKyLan_Play");
+    if (out_xz)    *out_xz = pos;
+    LOGI("warp", "PlayerDeath.RegenPoint pre-hook zone=%d area=%d -> TeDanHuyetKyLan_Play (149.7, 100.0)",
+         zone, areaId);
+    return 1;
+  }
   uint8_t ok = g_orig_pd_regen_point ? g_orig_pd_regen_point(zone, areaId, out_scene, out_xz, mi) : 0;
   if (ok) return 1;
   if (zone == 22 && g_il2cpp.string_new) {
@@ -6869,7 +7317,87 @@ static uint8_t hk_pd_regen_point(int32_t zone, int32_t areaId, void **out_scene,
     LOGI("warp", "PlayerDeath.RegenPoint fallback zone=22 area=%d -> LauLan_Play (%.1f, %.1f)",
          areaId, pos.x, pos.y);
     return 1;
+  } else if (zone == 18 && g_il2cpp.string_new) {
+    NdV2 pos = { 353.3f, -406.4f }; /* default: Thao Duoc Thon */
+    switch (areaId) {
+      case 1:  pos = (NdV2){  435.5f, -430.0f }; break; /* Dong Nam Thao Duoc Thon */
+      case 2:  pos = (NdV2){  481.9f, -431.7f }; break; /* Cong Dong Nam 1 */
+      case 3:  pos = (NdV2){  465.7f, -428.0f }; break; /* Cong Dong Nam 2 */
+      case 4:  pos = (NdV2){  353.3f, -406.4f }; break; /* Thao Duoc Thon */
+      case 5:  pos = (NdV2){   72.1f, -274.9f }; break; /* Cong Nam Dang Dao Tien */
+      case 6:  pos = (NdV2){   72.7f, -257.6f }; break; /* Cong Bac Dang Dao Tien */
+      case 9:  pos = (NdV2){  353.3f, -406.4f }; break; /* Thao Duoc Thon safe zone */
+      case 23: pos = (NdV2){  130.0f, -164.4f }; break; /* Dang Dao Tien Thon */
+      case 61: pos = (NdV2){ -137.3f,  472.7f }; break; /* Tay Bac An Cu */
+      case 73: pos = (NdV2){  294.2f,  410.7f }; break; /* Dong Bac An Cu */
+      case 74: pos = (NdV2){  237.5f,  280.7f }; break;
+      case 75: pos = (NdV2){  219.9f,  224.2f }; break;
+      case 76: pos = (NdV2){  314.5f,  218.9f }; break;
+      case 77: pos = (NdV2){  226.5f,  193.8f }; break;
+      case 78: pos = (NdV2){   54.8f,  110.1f }; break; /* Con Lon Trai */
+      case 79: pos = (NdV2){   53.4f,   90.7f }; break;
+      case 80: pos = (NdV2){   49.6f,   86.3f }; break;
+      case 86: pos = (NdV2){   53.1f,  110.1f }; break; /* Con Lon Trai regen */
+      case 88: pos = (NdV2){  178.1f,  443.9f }; break; /* Dong Thien Phuc Dia */
+      case 89: pos = (NdV2){ -142.1f,  474.8f }; break; /* Phien Thien Binh */
+      default: break;
+    }
+    if (out_scene)
+      *out_scene = g_il2cpp.string_new("ConLon_Play");
+    if (out_xz)
+      *out_xz = pos;
+    LOGI("warp", "PlayerDeath.RegenPoint fallback zone=18 area=%d -> ConLon_Play (%.1f, %.1f)",
+         areaId, pos.x, pos.y);
+    return 1;
+  } else if (g_il2cpp.string_new) {
+    const char *sc_fb = NULL;
+    NdV2 pos = { 0.0f, 0.0f };
+    switch (zone) {
+      case 21:
+        sc_fb = "BaVuongDong_Play";
+        switch (areaId) {
+          case 75: pos = (NdV2){ -225.9f, -153.2f }; break; /* Ba Vuong Dong tang 3 */
+          case 81: pos = (NdV2){  -13.8f,  171.0f }; break; /* Loi vao Ba Vuong Quyet */
+          case 6:  pos = (NdV2){ -237.6f,  193.2f }; break; /* default safe area 6 */
+          default: pos = (NdV2){ -225.9f, -153.2f }; break;
+        }
+        break;
+      case 66: sc_fb = "BaVuongQuyet_Play";     pos = (NdV2){  173.8f,   27.8f }; break;
+      case 14:
+      case 67: sc_fb = "TeDanHacKyLan_Play";    pos = (NdV2){  149.7f,  100.0f }; break;
+      case 15:
+      case 68: sc_fb = "TeDanHuyetKyLan_Play";  pos = (NdV2){  149.7f,  100.0f }; break;
+      case 71:
+        sc_fb = "ThanhDao_Play";
+        switch (areaId) {
+          case 2:  pos = (NdV2){ -429.0f,  -98.0f }; break;
+          case 3:  pos = (NdV2){ -427.0f, -397.0f }; break;
+          case 4:  pos = (NdV2){ -281.0f, -187.0f }; break;
+          default: pos = (NdV2){ -289.0f, -253.0f }; break;
+        }
+        break;
+      case 72:
+        sc_fb = "HaiNam_Play";
+        switch (areaId) {
+          case 2:  pos = (NdV2){ -203.0f,  173.3f }; break;
+          case 3:  pos = (NdV2){ -215.5f, -143.0f }; break;
+          case 4:  pos = (NdV2){  218.5f,  154.2f }; break;
+          default: pos = (NdV2){  206.7f, -167.8f }; break;
+        }
+        break;
+      case 73: sc_fb = "VoTanMaGiao_Play";      pos = (NdV2){  -67.1f,  -48.7f }; break;
+      case 74: sc_fb = "VoTanVoDang_Play";      pos = (NdV2){   69.5f,  -46.2f }; break;
+      default: break;
+    }
+    if (sc_fb) {
+      if (out_scene) *out_scene = g_il2cpp.string_new(sc_fb);
+      if (out_xz)    *out_xz = pos;
+      LOGI("warp", "PlayerDeath.RegenPoint fallback zone=%d area=%d -> %s (%.1f, %.1f)",
+           zone, areaId, sc_fb, pos.x, pos.y);
+      return 1;
+    }
   }
+  LOGW("warp", "PlayerDeath.RegenPoint miss zone=%d area=%d", zone, areaId);
   return 0;
 }
 
@@ -6895,8 +7423,55 @@ static void *find_image_by_name(void *domain, const char *target_dll) {
 }
 
 typedef uint8_t (*fn_mp_in_app)(void *pack, void *mi);
-static fn_mp_in_app g_orig_mp_in_app = NULL;
+typedef void    (*fn_mp_load_builtin)(void *mi);
+typedef void *  (*fn_json_fromjson2)(void *json_str, void *type_obj, void *mi);
+static fn_mp_in_app       g_orig_mp_in_app       = NULL;
+static fn_mp_load_builtin g_orig_mp_load_builtin = NULL;
+static fn_json_fromjson2  g_fn_json_fromjson2    = NULL;
+static void              *g_mp_manifest_type_obj = NULL;
+static void              *g_mp_fld_builtin       = NULL;
 static size_t g_mp_off_name = 0;
+
+static void hk_mappacks_load_builtin(void *mi) {
+  if (g_orig_mp_load_builtin)
+    g_orig_mp_load_builtin(mi);
+
+  static int s_applied = 0;
+  if (s_applied) return;
+  s_applied = 1;
+
+  if (g_fn_json_fromjson2 && g_mp_manifest_type_obj && g_mp_fld_builtin &&
+      g_il2cpp.string_new && g_il2cpp.field_static_set_value) {
+    char path[256];
+    snprintf(path, sizeof(path), "%s/assets/packs/maps.json", cp_game_root());
+    FILE *fp = fopen(path, "rb");
+    if (fp) {
+      fseek(fp, 0, SEEK_END);
+      long sz = ftell(fp);
+      fseek(fp, 0, SEEK_SET);
+      if (sz > 0 && sz < 4L * 1024L * 1024L) {
+        char *buf = (char *)malloc((size_t)sz + 1);
+        if (buf) {
+          size_t rd = fread(buf, 1, (size_t)sz, fp);
+          buf[rd] = '\0';
+          fclose(fp);
+          fp = NULL;
+          void *jstr = g_il2cpp.string_new(buf);
+          free(buf);
+          if (jstr) {
+            void *res = g_fn_json_fromjson2(jstr, g_mp_manifest_type_obj, NULL);
+            if (res) {
+              /* Reference-type static field: pass obj_ptr directly (deref=0). */
+              g_il2cpp.field_static_set_value(g_mp_fld_builtin, res);
+              LOGI("il2cpp", "MapPacks._builtIn overridden from assets/packs/maps.json (%zu bytes)", rd);
+            }
+          }
+        }
+      }
+      if (fp) fclose(fp);
+    }
+  }
+}
 
 static uint8_t hk_mappacks_in_app(void *pack, void *mi) {
   if (g_orig_mp_in_app && g_orig_mp_in_app(pack, mi)) return 1;
@@ -7072,6 +7647,24 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
       }
       LOGI("il2cpp", "MapPacks.InApp disk-pack hook active=%d (off_name=%zu)",
            g_orig_mp_in_app != NULL, g_mp_off_name);
+
+      void *json_img = find_image_by_name(domain, "UnityEngine.JSONSerializeModule.dll");
+      void *mf_cls = g_il2cpp.class_from_name(acs_img, "NineD.Patch", "MapPackManifest");
+      void *mpacks_cls = g_il2cpp.class_from_name(acs_img, "NineD.Patch", "MapPacks");
+      g_mp_fld_builtin = (mpacks_cls && g_il2cpp.class_get_field_from_name)
+                           ? g_il2cpp.class_get_field_from_name(mpacks_cls, "_builtIn") : NULL;
+      if (json_img && mf_cls && g_mp_fld_builtin && g_il2cpp.class_get_type && g_il2cpp.type_get_object) {
+        g_fn_json_fromjson2 = (fn_json_fromjson2)resolve_method_ptr(json_img, "UnityEngine", "JsonUtility", "FromJson", 2);
+        void *mf_ty = g_il2cpp.class_get_type(mf_cls);
+        if (mf_ty) g_mp_manifest_type_obj = g_il2cpp.type_get_object(mf_ty);
+        uintptr_t fn_lbi = resolve_method_ptr(acs_img, "NineD.Patch", "MapPacks", "LoadBuiltIn", 0);
+        if (fn_lbi && g_fn_json_fromjson2 && g_mp_manifest_type_obj) {
+          g_orig_mp_load_builtin = (fn_mp_load_builtin)hook_arm64_trampoline(fn_lbi, (uintptr_t)hk_mappacks_load_builtin);
+          if (g_orig_mp_load_builtin) game_hooked++;
+        }
+      }
+      LOGI("il2cpp", "MapPacks.LoadBuiltIn override hook active=%d (fromJson=%d, fld=%d)",
+           g_orig_mp_load_builtin != NULL, g_fn_json_fromjson2 != NULL, g_mp_fld_builtin != NULL);
     }
     game_hooked += hook_by_name(acs_img, "NineD.Service", "GameBackend", "get_DefaultServerUrl", 0, (void *)hk_local_server_url);
     game_hooked += hook_by_name(acs_img, "NineD.Service", "GameBackend", "get_ServerUrl", 0, (void *)hk_local_server_url);
@@ -8396,12 +8989,77 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
            g_orig_env_apply != NULL);
     }
 
-    /* 3K. LauLan_Play (zone 22) Tieu Cuc RegenPoint fallback */
+    /* 3K. SceneOfZone + PlayerDeath.RegenPoint + LoadingScreen.ImageOf + boss_room_rt FromJson cache */
     {
+      if (g_fn_scene_of_zone) {
+        g_orig_scene_of_zone = (fn_scene_of_zone)hook_arm64_trampoline((uintptr_t)g_fn_scene_of_zone, (uintptr_t)hk_scene_of_zone);
+        if (g_orig_scene_of_zone) game_hooked++;
+      }
       uintptr_t fn_rp = resolve_method_ptr(acs_img, "NineD.Player", "PlayerDeath", "RegenPoint", 4);
       if (fn_rp)
         g_orig_pd_regen_point = (fn_pd_regen_point)hook_arm64_trampoline(fn_rp, (uintptr_t)hk_pd_regen_point);
-      LOGI("il2cpp", "PlayerDeath.RegenPoint hook=%d", g_orig_pd_regen_point != NULL);
+      uintptr_t fn_img = resolve_method_ptr(acs_img, "NineD.UI9D", "LoadingScreen", "ImageOf", 1);
+      if (fn_img && g_il2cpp_base && g_il2cpp_size &&
+          fn_img >= g_il2cpp_base && fn_img + 16 <= g_il2cpp_base + g_il2cpp_size) {
+        g_orig_ls_image_of = (fn_ls_image_of)hook_arm64_trampoline(fn_img, (uintptr_t)hk_ls_image_of);
+      }
+      uintptr_t fn_fj = g_il2cpp_base ? (g_il2cpp_base + 0x2708ff0u) : 0;
+      if (fn_fj && g_il2cpp_size && fn_fj + 16 <= g_il2cpp_base + g_il2cpp_size) {
+        const uint32_t *w = (const uint32_t *)fn_fj;
+        if (w[0] == 0xa9be57feu && w[1] == 0xa9014ff4u &&
+            w[2] == 0xf9401c28u && w[3] == 0xaa0103f3u) {
+          g_orig_json_fromjson_generic = (fn_json_fromjson_generic)hook_arm64_trampoline(
+              fn_fj, (uintptr_t)hk_json_fromjson_boss_rules);
+        }
+      }
+      if (core_img) {
+        g_ta_cls = g_il2cpp.class_from_name(core_img, "UnityEngine", "TextAsset");
+        g_fn_ta_create = (fn_ta_create)resolve_method_ptr(core_img, "UnityEngine", "TextAsset", "Internal_CreateInstance", 2);
+      }
+      if (g_il2cpp.get_corlib) {
+        void *corlib = g_il2cpp.get_corlib();
+        if (corlib) g_byte_cls = g_il2cpp.class_from_name(corlib, "System", "Byte");
+      }
+      {
+        void *ic_img = find_image_by_name(domain, "UnityEngine.ImageConversionModule.dll");
+        if (ic_img)
+          g_fn_ic_load_image = (fn_ic_load_image)resolve_method_ptr(ic_img, "UnityEngine", "ImageConversion", "LoadImage", 2);
+        void *ls_c = g_il2cpp.class_from_name(acs_img, "NineD.UI9D", "LoadingScreen");
+        if (ls_c && g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset) {
+          void *f_bg = g_il2cpp.class_get_field_from_name(ls_c, "_bg");
+          if (f_bg) g_ls_off_bg = g_il2cpp.field_get_offset(f_bg);
+        }
+      }
+      {
+        g_fn_br_current = (fn_br_get_current)resolve_method_ptr(acs_img, "NineD.Dungeon", "BossRoomRuntime", "get_Current", 0);
+        g_fn_br_stage   = (fn_br_get_i32)resolve_method_ptr(acs_img, "NineD.Dungeon", "BossRoomRuntime", "get_StageNow", 0);
+        g_fn_br_alive   = (fn_br_get_i32)resolve_method_ptr(acs_img, "NineD.Dungeon", "BossRoomRuntime", "get_AliveCount", 0);
+        uintptr_t fn_brg = resolve_method_ptr(acs_img, "NineD.Dungeon", "BossRoomRuntime", "Guide", 2);
+        if (fn_brg && g_il2cpp_base && g_il2cpp_size &&
+            fn_brg >= g_il2cpp_base && fn_brg + 16 <= g_il2cpp_base + g_il2cpp_size) {
+          g_orig_br_guide = (fn_br_guide)hook_arm64_trampoline(fn_brg, (uintptr_t)hk_br_guide);
+        }
+      }
+      uintptr_t fn_idb = resolve_method_ptr(acs_img, "NineD.ItemDB", "ItemDatabase", "Load", 1);
+      if (fn_idb && g_ta_cls && g_fn_ta_create && g_il2cpp_base && g_il2cpp_size &&
+          fn_idb >= g_il2cpp_base && fn_idb + 16 <= g_il2cpp_base + g_il2cpp_size) {
+        g_orig_itemdb_load = (fn_itemdb_load)hook_arm64_trampoline(fn_idb, (uintptr_t)hk_itemdb_load);
+      }
+      uintptr_t fn_prlt = resolve_method_ptr(acs_img, "NineD.Patch", "PatchRes", "LoadText", 1);
+      if (fn_prlt && g_ta_cls && g_fn_ta_create && g_il2cpp_base && g_il2cpp_size &&
+          fn_prlt >= g_il2cpp_base && fn_prlt + 16 <= g_il2cpp_base + g_il2cpp_size) {
+        const uint32_t *w = (const uint32_t *)fn_prlt;
+        if (w[0] == 0xd10103ffu && w[1] == 0xa9015ffeu &&
+            w[2] == 0xa90257f6u && w[3] == 0xa9034ff4u) {
+          g_orig_patchres_load_text = (fn_patchres_load_text)hook_arm64_trampoline(
+              fn_prlt, (uintptr_t)hk_patchres_load_text);
+        }
+      }
+      LOGI("il2cpp", "SceneOfZone=%d RegenPoint=%d LoadingImg=%d CustomBg=%d JsonCache=%d BossGuideCache=%d ItemDB=%d PatchResLoadText=%d",
+           g_orig_scene_of_zone != NULL, g_orig_pd_regen_point != NULL,
+           g_orig_ls_image_of != NULL, (g_fn_ic_load_image != NULL && g_ls_off_bg != 0),
+           g_orig_json_fromjson_generic != NULL, g_orig_br_guide != NULL,
+           g_orig_itemdb_load != NULL, g_orig_patchres_load_text != NULL);
     }
   }
   LOGI("il2cpp", "Hooked %d/10 offline/backend/hud/camera/mob/warp Assembly-CSharp methods", game_hooked);

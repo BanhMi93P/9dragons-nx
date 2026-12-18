@@ -127,7 +127,7 @@ class ItemCatalogDialog(QDialog):
         cat_bar = QGridLayout()
         cat_bar.setSpacing(4)
         self.cat_btns = []
-        per_row = 9
+        per_row = 10
         for idx, (vi, en) in enumerate(ITEM_CATS):
             btn = QPushButton(TR(vi, en))
             btn.setCheckable(True)
@@ -384,8 +384,9 @@ class ItemCatalogDialog(QDialog):
             nk = QLabel(f"★ {it.nick}")
             nk.setStyleSheet("color: #E8BA5C; font-size: 12px;")
             info.addWidget(nk)
+        new_tag = TR(" • [Mới - 9D TP]", " • [New - 9D TP]") if getattr(it, "is_new", False) else ""
         meta = QLabel(
-            f"{it.sub_vi or it.category} • #{it.id} ({it.category}) • {rarity_name(it.color_hex)}"
+            f"{it.sub_vi or it.category} • #{it.id} ({it.category}) • {rarity_name(it.color_hex)}{new_tag}"
         )
         meta.setStyleSheet("color: #58A6FF; font-size: 12px;")
         info.addWidget(meta)

@@ -27,6 +27,9 @@ SRC_ICON = os.path.join(ROOT, "admin_tool.png")
 SRC_APK = os.path.join(ROOT, "input", "9D_Mobile_Test_0.3.61.apk")
 SRC_FONT = os.path.join(ROOT, "output", "9dragons_nx", "fonts", "Roboto-Regular.ttf")
 SRC_SHARED_TEXT = os.path.join(ROOT, "temp", "text_tables", "shared_text_0.bundle.unpacked")
+SRC_SHARED_TEXT_BUNDLE = os.path.join(ROOT, "output", "9dragons_nx", "assets", "packs", "shared_text_0.bundle")
+SRC_PATCHED_II = os.path.join(ROOT, "output", "9dragons_nx", "assets", "bin", "Data", "735853279d2c8904dbd81bf05f3af7ac")
+SRC_NEW_MANIFEST = os.path.join(ROOT, "tools", "tp_new_items.json")
 SRC_DATA_TEXT = os.path.join(ROOT, "temp", "text_tables", "data_text_0.bundle.unpacked")
 
 CARD_BG = (29, 36, 48, 255)
@@ -165,7 +168,7 @@ def build_icons_pack() -> dict:
     import texture2ddecoder
 
     with zipfile.ZipFile(SRC_APK) as z:
-        ii = z.read("assets/bin/Data/735853279d2c8904dbd81bf05f3af7ac")
+        ii = open(SRC_PATCHED_II, "rb").read() if os.path.isfile(SRC_PATCHED_II) else z.read("assets/bin/Data/735853279d2c8904dbd81bf05f3af7ac")
         env = UnityPy.load(ii)
         obj = next(o for o in env.objects if o.type.name == "MonoBehaviour")
         raw = bytes(obj.get_raw_data())
@@ -558,13 +561,28 @@ def _build_real_set_lookup(enr: dict):
 
 
 def build_items_tsv(icon_map: dict, enr: dict):
+    import UnityPy
+
     equip_rules = enr["equip_rules"]
     cloth_b1 = enr["cloth_b1"]
     item_extra = enr["item_extra"]
     _, item_to_set, _ = _build_real_set_lookup(enr)
 
-    raw = open(SRC_SHARED_TEXT, "rb").read()
-    txt = extract_text_asset(raw, b"item_db_unity")
+    new_keys = set()
+    if os.path.isfile(SRC_NEW_MANIFEST):
+        with open(SRC_NEW_MANIFEST, "r", encoding="utf-8") as mf:
+            new_keys = set(json.load(mf).get("new_keys", []))
+
+    if os.path.isfile(SRC_SHARED_TEXT_BUNDLE):
+        env_st = UnityPy.load(SRC_SHARED_TEXT_BUNDLE)
+        txt = next(
+            bytes(o.read().m_Script).decode("utf-8", "replace")
+            for o in env_st.objects
+            if o.type.name == "TextAsset" and o.read().m_Name == "item_db_unity"
+        )
+    else:
+        raw = open(SRC_SHARED_TEXT, "rb").read()
+        txt = extract_text_asset(raw, b"item_db_unity")
     lines_out = []
     item_meta = {}
     grp_counts = {}
@@ -700,13 +718,14 @@ def build_items_tsv(icon_map: dict, enr: dict):
             "gender": gender, "clan": clan, "color_hex": color_hex, "nick": nick,
         }
 
+        is_new_flag = 1 if key in new_keys else 0
         lines_out.append(
             f"{cat}\t{iid}\t{grp}\t{is_set}\t{req_lv}\t{icon_idx}\t"
             f"{phys_min}\t{phys_max}\t{chi_min}\t{chi_max}\t"
             f"{def_p}\t{def_p_max}\t{def_c}\t{def_c_max}\t"
             f"{power}\t{sockets}\t{set_id}\t{price_buy}\t{price_sell}\t{cash_price}\t"
             f"{sub_vi}\t{name}\t{set_bonus}\t{desc_vn}\t{gender}\t{clan}\t{opts_str}\t"
-            f"{color_hex}\t{nick}\n"
+            f"{color_hex}\t{nick}\t{is_new_flag}\n"
         )
 
     out_path = os.path.join(ROMFS_DIR, "items_vi.tsv")
@@ -961,7 +980,15 @@ def build_maps_tsv():
         ("TeNam_Play", "Tế Nam", 0, 0),
         ("BacHai_Play", "Bắc Hải Băng Cung", 0, 0),
         ("TayTang_Play", "Tây Tạng", 0, 0),
-        ("ConLon_Play", "Côn Lôn", 0, 0),
+        ("LauLan_Play", "Lâu Lan", 82, -392),
+        ("ConLon_Play", "Côn Lôn", 352, -402),
+        ("ThanhDao_Play", "Thanh Đảo", -289, -253),
+        ("HaiNam_Play", "Hải Nam", 207, -168),
+        ("TeDanHacKyLan_Play", "Đông Thần Điện (Hắc Kỳ Lân)", 150, 100),
+        ("TeDanHuyetKyLan_Play", "Tây Thần Điện (Huyết Kỳ Lân)", 150, 100),
+        ("BaVuongQuyet_Play", "Quyết Bá Vương Động", 174, 28),
+        ("VoTanMaGiao_Play", "Vô Tận Ma Giáo", -67, -49),
+        ("VoTanVoDang_Play", "Vô Tận Võ Đang", 70, -46),
     ]
     out_path = os.path.join(ROMFS_DIR, "maps_vi.tsv")
     with open(out_path, "w", encoding="utf-8", newline="\n") as f:

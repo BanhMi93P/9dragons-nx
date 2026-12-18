@@ -34,6 +34,7 @@ typedef struct {
   uint8_t  is_set;  /* 1 if belongs to a real resonance set */
   uint8_t  gender;  /* 0=none/chung, 1=Nam, 2=Nữ, 3=Nam/Nữ */
   uint8_t  clan;    /* 0=Mọi phái, 1..6=Cái Bang..Ma Giáo */
+  uint8_t  is_new;  /* 1 if imported from 9D Thanh Phong */
 } DbItem;
 
 typedef struct {
@@ -89,7 +90,7 @@ extern DbTitle    *g_db_titles;
 extern int         g_db_title_count;
 extern DbFameTier  g_db_fame[16];
 extern int         g_db_fame_count;
-extern DbMap       g_db_maps[32];
+extern DbMap       g_db_maps[64];
 extern int         g_db_map_count;
 
 void db_load_all(void);

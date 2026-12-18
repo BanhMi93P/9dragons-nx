@@ -70,15 +70,57 @@ typedef struct {
 #define ND_GUARD_TEX2D_ALLOC_0      0xd101c3ffu /* sub sp, sp, #0x70 */
 #define ND_GUARD_TEX2D_ALLOC_1      0xf90013feu /* str x30, [sp, #32] */
 
+/* DestroyWorld Transform-lookup NULL-guard (libunity.so + 0x67bcf0..0x67bd00) */
+#define ND_RVA_DW_QUERY_TRANSFORM   0x0067bcf0u
+#define ND_RVA_DW_QUERY_RET         0x0067bd00u
+#define ND_RVA_GO_QUERY_COMP        0x0058a930u
+#define ND_GUARD_DW_0               0xaa1503e0u /* mov  x0, x21 */
+#define ND_GUARD_DW_1               0xaa1403e1u /* mov  x1, x20 */
+#define ND_GUARD_DW_2               0x97fc3b0eu /* bl   #0x58a930 */
+#define ND_GUARD_DW_3               0xf9403408u /* ldr  x8, [x0, #0x68] */
+#define ND_GUARD_DW_4               0xb5000148u /* cbnz x8, #0x67bd28 */
+
 typedef void     (*fn_tex2d_transfer_read)(void *tex, void *reader);
 typedef void     (*fn_tex2d_alloc_data)(void *tex, uint8_t alloc_pixels);
 typedef uint8_t *(*fn_texbuf_get_ptr)(void *buf, uintptr_t arg0);
+typedef void    *(*fn_go_query_comp)(void *go, void *rtti);
 
-static fn_tex2d_transfer_read g_orig_tex2d_transfer_read = NULL;
-static fn_tex2d_alloc_data    g_fn_tex2d_alloc_data      = NULL;
-static volatile int           g_tex_load_mip_drop        = 0;
-static volatile uint64_t      g_tex_strip_count          = 0;
-static volatile uint64_t      g_tex_strip_saved_bytes    = 0;
+static fn_tex2d_transfer_read g_orig_tex2d_transfer_read  = NULL;
+static fn_tex2d_alloc_data    g_fn_tex2d_alloc_data       = NULL;
+static fn_go_query_comp       g_fn_go_query_comp          = NULL;
+static volatile int           g_tex_load_mip_drop         = 0;
+static volatile uint64_t      g_tex_strip_count           = 0;
+static volatile uint64_t      g_tex_strip_saved_bytes     = 0;
+static volatile uint64_t      g_null_transform_guard_hits = 0;
+uintptr_t                     g_nd_destroy_world_ret __attribute__((used)) = 0;
+
+void *nd_query_transform_father_safe(void *go, void *rtti) __attribute__((used));
+void *nd_query_transform_father_safe(void *go, void *rtti) {
+  void *tr = g_fn_go_query_comp ? g_fn_go_query_comp(go, rtti) : NULL;
+  if (!tr) {
+    __atomic_fetch_add(&g_null_transform_guard_hits, 1ULL, __ATOMIC_RELAXED);
+    return (void *)(uintptr_t)1; /* non-zero -> cbnz x8, 0x67bd28 skips orphan GO */
+  }
+  return *(void **)((uint8_t *)tr + 0x68);
+}
+
+extern void nd_destroy_world_tramp(void);
+__asm__(
+  ".section .text.nd_destroy_world_tramp, \"ax\", @progbits\n"
+  ".align 2\n"
+  ".global nd_destroy_world_tramp\n"
+  ".type nd_destroy_world_tramp, %function\n"
+  "nd_destroy_world_tramp:\n"
+  "  mov  x0, x21\n"
+  "  mov  x1, x20\n"
+  "  bl   nd_query_transform_father_safe\n"
+  "  mov  x8, x0\n"
+  "  adrp x17, g_nd_destroy_world_ret\n"
+  "  ldr  x17, [x17, :lo12:g_nd_destroy_world_ret]\n"
+  "  br   x17\n"
+  ".size nd_destroy_world_tramp, .-nd_destroy_world_tramp\n"
+  ".previous\n"
+);
 
 static uintptr_t g_unity_mod_base  = 0;
 static uintptr_t g_unity_text_base = 0;
@@ -573,6 +615,30 @@ int nd_patches_install(so_module *unity) {
     }
   }
 
+  /* 3c. Defensive NULL-Transform guard inside DestroyWorld (FAR=0x68 prevention) */
+  {
+    uintptr_t dw_va  = mod_base + ND_RVA_DW_QUERY_TRANSFORM;
+    uintptr_t qc_va  = mod_base + ND_RVA_GO_QUERY_COMP;
+    uintptr_t ret_va = mod_base + ND_RVA_DW_QUERY_RET;
+    if (dw_va >= text_base && dw_va + 20 <= text_base + text_size &&
+        qc_va >= text_base && qc_va < text_base + text_size &&
+        *(const uint32_t *)(dw_va + 0)  == ND_GUARD_DW_0 &&
+        *(const uint32_t *)(dw_va + 4)  == ND_GUARD_DW_1 &&
+        *(const uint32_t *)(dw_va + 8)  == ND_GUARD_DW_2 &&
+        *(const uint32_t *)(dw_va + 12) == ND_GUARD_DW_3 &&
+        *(const uint32_t *)(dw_va + 16) == ND_GUARD_DW_4) {
+      g_fn_go_query_comp     = (fn_go_query_comp)qc_va;
+      g_nd_destroy_world_ret = ret_va;
+      hook_arm64(dw_va, (uintptr_t)&nd_destroy_world_tramp);
+      LOGI("patch", "DestroyWorld NULL-Transform guard applied @ +0x%x",
+           (unsigned)(dw_va - mod_base));
+      applied++;
+    } else {
+      LOGW("patch", "DestroyWorld NULL-Transform guard mismatch @ +0x%x",
+           (unsigned)(dw_va - mod_base));
+    }
+  }
+
   /* 4. TimeManager::Update detour */
   {
     NdTarget tg = { "TimeManager::Update", FP_TM_UPDATE,
@@ -656,9 +722,14 @@ void nd_patches_shutdown(void) {
 void nd_unity_log_tex_strip_stats(const char *tag) {
   uint64_t cnt = __atomic_load_n(&g_tex_strip_count, __ATOMIC_RELAXED);
   uint64_t bytes = __atomic_load_n(&g_tex_strip_saved_bytes, __ATOMIC_RELAXED);
+  uint64_t dw_hits = __atomic_load_n(&g_null_transform_guard_hits, __ATOMIC_RELAXED);
   if (cnt > 0 || bytes > 0) {
     LOGI("mem", "Texture2D inline mip-strip (%s): stripped=%llu tex, saved=%llu MB",
          tag ? tag : "?", (unsigned long long)cnt, (unsigned long long)(bytes >> 20));
+  }
+  if (dw_hits > 0) {
+    LOGW("patch", "DestroyWorld NULL-Transform guard prevented %llu crash(es) (%s)",
+         (unsigned long long)dw_hits, tag ? tag : "?");
   }
 }
 

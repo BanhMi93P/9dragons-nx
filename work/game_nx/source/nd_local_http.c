@@ -996,8 +996,10 @@ static const NdDungeonExit k_dungeon_exits[] = {
   { "NgucBangGia_Play",       "BacHai_Play",       184.331, -453.703  },
   { "HoangKimThanh_Play",     "LauLan_Play",      -137.2015,-413.899  },
   { "BaVuongQuyet_Play",      "BaVuongDong_Play", -235.207,  196.091  },
-  { "TeDanHacKyLan_Play",     "DongThanDien_Play", 141.0105,-228.59   },
-  { "TeDanHuyetKyLan_Play",   "TayThanDien_Play",  139.5335,-219.4005 },
+  { "TeDanHacKyLan_Play",     "ConLon_Play",       352.0,   -402.0    },
+  { "TeDanHuyetKyLan_Play",   "ConLon_Play",       352.0,   -402.0    },
+  { "VoTanMaGiao_Play",       "ViemMaSon_Play",      0.0,      0.0    },
+  { "VoTanVoDang_Play",       "VoDang_Play",         0.0,      0.0    },
 };
 
 static const NdDungeonExit k_sinhtu_black_exit = {

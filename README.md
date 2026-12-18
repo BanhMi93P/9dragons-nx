@@ -72,6 +72,18 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 
 ---
 
+## Thay Đổi Phiên Bản v1.0.6
+
+### Game Client (`9dragons_nx.nro` — giữ NACP `1.0.5`)
+- **Map mới — Côn Lôn Sơn (`ConLon_Play`)**: Hoàn thiện địa hình, quái vật, boss, NPC (tên, danh hiệu, icon chức năng, cửa hàng, hội thoại) và 4 điểm dịch chuyển tiêu cục (*Đông Đạo Thiên Đường*, *Thăng Thiên Đường Môn*, *Dược Thôn*, *Bến Đò*).
+- **Sửa lỗi & Ổn định chuyển map**: Sửa lỗi crash khi chuyển map từ Côn Lôn Sơn sang map khác (như Viêm Ma Sơn); bổ sung cơ chế quản lý tải map tổng quát và bảo vệ `DestroyWorld` giúp hạn chế crash khi chuyển cảnh.
+- **Sửa Tiêu Cục Bá Vương Động**: Sửa lỗi *"Di chuyển tiêu cục thất bại."* khi dùng vé di chuyển làng tới Bá Vương Động (tầng 3 và Lối vào Bá Vương Quyết).
+
+### Công Cụ Admin (`9d_admin.nro`) & Save Editor PC (`9D_SaveEditor_PC.exe`)
+- Bổ sung map **Côn Lôn Sơn (`ConLon_Play`)** vào danh sách dịch chuyển và cập nhật dữ liệu vật phẩm mới.
+
+---
+
 ## Thay Đổi Phiên Bản v1.0.5
 
 ### Game Client (`9dragons_nx.nro` — NACP `1.0.5`)
@@ -156,13 +168,14 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 
 ## Hướng Dẫn Cài Đặt (Từ Release)
 
-Tải các file nén mới nhất tại trang [Releases](../../releases) (nếu bạn đã cài đầy đủ gói dữ liệu từ `v1.0.4`, chỉ cần tải thêm `9dragons_nx_v1.0.5_base.zip` để cập nhật bản game/admin mới vì dữ liệu gói `packs_core` và `packs_maps` không thay đổi; gói Save Editor PC là tùy chọn thêm):
-1. `9dragons_nx_v1.0.5_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
-2. `9dragons_nx_v1.0.5_packs_core.zip` — gồm các gói dữ liệu lõi (giao diện, nhân vật, kỹ năng, âm thanh, vật phẩm...).
-3. `9dragons_nx_v1.0.5_packs_maps.zip` — gồm toàn bộ **31 gói map** (gồm 11 map cũ và 20 map mới).
-4. `9dragons_nx_v1.0.5_pc_save_editor.zip` *(tùy chọn)* — công cụ **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) dành cho Windows để chỉnh sửa trực tiếp thư mục `saves/` trên máy tính.
+Tải đầy đủ các file nén tại trang [Releases](../../releases) (gói `packs_maps` được chia thành 2 phần để đáp ứng giới hạn `2 GiB` mỗi file của GitHub Releases; gói Save Editor PC là tùy chọn thêm):
+1. `9dragons_nx_v1.0.6_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
+2. `9dragons_nx_v1.0.6_packs_core.zip` — gồm `maps.json` và toàn bộ các gói dữ liệu lõi (giao diện, nhân vật, kỹ năng, âm thanh, vật phẩm...).
+3. `9dragons_nx_v1.0.6_packs_maps_part1.zip` — bộ gói map phần 1.
+4. `9dragons_nx_v1.0.6_packs_maps_part2.zip` — bộ gói map phần 2 (cùng phần 1 tạo thành đủ **39 gói map**, gồm cả map mới **Côn Lôn Sơn**).
+5. `9dragons_nx_v1.0.6_pc_save_editor.zip` *(tùy chọn)* — công cụ **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) dành cho Windows để chỉnh sửa trực tiếp thư mục `saves/` trên máy tính.
 
-Giải nén các gói Switch (`base`, `packs_core`, `packs_maps`) vào **thư mục gốc của thẻ nhớ Switch (`sdmc:/`)**, chọn ghi đè/gộp thư mục khi được hỏi để có cấu trúc như sau:
+Giải nén toàn bộ các gói Switch (`base`, `packs_core`, `packs_maps_part1`, `packs_maps_part2`) vào **thư mục gốc của thẻ nhớ Switch (`sdmc:/`)**, chọn ghi đè/gộp thư mục khi được hỏi để có cấu trúc như sau:
 
 ```text
 sdmc:/
