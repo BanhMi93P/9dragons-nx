@@ -4,6 +4,7 @@
 #include "nd_input.h"
 #include "nd_local_http.h"
 #include "nd_patches.h"
+#include "nd_pet.h"
 #include "nd_vidcal.h"
 #include "config.h"
 #include "debug_log.h"
@@ -45,6 +46,7 @@ typedef void  (*fn_il2cpp_field_static_get_value)(void *field, void *value);
 typedef void  (*fn_il2cpp_field_static_set_value)(void *field, void *value);
 typedef void *(*fn_il2cpp_string_new)(const char *str);
 typedef void *(*fn_il2cpp_runtime_invoke)(void *method, void *obj, void **params, void **exc);
+typedef void *(*fn_il2cpp_object_unbox)(void *obj);
 typedef void  (*fn_il2cpp_runtime_class_init)(void *klass);
 typedef void *(*fn_il2cpp_class_get_type)(void *klass);
 typedef void *(*fn_il2cpp_type_get_object)(void *type);
@@ -83,6 +85,7 @@ static struct {
   fn_il2cpp_field_static_set_value      field_static_set_value;
   fn_il2cpp_string_new                  string_new;
   fn_il2cpp_runtime_invoke              runtime_invoke;
+  fn_il2cpp_object_unbox                object_unbox;
   fn_il2cpp_runtime_class_init          runtime_class_init;
   fn_il2cpp_class_get_type              class_get_type;
   fn_il2cpp_type_get_object             type_get_object;
@@ -241,21 +244,34 @@ static void hk_input_mousePosition_Injected(NdV3 *ret) {
   }
 }
 static int32_t hk_input_get_touchCount(void) {
-  return nd_input_touch_count();
+  if (nd_pet_ui_is_open()) return 0;
+  int32_t c = nd_input_touch_count();
+  if (c == 1) {
+    NdUnityTouch t;
+    if (nd_input_get_touch(0, &t) && nd_pet_should_block_touch(t.pos_x, t.pos_y))
+      return 0;
+  }
+  return c;
 }
 static NdUnityTouch hk_input_GetTouch(int32_t index) {
   NdUnityTouch t;
   memset(&t, 0, sizeof(t));
+  if (nd_pet_ui_is_open()) return t;
   nd_input_get_touch(index, &t);
   return t;
 }
 static void hk_input_GetTouch_Injected(int32_t index, NdUnityTouch *ret) {
-  if (ret) nd_input_get_touch(index, ret);
+  if (!ret) return;
+  if (nd_pet_ui_is_open()) {
+    memset(ret, 0, sizeof(*ret));
+    return;
+  }
+  nd_input_get_touch(index, ret);
 }
 static int nd_npc_dialog_is_open(void);
 
 static float hk_input_GetAxisRaw(void *axis_str) {
-  if (nd_npc_dialog_is_open()) return 0.0f;
+  if (nd_npc_dialog_is_open() || nd_pet_ui_is_open()) return 0.0f;
   char buf[32];
   il2cpp_str_to_utf8(axis_str, buf, sizeof(buf));
   float lx = 0.0f, ly = 0.0f;
@@ -331,7 +347,9 @@ static void hk_vd_handle_touch_look(void *self, void *mi) {
   uint8_t *base = (uint8_t *)self;
   if (g_vd_cam_ready && *(const uint8_t *)(base + g_vd_off_ext_cam) != 0) return;
 
-  nd_handle_switch_hotkeys(self);
+  nd_pet_tick(self, nd_npc_dialog_is_open());
+  if (!nd_pet_ui_is_open())
+    nd_handle_switch_hotkeys(self);
 
   if (!g_vd_cam_ready) return;
 
@@ -465,19 +483,131 @@ static fn_roll_mob  g_orig_roll_mob    = NULL;
 static fn_mobdb_get g_fn_mobdb_get     = NULL;
 static size_t       g_mobrec_off_rank  = 0;
 
+static uint32_t g_loot_rng_state = 0;
+static uint32_t nd_loot_rand(uint32_t seed_hint) {
+  if (!g_loot_rng_state) {
+    g_loot_rng_state = (uint32_t)armGetSystemTick() ^ (seed_hint * 2654435761u) ^ 0x9E3779B9u;
+    if (!g_loot_rng_state) g_loot_rng_state = 0xA5A5A5A5u;
+  }
+  uint32_t x = g_loot_rng_state;
+  x ^= x << 13;
+  x ^= x >> 17;
+  x ^= x << 5;
+  g_loot_rng_state = x;
+  return x;
+}
+
+static void nd_loot_append_item(void *list, const char *cat, int32_t item_id, int32_t qty, const char *name_vn) {
+  if (!list || !cat || !name_vn || !g_acs_img_cached || !g_il2cpp.class_from_name ||
+      !g_il2cpp.class_get_field_from_name || !g_il2cpp.field_get_offset ||
+      !g_il2cpp.class_value_size || !g_il2cpp.object_get_class ||
+      !g_il2cpp.class_get_method_from_name || !g_il2cpp.runtime_invoke ||
+      !g_il2cpp.string_new)
+    return;
+
+  static int     s_lr_state = 0; /* 0=uninit, 1=ok, -1=bad */
+  static size_t  s_off_kind = 0, s_off_cat = 0, s_off_id = 0, s_off_qty = 0;
+  static size_t  s_off_rec = 0, s_off_okind = 0, s_off_gold = 0, s_off_name = 0;
+  static int32_t s_lr_size = 0;
+  static void   *s_m_add = NULL;
+  static void   *s_list_cls = NULL;
+
+  if (s_lr_state == 0) {
+    void *lr_cls = g_il2cpp.class_from_name(g_acs_img_cached, "NineD.Items", "LootResult");
+    if (!lr_cls) { s_lr_state = -1; return; }
+    uint32_t align = 0;
+    s_lr_size = g_il2cpp.class_value_size(lr_cls, &align);
+    if (s_lr_size <= 0 || s_lr_size > 96) {
+      LOGW("il2cpp", "LootResult unexpected value size=%d (max 96)", s_lr_size);
+      s_lr_state = -1;
+      return;
+    }
+    void *f_kind  = g_il2cpp.class_get_field_from_name(lr_cls, "kind");
+    void *f_cat   = g_il2cpp.class_get_field_from_name(lr_cls, "category");
+    void *f_id    = g_il2cpp.class_get_field_from_name(lr_cls, "id");
+    void *f_qty   = g_il2cpp.class_get_field_from_name(lr_cls, "qty");
+    void *f_rec   = g_il2cpp.class_get_field_from_name(lr_cls, "rec");
+    void *f_okind = g_il2cpp.class_get_field_from_name(lr_cls, "okind");
+    void *f_gold  = g_il2cpp.class_get_field_from_name(lr_cls, "gold");
+    void *f_name  = g_il2cpp.class_get_field_from_name(lr_cls, "nameVn");
+    if (!f_kind || !f_cat || !f_id || !f_qty || !f_name) {
+      LOGW("il2cpp", "LootResult missing required fields");
+      s_lr_state = -1;
+      return;
+    }
+    s_off_kind  = g_il2cpp.field_get_offset(f_kind)  - 0x10;
+    s_off_cat   = g_il2cpp.field_get_offset(f_cat)   - 0x10;
+    s_off_id    = g_il2cpp.field_get_offset(f_id)    - 0x10;
+    s_off_qty   = g_il2cpp.field_get_offset(f_qty)   - 0x10;
+    if (f_rec)   s_off_rec   = g_il2cpp.field_get_offset(f_rec)   - 0x10;
+    if (f_okind) s_off_okind = g_il2cpp.field_get_offset(f_okind) - 0x10;
+    if (f_gold)  s_off_gold  = g_il2cpp.field_get_offset(f_gold)  - 0x10;
+    s_off_name  = g_il2cpp.field_get_offset(f_name)  - 0x10;
+    if (s_off_kind + 4 > (size_t)s_lr_size || s_off_cat + 8 > (size_t)s_lr_size ||
+        s_off_id + 4 > (size_t)s_lr_size || s_off_qty + 4 > (size_t)s_lr_size ||
+        s_off_name + 8 > (size_t)s_lr_size) {
+      LOGW("il2cpp", "LootResult field offsets out of range (size=%d)", s_lr_size);
+      s_lr_state = -1;
+      return;
+    }
+    s_lr_state = 1;
+    LOGI("il2cpp", "LootResult layout OK: size=%d kind=%zu cat=%zu id=%zu qty=%zu name=%zu",
+         s_lr_size, s_off_kind, s_off_cat, s_off_id, s_off_qty, s_off_name);
+  }
+  if (s_lr_state < 0) return;
+
+  void *lcls = g_il2cpp.object_get_class(list);
+  if (!lcls) return;
+  if (!s_m_add || s_list_cls != lcls) {
+    s_m_add = g_il2cpp.class_get_method_from_name(lcls, "Add", 1);
+    s_list_cls = lcls;
+  }
+  if (!s_m_add) return;
+
+  uint8_t buf[96];
+  memset(buf, 0, sizeof(buf));
+  *(int32_t *)(buf + s_off_kind) = 0; /* LootKind.Item */
+  *(void **)(buf + s_off_cat)    = g_il2cpp.string_new(cat);
+  *(int32_t *)(buf + s_off_id)   = item_id;
+  *(int32_t *)(buf + s_off_qty)  = qty;
+  if (s_off_rec)   *(int32_t *)(buf + s_off_rec)   = 0;
+  if (s_off_okind) *(int32_t *)(buf + s_off_okind) = 0;
+  if (s_off_gold)  *(int64_t *)(buf + s_off_gold)  = 0;
+  *(void **)(buf + s_off_name)   = g_il2cpp.string_new(name_vn);
+
+  void *args[1] = { buf };
+  void *exc = NULL;
+  g_il2cpp.runtime_invoke(s_m_add, list, args, &exc);
+  if (exc) LOGW("il2cpp", "nd_loot_append_item(%s:%d) threw exception", cat, item_id);
+}
+
 static void *hk_roll_mob(int32_t mobId, int32_t mobLevel, int32_t killerLevel,
                          void *rng, int32_t goldBonus, int32_t itemBonusPct, void *mi) {
+  int32_t rank = 0;
+  if (g_fn_mobdb_get && g_mobrec_off_rank > 0) {
+    void *rec = g_fn_mobdb_get(mobId, NULL);
+    if (rec) rank = *(const int32_t *)((const uint8_t *)rec + g_mobrec_off_rank);
+  }
   goldBonus += (g_nd_mod_rates.gold_drop_pct - 100);
   int32_t extra = (g_nd_mod_rates.drop_rate_pct - 100);
-  if (g_nd_mod_rates.boss_drop_pct > 100 && g_fn_mobdb_get && g_mobrec_off_rank > 0) {
-    void *rec = g_fn_mobdb_get(mobId, NULL);
-    if (rec) {
-      int32_t rank = *(const int32_t *)((const uint8_t *)rec + g_mobrec_off_rank);
-      if (rank >= 2) extra += (g_nd_mod_rates.boss_drop_pct - 100);
+  if (g_nd_mod_rates.boss_drop_pct > 100 && rank >= 2)
+    extra += (g_nd_mod_rates.boss_drop_pct - 100);
+  itemBonusPct += extra;
+  void *list = g_orig_roll_mob ? g_orig_roll_mob(mobId, mobLevel, killerLevel, rng, goldBonus, itemBonusPct, mi) : NULL;
+  if (list) {
+    uint32_t r1 = nd_loot_rand((uint32_t)mobId) % 100u;
+    uint32_t r2 = nd_loot_rand((uint32_t)mobId ^ 0x55aa55aau) % 100u;
+    if (rank >= 2) {
+      /* Boss/Named: 100% 3x Hồn năng, 50% 1x Hồn Năng Cầu */
+      nd_loot_append_item(list, "Potion", 451, 3, "Hồn năng");
+      if (r2 < 50u) nd_loot_append_item(list, "Resource", 2529, 1, "Hồn Năng Cầu");
+    } else {
+      /* Normal mob: 25% 1x Hồn năng, 4% 1x Hồn Năng Cầu */
+      if (r1 < 25u) nd_loot_append_item(list, "Potion", 451, 1, "Hồn năng");
+      if (r2 < 4u)  nd_loot_append_item(list, "Resource", 2529, 1, "Hồn Năng Cầu");
     }
   }
-  itemBonusPct += extra;
-  return g_orig_roll_mob ? g_orig_roll_mob(mobId, mobLevel, killerLevel, rng, goldBonus, itemBonusPct, mi) : NULL;
+  return list;
 }
 
 static int32_t hk_refine_with_bonus(int32_t p, int32_t bonus, void *mi) {
@@ -507,6 +637,7 @@ static int32_t hk_cloth_roll(void *rng, void *it, int32_t branch, uint8_t protec
   return g_orig_cloth_roll ? g_orig_cloth_roll(rng, it, branch, protect, mi) : 0;
 }
 
+static void *g_wrfx_aura_gc = NULL;
 typedef int32_t (*fn_state_i32)(void *self, void *mi);
 typedef uint8_t (*fn_state_u8)(void *self, void *mi);
 static fn_state_i32 g_fn_state_move_pct = NULL;
@@ -518,9 +649,11 @@ static float hk_state_move_speed_factor(void *self, void *mi) {
   int32_t pct = g_fn_state_move_pct(self, NULL);
   float f = (float)pct / 100.0f + 1.0f;
   if (f < 0.0f) f = 1.0f;
-  if (g_nd_mod_rates.move_speed_pct != 100) {
-    uint8_t is_mob = g_fn_state_is_mob ? g_fn_state_is_mob(self, NULL) : 0;
-    if (!is_mob) f *= (float)g_nd_mod_rates.move_speed_pct / 100.0f;
+  uint8_t is_mob = g_fn_state_is_mob ? g_fn_state_is_mob(self, NULL) : 0;
+  if (!is_mob) {
+    if (g_nd_mod_rates.move_speed_pct != 100)
+      f *= (float)g_nd_mod_rates.move_speed_pct / 100.0f;
+    f *= nd_pet_get_move_speed_mul();
   }
   return f;
 }
@@ -612,17 +745,47 @@ static void nd_patch_autohunt_radius(void *acs_img) {
   LOGI("il2cpp", "AutoHunt.Radius patched %d/8 code sites (20.0 -> 28.0 m, leash 23.0 -> 31.0 m)", ok);
 }
 
+static float s_pet_exp_mul  = 1.0f;
+static float s_pet_drop_mul = 1.0f;
+
+static void nd_pet_set_exp_boost(float mult) {
+  if (mult < 1.0f) mult = 1.0f;
+  if (mult > 4.0f) mult = 4.0f;
+  s_pet_exp_mul = mult;
+  if (!g_acs_img_cached) return;
+  set_static_f32(g_acs_img_cached, "NineD.GameCore", "CombatRuntime", "GmExpMul",
+                 ((float)g_nd_mod_rates.monster_exp_pct / 100.0f) * s_pet_exp_mul);
+  set_static_f32(g_acs_img_cached, "NineD.GameCore", "CombatRuntime", "GmSkillExpMul",
+                 ((float)g_nd_mod_rates.skill_exp_pct / 100.0f) * s_pet_exp_mul);
+  LOGI("pet", "EXP boost updated: x%.2f (mob=%.2fx skill=%.2fx)",
+       (double)s_pet_exp_mul,
+       (double)(((float)g_nd_mod_rates.monster_exp_pct / 100.0f) * s_pet_exp_mul),
+       (double)(((float)g_nd_mod_rates.skill_exp_pct / 100.0f) * s_pet_exp_mul));
+}
+
+static void nd_pet_set_drop_boost(float mult) {
+  if (mult < 1.0f) mult = 1.0f;
+  if (mult > 4.0f) mult = 4.0f;
+  s_pet_drop_mul = mult;
+  if (!g_acs_img_cached) return;
+  set_static_f32(g_acs_img_cached, "NineD.GameCore", "CombatRuntime", "GmDropMul",
+                 ((float)g_nd_mod_rates.drop_rate_pct / 100.0f) * s_pet_drop_mul);
+  LOGI("pet", "Drop boost updated: x%.2f (drop=%.2fx)",
+       (double)s_pet_drop_mul,
+       (double)(((float)g_nd_mod_rates.drop_rate_pct / 100.0f) * s_pet_drop_mul));
+}
+
 static void nd_apply_static_mod_rates(void *acs_img) {
   if (!acs_img) return;
   nd_patch_autohunt_radius(acs_img);
   set_static_u8(acs_img, "NineD.GameCore", "CombatRuntime", "GmMaxDamage",
                 g_nd_mod_rates.gm_max_damage ? 1 : 0);
   set_static_f32(acs_img, "NineD.GameCore", "CombatRuntime", "GmExpMul",
-                 (float)g_nd_mod_rates.monster_exp_pct / 100.0f);
+                 ((float)g_nd_mod_rates.monster_exp_pct / 100.0f) * s_pet_exp_mul);
   set_static_f32(acs_img, "NineD.GameCore", "CombatRuntime", "GmSkillExpMul",
-                 (float)g_nd_mod_rates.skill_exp_pct / 100.0f);
+                 ((float)g_nd_mod_rates.skill_exp_pct / 100.0f) * s_pet_exp_mul);
   set_static_f32(acs_img, "NineD.GameCore", "CombatRuntime", "GmDropMul",
-                 (float)g_nd_mod_rates.drop_rate_pct / 100.0f);
+                 ((float)g_nd_mod_rates.drop_rate_pct / 100.0f) * s_pet_drop_mul);
   {
     int32_t exp_rate_i32 = 1;
     set_static_raw(acs_img, "NineD.Skills", "SkillExp", "ExpRate", &exp_rate_i32);
@@ -634,13 +797,13 @@ static void nd_apply_static_mod_rates(void *acs_img) {
                 g_nd_mod_rates.gm_lock_hp_mp ? 1 : 0);
   set_static_u8(acs_img, "NineD.GameCore", "TitleBook", "GmNoCooldown",
                 (g_nd_mod_rates.title_no_cooldown || g_nd_mod_rates.gm_no_cooldown) ? 1 : 0);
-  LOGI("il2cpp", "Applied mod rates: exp=%d%% sk=%d%% drop=%d%% bossDrop=%d%% bossSec=%d refine=%d%% gm=%d god=%d lock=%d maxDmg=%d spd=%d%%",
+  LOGI("il2cpp", "Applied mod rates: exp=%d%% sk=%d%% drop=%d%% bossDrop=%d%% bossSec=%d refine=%d%% gm=%d god=%d lock=%d maxDmg=%d spd=%d%% noTox=%d",
        g_nd_mod_rates.monster_exp_pct, g_nd_mod_rates.skill_exp_pct,
        g_nd_mod_rates.drop_rate_pct, g_nd_mod_rates.boss_drop_pct,
        g_nd_mod_rates.boss_respawn_sec, g_nd_mod_rates.weapon_refine_rate_pct,
        g_nd_mod_rates.enable_gm_panel, g_nd_mod_rates.gm_god_mode,
        g_nd_mod_rates.gm_lock_hp_mp, g_nd_mod_rates.gm_max_damage,
-       g_nd_mod_rates.move_speed_pct);
+       g_nd_mod_rates.move_speed_pct, g_nd_mod_rates.no_elixir_tox);
 }
 
 /* ---- MobileHud lifecycle + DeviceStatusBar restore ---- */
@@ -661,6 +824,7 @@ static void hk_hud_build_joystick(void *self, void *mi) {
   if (!root) return;
   g_orig_dsb_build(root, (NdV2){ 175.0f, 20.0f }, NULL);
   LOGI("il2cpp", "DeviceStatusBar.Build invoked from BuildJoystick (root=%p)", root);
+  nd_pet_on_hud_built(root);
   if (!g_post_scene_purged) {
     g_post_scene_purged = 1;
     nd_il2cpp_purge_scene_memory("PostSceneHud");
@@ -668,8 +832,10 @@ static void hk_hud_build_joystick(void *self, void *mi) {
 }
 
 static void hk_hud_on_destroy(void *self, void *mi) {
-  if (self && self == g_mobile_hud_inst)
+  if (self && self == g_mobile_hud_inst) {
+    nd_pet_on_hud_destroy();
     g_mobile_hud_inst = NULL;
+  }
   if (g_orig_hud_on_destroy)
     g_orig_hud_on_destroy(self, mi);
 }
@@ -826,7 +992,7 @@ static void nd_classify_scene_load(const char *scene_name,
   unsigned oc_l = 0, oc_p = 0, oc_o = 0;
   nd_oc_get_stats(&oc_l, &oc_p, &oc_o);
 
-  if (g_last_loaded_scene_heavy || gpua >= 160u || nv_mb >= 220u || oc_l >= 650u) {
+  if (g_last_loaded_scene_heavy || gpua >= 240u || nv_mb >= 360u || oc_l >= 720u) {
     full_reclaim = 1;
     if (drain < 6) drain = 6;
   }
@@ -879,6 +1045,11 @@ static uint8_t hk_ls_movenext(void *self, void *mi) {
       unsigned bundle_mb = 0;
       nd_classify_scene_load(tname, &want_mip, &full_reclaim, &drain_frames, &bundle_mb);
       if (self != g_ls_pre_unloaded_coro) {
+        if (g_wrfx_aura_gc && g_il2cpp.gchandle_free) {
+          g_il2cpp.gchandle_free(g_wrfx_aura_gc);
+          g_wrfx_aura_gc = NULL;
+        }
+        nd_pet_on_scene_teardown();
         int prev_heavy         = g_last_loaded_scene_heavy;
         g_ls_pre_unloaded_coro = self;
         g_ls_pre_drain_frames  = drain_frames;
@@ -912,7 +1083,12 @@ static uint8_t hk_ls_movenext(void *self, void *mi) {
         nd_clear_runtime_assets_cache();
         nd_unity_set_global_mipmap_limit(want_mip);
         nd_run_gc_collect();
-        nd_reclaim_io_caches(full_reclaim ? (size_t)-1 : 0);
+        {
+          size_t reclaim_mb = 0;
+          if (full_reclaim)
+            reclaim_mb = (want_mip >= 2 || bundle_mb >= 220u) ? (size_t)-1 : 270u;
+          nd_reclaim_io_caches(reclaim_mb);
+        }
         unsigned gpua = cp_gpua_live_mb();
         unsigned nv_bo = 0, nv_pbo = 0, nv_mb = 0;
         cp_nvmap_stats(&nv_bo, &nv_pbo, &nv_mb);
@@ -945,7 +1121,7 @@ static uint8_t hk_ls_movenext(void *self, void *mi) {
         g_last_loaded_scene_heavy = (want_mip > 0 || bundle_mb >= 65u) ? 1 : 0;
         nd_unity_set_global_mipmap_limit(want_mip);
         nd_run_gc_collect();
-        nd_reclaim_io_caches(full_reclaim ? (size_t)-1 : 0);
+        nd_reclaim_io_caches((full_reclaim && (want_mip >= 2 || bundle_mb >= 220u)) ? (size_t)-1 : 0);
         LOGI("mem", "Pre-load complete for '%s' (bundle=%uMB mipLimit=%d reclaim=%d) -> starting MapPacks.Ensure / LoadSceneAsync",
              tname[0] ? tname : "?", bundle_mb, want_mip, full_reclaim);
       }
@@ -1010,6 +1186,11 @@ static fn_v_p   g_fn_sr_vankhi_press    = NULL; /* NineD.Skills.SkillRuntime.Van
 static fn_v_p   g_fn_mh_basic_attack    = NULL; /* NineD.UI.MobileHud.BasicAttackPress() */
 static fn_v_p   g_fn_mh_talk_press      = NULL; /* NineD.UI.MobileHud.TalkPress() */
 static fn_p_pp  g_fn_mh_next_enemy      = NULL; /* NineD.UI.MobileHud.NextEnemy(Combatant) */
+static fn_u8_pp g_fn_mh_is_enemy        = NULL; /* NineD.UI.MobileHud.IsEnemy(Combatant) */
+static fn_p_p   g_fn_sr_get_sel_combo   = NULL; /* NineD.Skills.SkillRuntime.get_SelectedCombo() */
+static fn_u8_pp g_fn_sr_attack_combo    = NULL; /* NineD.Skills.SkillRuntime.AttackWithSelectedCombo(Combatant) */
+static fn_v_0   g_fn_gs_target          = NULL; /* NineD.Audio.GameSounds.Target() */
+static size_t   g_sr_off_cur_target     = 0;    /* SkillRuntime.CurrentTarget */
 static fn_u8_pp g_fn_gi_may_pick        = NULL; /* NineD.Items.GroundItem.MayPick(GameObject) */
 static fn_v_pp  g_fn_gi_use             = NULL; /* NineD.Items.GroundItem.Use(GameObject) */
 static fn_p_p   g_fn_comp_get_tr        = NULL; /* UnityEngine.Component.get_transform() */
@@ -1167,8 +1348,30 @@ static void nd_handle_context_action_a(void *vd_ctrl) {
     g_fn_mh_talk_press(hud, NULL);
   } else if (best_item && best_item_d <= best_mob_d) {
     g_fn_gi_use(best_item, player_go, NULL);
-  } else if (hud && g_fn_mh_basic_attack) {
-    g_fn_mh_basic_attack(hud, NULL);
+  } else {
+    void *skills = (g_vd_off_skills > 0) ? *(void **)((uint8_t *)vd_ctrl + g_vd_off_skills) : NULL;
+    if (skills && g_fn_obj_alive && !g_fn_obj_alive(skills, NULL)) skills = NULL;
+    void *sel_combo = (skills && g_fn_sr_get_sel_combo && g_fn_sr_attack_combo)
+                        ? g_fn_sr_get_sel_combo(skills, NULL)
+                        : NULL;
+    if (sel_combo) {
+      void *tgt = (g_sr_off_cur_target > 0)
+                    ? *(void **)((uint8_t *)skills + g_sr_off_cur_target)
+                    : NULL;
+      int valid = (tgt != NULL) && (!hud || !g_fn_mh_is_enemy || g_fn_mh_is_enemy(hud, tgt, NULL));
+      if (!valid && hud && g_fn_mh_next_enemy) {
+        tgt = g_fn_mh_next_enemy(hud, NULL, NULL);
+        if (tgt) {
+          if (g_fn_gs_target) g_fn_gs_target(NULL);
+          if (g_sr_off_cur_target > 0)
+            *(void **)((uint8_t *)skills + g_sr_off_cur_target) = tgt;
+        }
+      }
+      if (tgt) g_fn_sr_attack_combo(skills, tgt, NULL);
+      return;
+    }
+    if (hud && g_fn_mh_basic_attack)
+      g_fn_mh_basic_attack(hud, NULL);
   }
 }
 
@@ -1428,6 +1631,8 @@ static void hk_pp_SetInt(void *key_str, int32_t val) {
 static int32_t hk_pp_GetInt_2(void *key_str, int32_t def_val) {
   char k[256];
   il2cpp_str_to_utf8(key_str, k, sizeof(k));
+  if (g_nd_debug_cfg.post_fx >= 0 && strcmp(k, "9d_postfx") == 0)
+    return g_nd_debug_cfg.post_fx ? 1 : 0;
   const char *v = k[0] ? nx_prefs_get(k) : NULL;
   int32_t r = v ? (int32_t)strtoll(v, NULL, 10) : def_val;
   if (g_pp_log < 30 && k[0] && !pp_key_sensitive(k)) {
@@ -2804,10 +3009,25 @@ static uint8_t hk_potion_use(void *items, void *cb, int32_t slot, void *msg, voi
   return ok;
 }
 
+static int nd_try_use_kylan_book(void *items, void *cb, int32_t slot, void *cat, int32_t id);
+
+static int nd_is_special_skill_book(int32_t id) {
+  return (id >= 399 && id <= 405) || (id >= 420 && id <= 431) ||
+         id == 484 || id == 485 || (id >= 501 && id <= 535);
+}
+
 static uint8_t hk_book_use(void *items, void *cb, int32_t slot, void *msg, void *mi) {
   void *cat = NULL;
   int32_t id = 0;
   int has_item = nd_peek_bag_slot(items, slot, &cat, &id);
+  if (has_item && nd_is_special_skill_book(id)) {
+    int kr = nd_try_use_kylan_book(items, cb, slot, cat, id);
+    if (kr >= 0) {
+      if (kr > 0 && g_fn_item_cd_used)
+        g_fn_item_cd_used(cat, id, NULL);
+      return (uint8_t)(kr > 0 ? 1 : 0);
+    }
+  }
   uint8_t ok = g_orig_book_use ? g_orig_book_use(items, cb, slot, msg, mi) : 0;
   if (ok && has_item && g_fn_item_cd_used)
     g_fn_item_cd_used(cat, id, NULL);
@@ -2949,6 +3169,8 @@ static float hk_sr_after_fill(void *self, void *mi) {
   return 1.0f - (dt / vis_len);
 }
 
+typedef void   *(*fn_p_p)(void *a, void *mi);
+static fn_p_p              g_fn_cb_get_stats       = NULL;
 static fn_elixir_begin     g_orig_elixir_begin     = NULL;
 static fn_elixir_use       g_fn_elixir_use         = NULL;
 static fn_elixir_on_result g_fn_elixir_on_result   = NULL;
@@ -2957,6 +3179,14 @@ static void               *g_cb_type_obj           = NULL;
 static void               *g_elixir_msg_gchandle   = NULL;
 static int                 g_elixir_use_in_flight  = 0;
 static int32_t             g_elixir_last_eod       = 0;
+static void               *g_m_elixir_use          = NULL;
+static size_t              g_cs_off_elixir_tox     = 0;
+
+static void hk_elixir_decay_zero(void *st, void *mi) {
+  (void)mi;
+  if (st && g_cs_off_elixir_tox > 0)
+    *(int32_t *)((uint8_t *)st + g_cs_off_elixir_tox) = 0;
+}
 
 static void *hk_elixir_use_e(int32_t id, void *mi) {
   (void)mi;
@@ -2983,7 +3213,8 @@ static uint8_t hk_zone_use_elixir(int32_t bagSlot, int32_t itemId, void *mi) {
     return 0;
 
   void *player_go = NULL;
-  if (g_vd_last_ctrl && g_fn_comp_get_go)
+  if (g_vd_last_ctrl && g_fn_comp_get_go &&
+      (!g_fn_obj_alive || g_fn_obj_alive(g_vd_last_ctrl, NULL)))
     player_go = g_fn_comp_get_go(g_vd_last_ctrl, NULL);
   if (!player_go && g_fn_go_find_tag && g_il2cpp.string_new)
     player_go = g_fn_go_find_tag(g_il2cpp.string_new("Player"), NULL);
@@ -2999,8 +3230,39 @@ static uint8_t hk_zone_use_elixir(int32_t bagSlot, int32_t itemId, void *mi) {
                 ? g_il2cpp.gchandle_get_target(g_elixir_msg_gchandle) : NULL;
   g_elixir_use_in_flight = 1;
   g_elixir_last_eod = 0;
-  uint8_t ok = g_fn_elixir_use(pi, cb, bagSlot, msg, NULL);
+  uint8_t ok = 0;
+  if (g_m_elixir_use && g_il2cpp.runtime_invoke) {
+    void *args[4] = { pi, cb, &bagSlot, msg };
+    void *exc = NULL;
+    void *ret = g_il2cpp.runtime_invoke(g_m_elixir_use, NULL, args, &exc);
+    if (exc) {
+      const char *ename = "?";
+      if (g_il2cpp.object_get_class && g_il2cpp.class_get_name) {
+        void *ek = g_il2cpp.object_get_class(exc);
+        if (ek) {
+          const char *n = g_il2cpp.class_get_name(ek);
+          if (n) ename = n;
+        }
+      }
+      LOGE("il2cpp", "Offline ElixirDrink caught managed exception: %s (slot=%d item=%d)",
+           ename, bagSlot, itemId);
+      ok = 0;
+    } else if (ret) {
+      uint8_t *bp = g_il2cpp.object_unbox
+                      ? (uint8_t *)g_il2cpp.object_unbox(ret)
+                      : ((uint8_t *)ret + 16);
+      ok = bp ? *bp : 0;
+    }
+  } else {
+    ok = g_fn_elixir_use(pi, cb, bagSlot, msg, NULL);
+  }
   g_elixir_use_in_flight = 0;
+
+  if (ok && g_nd_mod_rates.no_elixir_tox && g_cs_off_elixir_tox > 0 && g_fn_cb_get_stats) {
+    void *st = g_fn_cb_get_stats(cb, NULL);
+    if (st)
+      *(int32_t *)((uint8_t *)st + g_cs_off_elixir_tox) = 0;
+  }
 
   int32_t eod = g_elixir_last_eod;
   if (ok) {
@@ -3033,7 +3295,6 @@ typedef uint8_t (*fn_skill_exp_add)(int32_t id, int32_t cnt, int32_t lv, int32_t
 typedef void   *(*fn_hhd_res)(uint8_t code, int32_t val, void *done, void *mi);
 typedef void   *(*fn_ct_res)(uint8_t act, uint8_t code, int32_t sec, int32_t val, void *mi);
 typedef uint8_t (*fn_rc_is)(void *cat, int32_t id, void *mi);
-typedef void   *(*fn_p_p)(void *a, void *mi);
 typedef void    (*fn_v_pii)(void *self, int32_t a, int32_t b, void *mi);
 typedef void    (*fn_v_pi)(void *self, int32_t a, void *mi);
 typedef uint8_t (*fn_u8_p)(void *p, void *mi);
@@ -3044,7 +3305,6 @@ typedef void    (*fn_v_pu8_s)(void *p, uint8_t v, void *mi);
 typedef int32_t (*fn_cb_i32_p)(void *self, void *mi);
 typedef void    (*fn_mbox_v_pp)(void *a, void *b, void *mi);
 static fn_u8_p      g_fn_cb_is_mob         = NULL;
-static fn_p_p       g_fn_cb_get_stats      = NULL;
 static fn_cb_i32_p  g_fn_cb_get_hp         = NULL;
 static fn_v_pii     g_fn_inv_remove        = NULL;
 static fn_v_p       g_fn_gm_sys            = NULL;
@@ -3052,6 +3312,734 @@ static fn_mbox_v_pp g_fn_mbox_ok           = NULL;
 static fn_v_p       g_fn_gw_msg            = NULL;
 static fn_str_i32   g_fn_gw_skill_name     = NULL;
 static void        *g_cached_player_cb     = NULL;
+
+/* ---- Weapon refine VFX clamp (>20), WeaponSkill clamp (>17), and offline Ky Lan Books (420..431) ---- */
+typedef int32_t (*fn_refine_vfx_id)(int32_t b1, int32_t type, int32_t level, void *nodes_out, void *mi);
+typedef int32_t (*fn_ws_level_at)(int32_t rank, int32_t enchant, void *mi);
+typedef int32_t (*fn_ws_rank_of)(void *cat, int32_t id, int32_t rec, void *mi);
+typedef uint8_t (*fn_book_knows)(int32_t skillId, void *mi);
+typedef void    (*fn_npc_grant_skill)(int32_t id, int32_t step, void *mi);
+typedef void    (*fn_item_use_snd)(void *cat, int32_t id, void *mi);
+
+static fn_refine_vfx_id   g_orig_refine_vfx_id  = NULL;
+static fn_ws_level_at     g_orig_ws_level_at    = NULL;
+static fn_ws_rank_of      g_orig_ws_rank_of     = NULL;
+static fn_book_knows      g_fn_book_knows       = NULL;
+static fn_npc_grant_skill g_fn_npc_grant_skill  = NULL;
+static fn_item_use_snd    g_fn_item_use_snd     = NULL;
+
+typedef int32_t (*fn_refine_dmg_bonus)(uint8_t chi, int32_t recMax, int32_t level, void *mi);
+typedef void   *(*fn_weap_refine_spawn)(void *body, int32_t id, int32_t level, uint8_t female, void *mi);
+typedef void   *(*fn_cloth_refine_gids)(int32_t b1, int32_t level, uint8_t female, void *mi);
+static fn_refine_dmg_bonus  g_orig_refine_dmg_bonus  = NULL;
+static fn_cloth_refine_gids g_orig_cloth_refine_gids = NULL;
+
+static int32_t hk_refine_vfx_id(int32_t b1, int32_t type, int32_t level, void *nodes_out, void *mi) {
+  if (!g_orig_refine_vfx_id) return 0;
+  if (level <= 20) return g_orig_refine_vfx_id(b1, type, level, nodes_out, mi);
+  int32_t tier = (level > 25) ? 25 : level;
+  int32_t eid20 = g_orig_refine_vfx_id(b1, type, 20, nodes_out, mi);
+  int32_t out_eid = eid20;
+  if (eid20 == 75103 || eid20 == 75303 || eid20 == 75403 || eid20 == 75503 || eid20 == 75603)
+    out_eid = eid20 + (tier - 20);
+  static uint64_t s_logged_mask = 0;
+  uint32_t bit = (tier >= 21 && tier <= 25) ? (uint32_t)(tier - 20) : 0u;
+  if (bit && !(s_logged_mask & (1ULL << bit))) {
+    s_logged_mask |= (1ULL << bit);
+    LOGI("vfx", "RefineData.VfxId(b1=%d type=%d lv=%d) -> %d", b1, type, level, out_eid);
+  }
+  return out_eid;
+}
+
+static int32_t hk_refine_dmg_bonus(uint8_t chi, int32_t recMax, int32_t level, void *mi) {
+  if (!g_orig_refine_dmg_bonus) return 0;
+  if (level <= 20) return g_orig_refine_dmg_bonus(chi, recMax, level, mi);
+  int32_t b20 = g_orig_refine_dmg_bonus(chi, recMax, 20, mi);
+  int32_t b19 = g_orig_refine_dmg_bonus(chi, recMax, 19, mi);
+  int32_t step = (b20 > b19) ? (b20 - b19) : 180;
+  return b20 + (int32_t)((float)(level - 20) * (float)step * 1.15f);
+}
+
+static void *hk_cloth_refine_gids(int32_t b1, int32_t level, uint8_t female, void *mi);
+
+static int32_t hk_weapon_skill_level_at(int32_t rank, int32_t enchant, void *mi) {
+  if (enchant > 20) enchant = 20;
+  return g_orig_ws_level_at ? g_orig_ws_level_at(rank, enchant, mi) : -1;
+}
+
+static int32_t hk_weapon_skill_rank_of(void *cat, int32_t id, int32_t rec, void *mi) {
+  int32_t r = g_orig_ws_rank_of ? g_orig_ws_rank_of(cat, id, rec, mi) : 0;
+  if (r == 0 && rec != 0 && g_orig_ws_rank_of)
+    r = g_orig_ws_rank_of(cat, id, 0, mi);
+  return r;
+}
+
+static uint8_t hk_dress_gallery_enabled(void *mi) {
+  (void)mi;
+  return 1;
+}
+
+static int nd_try_use_kylan_book(void *items, void *cb, int32_t slot, void *cat, int32_t id) {
+  (void)cb;
+  if (!items || !cat || !nd_is_special_skill_book(id)) return -1;
+  char cat_buf[32];
+  cat_buf[0] = '\0';
+  il2cpp_str_to_utf8(cat, cat_buf, sizeof(cat_buf));
+  if (strcmp(cat_buf, "Book") != 0) return -1;
+  if (!g_fn_pi_get_bag || !g_fn_npc_grant_skill || !g_fn_inv_remove) return -1;
+
+  void *bag = g_fn_pi_get_bag(items, NULL);
+  if (!bag) return -1;
+
+  int32_t skill_id = 0;
+  const char *sname = NULL;
+  if (id == 399 || (id >= 420 && id <= 425)) {
+    skill_id = 9000; sname = "[Thăng thiên] Kỳ Lân Kích";
+  } else if (id == 400 || (id >= 426 && id <= 431)) {
+    skill_id = 9001; sname = "[Hỗn thiên] Kỳ Lân Công";
+  } else if (id == 401) {
+    skill_id = 9002; sname = "Hấp Thiên Huyết";
+  } else if (id == 404) {
+    skill_id = 9003; sname = "Hắc Vũ Thượng Phi";
+  } else if (id == 484) {
+    skill_id = 9004; sname = "Thiên Hổ Xuất Thủ (Vật Lý)";
+  } else if (id == 402) {
+    skill_id = 9005; sname = "[Ám Thiên] Kỳ Lân Thuật";
+  } else if (id == 485) {
+    skill_id = 9006; sname = "Thiên Hổ Xuất Thủ (Khí Công)";
+  } else if (id == 403) {
+    skill_id = 9009; sname = "Độc Huyết Phiên Thiên Vũ";
+  } else if (id == 405) {
+    skill_id = 9011; sname = "Kỳ Lân Phá Ảnh (Cận chiến)";
+  } else if (id == 501) {
+    skill_id = 9014; sname = "Nhất Đại Tông Sư";
+  } else if (id == 502) {
+    skill_id = 9015; sname = "Bạch Long Khí";
+  } else if (id == 503) {
+    skill_id = 9016; sname = "Vạn Tượng Minh Hồn";
+  } else if (id == 504) {
+    skill_id = 9017; sname = "Vạn Tượng Tỳ Sa Môn Thiên";
+  } else if (id == 505) {
+    skill_id = 9018; sname = "Vạn Tượng Chi Vương";
+  } else if (id == 506) {
+    skill_id = 8390; sname = "Lôi Thần Cương Khí";
+  } else if (id == 507) {
+    skill_id = 8391; sname = "Hắc Huyết Nghịch Lưu Cương Khí";
+  } else if (id == 508) {
+    skill_id = 8395; sname = "Hắc Khí Hộ Thân";
+  } else if (id == 509) {
+    skill_id = 9020; sname = "Vô Ảnh Hưởng Tiễn";
+  } else if (id == 510) {
+    skill_id = 8392; sname = "Ám Đoạt Chân Khí";
+  } else if (id == 511) {
+    skill_id = 8393; sname = "Hắc Toả Toàn Sát";
+  } else if (id == 512) {
+    skill_id = 8394; sname = "Ám Hắc Yên Vũ";
+  } else if (id == 513) {
+    skill_id = 707;  sname = "Thiên Nhật Lôi Kiếm";
+  } else if (id == 514) {
+    skill_id = 708;  sname = "Viêm Lôi Bạo Đao";
+  } else if (id == 515) {
+    skill_id = 709;  sname = "Diệt Viêm Chi Bổng";
+  } else if (id == 516) {
+    skill_id = 710;  sname = "Tử Hồn Phá Quyền";
+  } else if (id == 517) {
+    skill_id = 711;  sname = "Tử Nguyệt Thiên Chủy";
+  } else if (id == 518) {
+    skill_id = 712;  sname = "Ám Nhật Phá Phủ";
+  } else if (id == 519) {
+    skill_id = 713;  sname = "Viêm Nhật Cuồng Thương";
+  } else if (id == 520) {
+    skill_id = 714;  sname = "Liệt Hỏa Nhật Côn";
+  } else if (id == 521) {
+    skill_id = 715;  sname = "Tử Nguyệt Hồi Luân";
+  } else if (id == 522) {
+    skill_id = 716;  sname = "Viêm Minh Thiên Liệt Đạn";
+  } else if (id == 523) {
+    skill_id = 717;  sname = "Đoạt Hồn Tử Nguyệt Trảm";
+  } else if (id == 524) {
+    skill_id = 718;  sname = "Thiên Phạt Kiếm Vũ";
+  } else if (id == 525) {
+    skill_id = 101;  sname = "Huyết Sát Phá Giáp Trảm";
+  } else if (id == 526) {
+    skill_id = 201;  sname = "Ám Ảnh Mê Hồn Chưởng";
+  } else if (id == 527) {
+    skill_id = 301;  sname = "Thiên Lôi Phản Chấn Kích";
+  } else if (id == 528) {
+    skill_id = 401;  sname = "Lôi Đình Tê Liệt Quyết";
+  } else if (id == 529) {
+    skill_id = 501;  sname = "Cửu Huyền Điểm Huyệt Trảm";
+  } else if (id == 530) {
+    skill_id = 701;  sname = "Bá Vương Chấn Thiên Kích";
+  } else if (id == 531) {
+    skill_id = 702;  sname = "Bá Vương Chấn Thiên Quyết";
+  } else if (id == 532) {
+    skill_id = 703;  sname = "Lăng Không Đoạt Mệnh Đột";
+  } else if (id == 533) {
+    skill_id = 704;  sname = "Lăng Không Đoạt Mệnh Chỉ";
+  } else if (id == 534) {
+    skill_id = 705;  sname = "Phá Ma Tịnh Hồn Trảm";
+  } else if (id == 535) {
+    skill_id = 706;  sname = "Phá Ma Tịnh Hồn Chưởng";
+  } else {
+    return -1;
+  }
+  if (g_fn_book_knows && g_fn_book_knows(skill_id, NULL)) {
+    if (g_fn_gw_msg && g_il2cpp.string_new) {
+      char txt[128];
+      snprintf(txt, sizeof(txt), "Đã lĩnh ngộ %s trước đó rồi.", sname);
+      g_fn_gw_msg(g_il2cpp.string_new(txt), NULL);
+    }
+    return 0;
+  }
+  g_fn_npc_grant_skill(skill_id, 1, NULL);
+  g_fn_inv_remove(bag, slot, 1, NULL);
+  if (g_fn_item_use_snd && g_il2cpp.string_new)
+    g_fn_item_use_snd(g_il2cpp.string_new("Book"), id, NULL);
+  if (g_fn_gw_msg && g_il2cpp.string_new) {
+    char txt[128];
+    snprintf(txt, sizeof(txt), "Đã lĩnh ngộ bí kíp %s!", sname);
+    g_fn_gw_msg(g_il2cpp.string_new(txt), NULL);
+  }
+  if (g_fn_roster_save_soon) g_fn_roster_save_soon(NULL);
+  LOGI("il2cpp", "Offline Special BookUse: book=%d -> granted skill=%d", id, skill_id);
+  return 1;
+}
+
+/* ---- Offline RandomSlot (Thanh Long Bảo Rương 1397 / Kim Long Bảo Hạp 1441 / Rương Rồng Vàng 1487) ---- */
+/* ---- + Offline RandomBox (Kỳ lân tượng 597 + kính 598 / 1099 + 1100) ---- */
+typedef int32_t (*fn_rs_rank_of)(int32_t sid, void *mi);
+typedef void   *(*fn_rs_get_rank)(int32_t rank, void *mi);
+typedef void   *(*fn_rs_get_state)(int32_t rank, void *mi);
+typedef int32_t (*fn_rs_locks)(void *st, void *mi);
+typedef int32_t (*fn_rs_luck_range)(void *rank_obj, void *mi);
+typedef void   *(*fn_rs_luck_entry)(void *rank_obj, int32_t roll, void *mi);
+typedef int32_t (*fn_inv_count_free)(void *inv, void *mi);
+typedef int32_t (*fn_inv_count_of)(void *inv, void *cat, int32_t id, void *mi);
+typedef void    (*fn_gw_v_p)(void *gw, void *mi);
+typedef void    (*fn_gw_v_pp)(void *gw, void *arg, void *mi);
+typedef int32_t (*fn_gw_slot_luck)(void *gw, int32_t rank, void *mi);
+typedef void   *(*fn_ui_eod)(int32_t id, void *mi);
+typedef void    (*fn_rs_spin_yes_t)(void *closure, void *mi);
+typedef void    (*fn_rs_spin10_t)(void *gw, void *mi);
+typedef void    (*fn_rs_lock_t)(void *gw, int32_t reel, void *mi);
+typedef void    (*fn_rs_luck_t)(void *gw, void *mi);
+typedef int32_t (*fn_rb_key_slot)(void *bag, int32_t box_slot, void *mi);
+typedef void    (*fn_rb_open_yes_t)(void *closure, void *mi);
+
+static void              *g_gw_cls               = NULL;
+static void              *g_f_gw_rsluck          = NULL;
+static void              *g_f_gw_rsrng           = NULL; /* STATIC field on GameWindows! */
+static size_t             g_gw_off_items         = 0;
+static size_t             g_gw_off_rs_sid        = 0;
+static size_t             g_gw_off_rs_spin       = 0;
+static size_t             g_rs_st_off_locks      = 0;
+static size_t             g_rs_st_off_reels      = 0;
+static size_t             g_rs_res_off_code      = 0;
+static size_t             g_rs_res_off_item      = 0;
+static size_t             g_rs_res_off_notice    = 0;
+static size_t             g_rs_rank_off_succ     = 0;
+static size_t             g_rs_cl_off_gw         = 16;
+static size_t             g_rs_cl_off_st         = 24;
+static size_t             g_rs_cl_off_rank       = 32;
+static size_t             g_rb_cl_off_gw         = 16;
+static size_t             g_rb_cl_off_slot       = 24;
+static void              *g_int32_cls            = NULL;
+static void              *g_sys_random_cls       = NULL;
+static void              *g_m_sys_random_ctor    = NULL;
+static void              *g_rs_fallback_rng      = NULL;
+static void              *g_m_rs_spin            = NULL;
+static void              *g_m_rs_give            = NULL;
+static void              *g_m_gw_rs_run          = NULL;
+static void              *g_m_gw_rs_run10        = NULL;
+static void              *g_m_start_coro         = NULL;
+static void              *g_m_rb_open            = NULL;
+static fn_rs_rank_of      g_fn_rs_rank_of        = NULL;
+static fn_rs_get_rank     g_fn_rs_get_rank       = NULL;
+static fn_rs_get_state    g_fn_rs_get_state      = NULL;
+static fn_rs_locks        g_fn_rs_locks          = NULL;
+static fn_rs_luck_range   g_fn_rs_luck_range     = NULL;
+static fn_rs_luck_entry   g_fn_rs_luck_entry     = NULL;
+static fn_inv_count_free  g_fn_inv_count_free    = NULL;
+static fn_inv_count_of    g_fn_inv_count_of      = NULL;
+static fn_gw_v_p          g_fn_gw_draw_rs        = NULL;
+static fn_gw_v_p          g_fn_gw_draw_inv       = NULL;
+static fn_v_p             g_fn_gw_slot_msg       = NULL;
+static fn_gw_v_pp         g_fn_gw_show_slot_rew  = NULL;
+static fn_gw_slot_luck    g_fn_gw_slot_luck      = NULL;
+static fn_ui_eod          g_fn_ui_eod            = NULL;
+static fn_v_0             g_fn_gs_click          = NULL;
+static fn_v_0             g_fn_gs_pickup         = NULL;
+static fn_rb_key_slot     g_fn_rb_key_slot       = NULL;
+static fn_rs_spin_yes_t   g_orig_rs_spin_yes     = NULL;
+static fn_rs_spin10_t     g_orig_rs_spin10       = NULL;
+static fn_rs_lock_t       g_orig_rs_lock         = NULL;
+static fn_rs_luck_t       g_orig_rs_luck         = NULL;
+static fn_rb_open_yes_t   g_orig_rb_open_yes     = NULL;
+
+static void rs_show_msg(const char *msg_utf8) {
+  if (g_fn_gw_slot_msg && g_il2cpp.string_new && msg_utf8)
+    g_fn_gw_slot_msg(g_il2cpp.string_new(msg_utf8), NULL);
+}
+
+static void rs_show_eod(int32_t eod_id, const char *fallback) {
+  if (g_fn_gw_slot_msg && g_fn_ui_eod) {
+    void *s = g_fn_ui_eod(eod_id, NULL);
+    if (s) { g_fn_gw_slot_msg(s, NULL); return; }
+  }
+  rs_show_msg(fallback);
+}
+
+static void *rs_get_rng(void *gw) {
+  (void)gw;
+  if (g_gw_cls && g_f_gw_rsrng && g_il2cpp.field_static_get_value) {
+    if (g_il2cpp.runtime_class_init) g_il2cpp.runtime_class_init(g_gw_cls);
+    void *r = NULL;
+    g_il2cpp.field_static_get_value(g_f_gw_rsrng, &r);
+    if (r) return r;
+  }
+  if (!g_rs_fallback_rng && g_sys_random_cls && g_m_sys_random_ctor &&
+      g_il2cpp.object_new && g_il2cpp.runtime_invoke) {
+    void *r = g_il2cpp.object_new(g_sys_random_cls);
+    if (r) {
+      void *exc = NULL;
+      g_il2cpp.runtime_invoke(g_m_sys_random_ctor, r, NULL, &exc);
+      if (!exc) {
+        g_rs_fallback_rng = r;
+        if (g_il2cpp.gchandle_new) g_il2cpp.gchandle_new(r, 0);
+      } else {
+        LOGW("il2cpp", "rs_get_rng fallback System.Random..ctor raised exc=%p", exc);
+      }
+    }
+  }
+  return g_rs_fallback_rng;
+}
+
+static void *rs_clone_i32_array_or_zero(void *src) {
+  if (!g_int32_cls || !g_il2cpp.array_new) return NULL;
+  if (src) {
+    uint32_t len = *(uint32_t *)((uint8_t *)src + 24);
+    if (len > 0 && len <= 16u) {
+      void *dst = g_il2cpp.array_new(g_int32_cls, (uintptr_t)len);
+      if (dst) {
+        memcpy((uint8_t *)dst + 32, (uint8_t *)src + 32, (size_t)len * 4u);
+        return dst;
+      }
+    }
+  }
+  void *z = g_il2cpp.array_new(g_int32_cls, 3);
+  if (z) memset((uint8_t *)z + 32, 0, 12u);
+  return z;
+}
+
+static void *rs_invoke_spin(void *items, int32_t sid, void *rng) {
+  if (!g_m_rs_spin || !g_il2cpp.runtime_invoke || !items || !rng) return NULL;
+  void *args[3] = { items, &sid, rng };
+  void *exc = NULL;
+  void *res = g_il2cpp.runtime_invoke(g_m_rs_spin, NULL, args, &exc);
+  if (exc) {
+    LOGE("il2cpp", "RandomSlot.Spin threw exc=%p (sid=%d)", exc, sid);
+    return NULL;
+  }
+  return res;
+}
+
+static int rs_invoke_give(void *items, void *entry) {
+  if (!g_m_rs_give || !g_il2cpp.runtime_invoke || !items || !entry) return 0;
+  void *args[2] = { items, entry };
+  void *exc = NULL;
+  g_il2cpp.runtime_invoke(g_m_rs_give, NULL, args, &exc);
+  if (exc) {
+    LOGE("il2cpp", "RandomSlot.Give threw exc=%p", exc);
+    return 0;
+  }
+  return 1;
+}
+
+static void rs_start_coro(void *gw, void *ie) {
+  if (!gw || !ie || !g_m_start_coro || !g_il2cpp.runtime_invoke) return;
+  void *args[1] = { ie };
+  void *exc = NULL;
+  g_il2cpp.runtime_invoke(g_m_start_coro, gw, args, &exc);
+  if (exc) LOGE("il2cpp", "StartCoroutine threw exc=%p", exc);
+}
+
+static void rs_set_luck(int32_t rank, int32_t val) {
+  if (!g_gw_cls || !g_f_gw_rsluck || !g_il2cpp.field_static_get_value ||
+      !g_il2cpp.object_get_class || !g_il2cpp.class_get_method_from_name ||
+      !g_il2cpp.runtime_invoke)
+    return;
+  if (g_il2cpp.runtime_class_init) g_il2cpp.runtime_class_init(g_gw_cls);
+  void *dict = NULL;
+  g_il2cpp.field_static_get_value(g_f_gw_rsluck, &dict);
+  if (!dict) return;
+  void *dcls = g_il2cpp.object_get_class(dict);
+  void *m_set = dcls ? g_il2cpp.class_get_method_from_name(dcls, "set_Item", 2) : NULL;
+  if (!m_set) return;
+  void *args[2] = { &rank, &val };
+  void *exc = NULL;
+  g_il2cpp.runtime_invoke(m_set, dict, args, &exc);
+}
+
+static void hk_rs_spin_yes(void *closure, void *mi) {
+  (void)mi;
+  if (!closure) return;
+  void *gw = *(void **)((uint8_t *)closure + g_rs_cl_off_gw);
+  void *st = *(void **)((uint8_t *)closure + g_rs_cl_off_st);
+  int32_t rank = *(int32_t *)((uint8_t *)closure + g_rs_cl_off_rank);
+  if (!gw || !st) return;
+  if (g_gw_off_rs_spin && *(uint8_t *)((uint8_t *)gw + g_gw_off_rs_spin)) return;
+  void *items = g_gw_off_items ? *(void **)((uint8_t *)gw + g_gw_off_items) : NULL;
+  int32_t sid = g_gw_off_rs_sid ? *(int32_t *)((uint8_t *)gw + g_gw_off_rs_sid) : 0;
+  if (!items || sid <= 0 || !g_m_rs_spin) return;
+
+  void *reels = g_rs_st_off_reels ? *(void **)((uint8_t *)st + g_rs_st_off_reels) : NULL;
+  void *prev = rs_clone_i32_array_or_zero(reels);
+  void *rng = rs_get_rng(gw);
+  void *res = rs_invoke_spin(items, sid, rng);
+  if (!res) {
+    rs_show_msg("Không thể quay bảo rương.");
+    return;
+  }
+  int32_t code = *(int32_t *)((uint8_t *)res + g_rs_res_off_code);
+  if (code != 0) {
+    if (code == 45) rs_show_eod(5903, "Hành trang đã đầy.");
+    else rs_show_eod(5912, "Không đủ bảo rương để quay.");
+    return;
+  }
+
+  int32_t lk = g_fn_gw_slot_luck ? g_fn_gw_slot_luck(gw, rank, NULL) : 0;
+  if (lk < 100) rs_set_luck(rank, lk + 1);
+
+  int started = 0;
+  if (g_m_gw_rs_run && g_m_start_coro && g_il2cpp.runtime_invoke) {
+    uint8_t given = 0;
+    void *args[4] = { &rank, prev, res, &given };
+    void *exc = NULL;
+    void *ie = g_il2cpp.runtime_invoke(g_m_gw_rs_run, gw, args, &exc);
+    if (!exc && ie) {
+      rs_start_coro(gw, ie);
+      started = 1;
+    } else if (exc) {
+      LOGE("il2cpp", "GameWindows.RandomSlotRun threw exc=%p", exc);
+    }
+  }
+  if (!started) {
+    void *entry = *(void **)((uint8_t *)res + g_rs_res_off_item);
+    if (entry) rs_invoke_give(items, entry);
+    if (g_fn_gw_draw_inv) g_fn_gw_draw_inv(gw, NULL);
+    if (g_fn_gw_draw_rs) g_fn_gw_draw_rs(gw, NULL);
+    if (entry && g_fn_gw_show_slot_rew) g_fn_gw_show_slot_rew(gw, entry, NULL);
+    if (g_fn_gs_pickup) g_fn_gs_pickup(NULL);
+  }
+  if (g_fn_roster_save_soon) g_fn_roster_save_soon(NULL);
+  LOGI("il2cpp", "Offline RandomSlot Spin x1: sid=%d rank=%d code=%d luck=%d coro=%d",
+       sid, rank, code, lk < 100 ? lk + 1 : 100, started);
+}
+
+static void hk_rs_spin10(void *gw, void *mi) {
+  (void)mi;
+  if (!gw) return;
+  if (g_gw_off_rs_spin && *(uint8_t *)((uint8_t *)gw + g_gw_off_rs_spin)) return;
+  void *items = g_gw_off_items ? *(void **)((uint8_t *)gw + g_gw_off_items) : NULL;
+  int32_t sid = g_gw_off_rs_sid ? *(int32_t *)((uint8_t *)gw + g_gw_off_rs_sid) : 0;
+  if (!items || sid <= 0 || !g_fn_pi_get_bag || !g_m_rs_spin || !g_m_rs_give ||
+      !g_fn_rs_rank_of || !g_fn_rs_get_state || !g_fn_rs_get_rank)
+    return;
+
+  void *bag = g_fn_pi_get_bag(items, NULL);
+  if (!bag) return;
+  if (g_fn_inv_count_of && g_il2cpp.string_new) {
+    int32_t have = g_fn_inv_count_of(bag, g_il2cpp.string_new("Resource"), sid, NULL);
+    if (have < 10) { rs_show_eod(5912, "Cần ít nhất 10 bảo rương để quay x10."); return; }
+  }
+  if (g_fn_inv_count_free) {
+    int32_t free_c = g_fn_inv_count_free(bag, NULL);
+    if (free_c < 11) { rs_show_eod(5903, "Cần ít nhất 11 ô trống trong hành trang."); return; }
+  }
+
+  int32_t rank = g_fn_rs_rank_of(sid, NULL);
+  void *st = g_fn_rs_get_state(rank, NULL);
+  void *R  = g_fn_rs_get_rank(rank, NULL);
+  if (!st || !R) return;
+
+  void *reels = g_rs_st_off_reels ? *(void **)((uint8_t *)st + g_rs_st_off_reels) : NULL;
+  void *prev = rs_clone_i32_array_or_zero(reels);
+  void *succ = g_rs_rank_off_succ ? *(void **)((uint8_t *)R + g_rs_rank_off_succ) : NULL;
+  void *got = NULL;
+  void *m_add = NULL;
+  if (succ && g_il2cpp.object_get_class && g_il2cpp.object_new &&
+      g_il2cpp.class_get_method_from_name && g_il2cpp.runtime_invoke) {
+    void *lcls = g_il2cpp.object_get_class(succ);
+    void *m_ctor = lcls ? g_il2cpp.class_get_method_from_name(lcls, ".ctor", 0) : NULL;
+    m_add = lcls ? g_il2cpp.class_get_method_from_name(lcls, "Add", 1) : NULL;
+    if (lcls && m_ctor && m_add) {
+      got = g_il2cpp.object_new(lcls);
+      if (got) {
+        void *exc = NULL;
+        g_il2cpp.runtime_invoke(m_ctor, got, NULL, &exc);
+        if (exc) got = NULL;
+      }
+    }
+  }
+
+  void *rng = rs_get_rng(gw);
+  uint8_t has_notice = 0;
+  int32_t lk = g_fn_gw_slot_luck ? g_fn_gw_slot_luck(gw, rank, NULL) : 0;
+  int done = 0;
+  for (int n = 0; n < 10; n++) {
+    void *res = rs_invoke_spin(items, sid, rng);
+    if (!res) break;
+    int32_t code = *(int32_t *)((uint8_t *)res + g_rs_res_off_code);
+    if (code != 0) break;
+    void *entry = *(void **)((uint8_t *)res + g_rs_res_off_item);
+    uint8_t is_notice = *(uint8_t *)((uint8_t *)res + g_rs_res_off_notice);
+    if (entry && rs_invoke_give(items, entry)) {
+      if (got && m_add) {
+        void *args[1] = { entry };
+        void *exc = NULL;
+        g_il2cpp.runtime_invoke(m_add, got, args, &exc);
+      }
+      if (is_notice) has_notice = 1;
+      done++;
+    }
+    if (lk < 100) lk++;
+  }
+  if (done == 0) {
+    rs_show_eod(5912, "Không thể quay bảo rương x10.");
+    return;
+  }
+  rs_set_luck(rank, lk);
+  if (g_fn_gw_draw_inv) g_fn_gw_draw_inv(gw, NULL);
+  if (g_fn_gw_draw_rs) g_fn_gw_draw_rs(gw, NULL);
+  int started = 0;
+  if (got && g_m_gw_rs_run10 && g_m_start_coro && g_il2cpp.runtime_invoke) {
+    void *args[4] = { &rank, prev, got, &has_notice };
+    void *exc = NULL;
+    void *ie = g_il2cpp.runtime_invoke(g_m_gw_rs_run10, gw, args, &exc);
+    if (!exc && ie) {
+      rs_start_coro(gw, ie);
+      started = 1;
+    } else if (exc) {
+      LOGE("il2cpp", "GameWindows.RandomSlotRun10 threw exc=%p", exc);
+    }
+  }
+  if (!started) {
+    char buf[96];
+    snprintf(buf, sizeof(buf), "Đã quay thành công %d lần!", done);
+    rs_show_msg(buf);
+    if (g_fn_gs_pickup) g_fn_gs_pickup(NULL);
+  }
+  if (g_fn_roster_save_soon) g_fn_roster_save_soon(NULL);
+  LOGI("il2cpp", "Offline RandomSlot Spin x10: sid=%d rank=%d done=%d luck=%d notice=%d coro=%d",
+       sid, rank, done, lk, has_notice, started);
+}
+
+static void hk_rs_lock(void *gw, int32_t reel, void *mi) {
+  (void)mi;
+  if (!gw || reel < 0) return;
+  if (g_gw_off_rs_spin && *(uint8_t *)((uint8_t *)gw + g_gw_off_rs_spin)) return;
+  int32_t sid = g_gw_off_rs_sid ? *(int32_t *)((uint8_t *)gw + g_gw_off_rs_sid) : 0;
+  if (sid <= 0 || !g_fn_rs_rank_of || !g_fn_rs_get_state || !g_rs_st_off_locks) return;
+  int32_t rank = g_fn_rs_rank_of(sid, NULL);
+  void *st = g_fn_rs_get_state(rank, NULL);
+  if (!st) return;
+  void *locks = *(void **)((uint8_t *)st + g_rs_st_off_locks);
+  if (!locks) return;
+  uint32_t len = *(uint32_t *)((uint8_t *)locks + 24);
+  if ((uint32_t)reel >= len) return;
+  ((uint8_t *)locks)[32 + reel] ^= 1u;
+  if (g_fn_gs_click) g_fn_gs_click(NULL);
+  rs_show_eod(5907, "Đã đổi trạng thái khóa ô.");
+  if (g_fn_gw_draw_rs) g_fn_gw_draw_rs(gw, NULL);
+}
+
+static void hk_rs_luck(void *gw, void *mi) {
+  (void)mi;
+  if (!gw) return;
+  if (g_gw_off_rs_spin && *(uint8_t *)((uint8_t *)gw + g_gw_off_rs_spin)) return;
+  void *items = g_gw_off_items ? *(void **)((uint8_t *)gw + g_gw_off_items) : NULL;
+  int32_t sid = g_gw_off_rs_sid ? *(int32_t *)((uint8_t *)gw + g_gw_off_rs_sid) : 0;
+  if (!items || sid <= 0 || !g_fn_rs_rank_of || !g_fn_rs_get_rank ||
+      !g_fn_rs_luck_range || !g_fn_rs_luck_entry || !g_m_rs_give || !g_fn_pi_get_bag)
+    return;
+  int32_t rank = g_fn_rs_rank_of(sid, NULL);
+  int32_t lk = g_fn_gw_slot_luck ? g_fn_gw_slot_luck(gw, rank, NULL) : 0;
+  if (lk < 100) { rs_show_eod(5943, "Cần đủ 100 điểm may mắn."); return; }
+  void *bag = g_fn_pi_get_bag(items, NULL);
+  if (!bag) return;
+  if (g_fn_inv_count_free && g_fn_inv_count_free(bag, NULL) <= 0) {
+    rs_show_eod(5944, "Hành trang đã đầy.");
+    return;
+  }
+  void *R = g_fn_rs_get_rank(rank, NULL);
+  if (!R) return;
+  int32_t range = g_fn_rs_luck_range(R, NULL);
+  if (range <= 0) return;
+  int32_t roll = (int32_t)((svcGetSystemTick() ^ (uint64_t)rand()) % (uint64_t)range);
+  void *entry = g_fn_rs_luck_entry(R, roll, NULL);
+  if (!entry) return;
+  if (!rs_invoke_give(items, entry)) return;
+  rs_set_luck(rank, 0);
+  if (g_fn_gw_draw_inv) g_fn_gw_draw_inv(gw, NULL);
+  if (g_fn_gw_draw_rs) g_fn_gw_draw_rs(gw, NULL);
+  rs_show_eod(5945, "Đã nhận thưởng May Mắn!");
+  if (g_fn_gw_show_slot_rew) g_fn_gw_show_slot_rew(gw, entry, NULL);
+  if (g_fn_gs_pickup) g_fn_gs_pickup(NULL);
+  if (g_fn_roster_save_soon) g_fn_roster_save_soon(NULL);
+  LOGI("il2cpp", "Offline RandomSlot Luck claimed: sid=%d rank=%d roll=%d/%d", sid, rank, roll, range);
+}
+
+static void hk_rb_open_yes(void *closure, void *mi) {
+  (void)mi;
+  if (!closure) return;
+  void *gw = *(void **)((uint8_t *)closure + g_rb_cl_off_gw);
+  int32_t box_slot = *(int32_t *)((uint8_t *)closure + g_rb_cl_off_slot);
+  if (!gw || !g_gw_off_items || !g_fn_pi_get_bag || !g_fn_rb_key_slot ||
+      !g_m_rb_open || !g_il2cpp.runtime_invoke || !g_il2cpp.object_unbox)
+    return;
+  void *items = *(void **)((uint8_t *)gw + g_gw_off_items);
+  if (!items) return;
+  void *bag = g_fn_pi_get_bag(items, NULL);
+  if (!bag) return;
+  int32_t key_slot = g_fn_rb_key_slot(bag, box_slot, NULL);
+  if (key_slot < 0) {
+    if (g_fn_gw_msg && g_il2cpp.string_new)
+      g_fn_gw_msg(g_il2cpp.string_new("Cần chìa khóa tương ứng để mở vật phẩm này."), NULL);
+    return;
+  }
+  void *rng = rs_get_rng(gw);
+  if (!rng) return;
+  void *lines = NULL;
+  void *args[5] = { items, &box_slot, &key_slot, rng, lines };
+  void *exc = NULL;
+  void *ret_obj = g_il2cpp.runtime_invoke(g_m_rb_open, NULL, args, &exc);
+  if (exc || !ret_obj) {
+    LOGE("il2cpp", "Offline RandomBox.Open threw exc=%p (box=%d key=%d)", exc, box_slot, key_slot);
+    if (g_fn_gw_msg && g_il2cpp.string_new)
+      g_fn_gw_msg(g_il2cpp.string_new("Không thể mở vật phẩm."), NULL);
+    return;
+  }
+  int32_t rc = *(int32_t *)g_il2cpp.object_unbox(ret_obj);
+  if (rc == 0) {
+    if (g_fn_gs_pickup) g_fn_gs_pickup(NULL);
+    if (g_fn_gw_draw_inv) g_fn_gw_draw_inv(gw, NULL);
+    if (g_fn_gw_msg && g_il2cpp.string_new)
+      g_fn_gw_msg(g_il2cpp.string_new("Mở bảo rương thành công! Hãy kiểm tra hành trang."), NULL);
+    if (g_fn_roster_save_soon) g_fn_roster_save_soon(NULL);
+    LOGI("il2cpp", "Offline RandomBox.Open OK: boxSlot=%d keySlot=%d", box_slot, key_slot);
+  } else if (rc == 2) {
+    if (g_fn_gw_msg && g_il2cpp.string_new)
+      g_fn_gw_msg(g_il2cpp.string_new("Hành trang đã đầy."), NULL);
+  } else {
+    if (g_fn_gw_msg && g_il2cpp.string_new)
+      g_fn_gw_msg(g_il2cpp.string_new("Không thể mở vật phẩm."), NULL);
+  }
+}
+
+/* ---- SkillIcon fallback for all special skills (9000..9011) across all 6 UI layers ---- */
+typedef void *(*fn_skill_icon_1)(int32_t id, void *mi);
+static fn_skill_icon_1 g_orig_mh_skill_icon  = NULL;
+static fn_skill_icon_1 g_orig_gw_skill_icon  = NULL;
+static fn_skill_icon_1 g_orig_hb_skill_icon  = NULL;
+static fn_skill_icon_1 g_orig_hts_skill_icon = NULL;
+static fn_skill_icon_1 g_orig_tw_skill_icon  = NULL;
+static fn_skill_icon_1 g_orig_ndw_skill_icon = NULL;
+
+static int32_t nd_skill_icon_fallback_id(int32_t id) {
+  switch (id) {
+    case 9000: return 8163; /* Thần Long Chân Khí — Qilin ascension buff */
+    case 9002: return 8141; /* Hấp Huyết — blood lifesteal buff */
+    case 9003: return 6154; /* Quỷ Hồn Ma Khí — dark shadow crit/def buff */
+    case 9004: return 6152; /* Vô Tình Ma Đao — tiger physical finisher */
+    case 9006: return 6156; /* Huyết Ma Bạo Viêm Chưởng — tiger ranged qi */
+    case 9009: return 6151; /* Huyết Lôi Phản Thiên — blood AOE storm */
+    case 9011: return 6137; /* Tử Linh Diệt Trảm — Qilin shadow slash */
+    default:   return 0;
+  }
+}
+
+static void *hk_mh_skill_icon(int32_t id, void *mi) {
+  void *aw = nd_awaken_get_skill_sprite(id);
+  if (aw) return aw;
+  void *sp = g_orig_mh_skill_icon ? g_orig_mh_skill_icon(id, mi) : NULL;
+  if (!sp) {
+    int32_t fb = nd_skill_icon_fallback_id(id);
+    if (fb && g_orig_mh_skill_icon) sp = g_orig_mh_skill_icon(fb, mi);
+  }
+  return sp;
+}
+
+static void *hk_gw_skill_icon(int32_t id, void *mi) {
+  void *aw = nd_awaken_get_skill_sprite(id);
+  if (aw) return aw;
+  void *sp = g_orig_gw_skill_icon ? g_orig_gw_skill_icon(id, mi) : NULL;
+  if (!sp) {
+    int32_t fb = nd_skill_icon_fallback_id(id);
+    if (fb && g_orig_gw_skill_icon) sp = g_orig_gw_skill_icon(fb, mi);
+  }
+  return sp;
+}
+
+static void *hk_hb_skill_icon(int32_t id, void *mi) {
+  void *aw = nd_awaken_get_skill_sprite(id);
+  if (aw) return aw;
+  void *sp = g_orig_hb_skill_icon ? g_orig_hb_skill_icon(id, mi) : NULL;
+  if (!sp) {
+    int32_t fb = nd_skill_icon_fallback_id(id);
+    if (fb && g_orig_hb_skill_icon) sp = g_orig_hb_skill_icon(fb, mi);
+  }
+  return sp;
+}
+
+static void *hk_hts_skill_icon(int32_t id, void *mi) {
+  void *aw = nd_awaken_get_skill_sprite(id);
+  if (aw) return aw;
+  void *sp = g_orig_hts_skill_icon ? g_orig_hts_skill_icon(id, mi) : NULL;
+  if (!sp) {
+    int32_t fb = nd_skill_icon_fallback_id(id);
+    if (fb && g_orig_hts_skill_icon) sp = g_orig_hts_skill_icon(fb, mi);
+  }
+  return sp;
+}
+
+static void *hk_tw_skill_icon(int32_t id, void *mi) {
+  void *aw = nd_awaken_get_skill_sprite(id);
+  if (aw) return aw;
+  void *sp = g_orig_tw_skill_icon ? g_orig_tw_skill_icon(id, mi) : NULL;
+  if (!sp) {
+    int32_t fb = nd_skill_icon_fallback_id(id);
+    if (fb && g_orig_tw_skill_icon) sp = g_orig_tw_skill_icon(fb, mi);
+  }
+  return sp;
+}
+
+static void *hk_ndw_skill_icon(int32_t id, void *mi) {
+  void *aw = nd_awaken_get_skill_sprite(id);
+  if (aw) return aw;
+  void *sp = g_orig_ndw_skill_icon ? g_orig_ndw_skill_icon(id, mi) : NULL;
+  if (!sp) {
+    int32_t fb = nd_skill_icon_fallback_id(id);
+    if (fb && g_orig_ndw_skill_icon) sp = g_orig_ndw_skill_icon(fb, mi);
+  }
+  return sp;
+}
+
+/* Authentic PC Dark Soul / Eclipse Weapon Icons (Weapon:6121..6140 -> NDAW01 keys 1006121..1006140) */
+typedef void *(*fn_item_icons_get)(void *self, void *cat, int32_t id, uint8_t female, void *mi);
+static fn_item_icons_get g_orig_item_icons_get = NULL;
+static void *hk_item_icons_get(void *self, void *cat, int32_t id, uint8_t female, void *mi) {
+  if (cat && id >= 6121 && id <= 6140) {
+    char cbuf[24];
+    cbuf[0] = '\0';
+    il2cpp_str_to_utf8(cat, cbuf, sizeof(cbuf));
+    if (strcmp(cbuf, "Weapon") == 0) {
+      void *sp = nd_awaken_get_skill_sprite(1000000 + id);
+      if (sp) return sp;
+    }
+  }
+  return g_orig_item_icons_get ? g_orig_item_icons_get(self, cat, id, female, mi) : NULL;
+}
 
 /* Fix 2: BloodPointHud */
 static fn_i32_0_s        g_fn_bp_get_points    = NULL;
@@ -3089,7 +4077,97 @@ static int32_t          g_fury_last_autosave_m = -1;
 
 /* Fix 4 & 5: HoaHauDan, ChangeTickets, RenameCard */
 typedef int32_t (*fn_i32_i32_s)(int32_t a, void *mi);
-static fn_skill_exp_add g_fn_skill_exp_add     = NULL;
+typedef int32_t (*fn_se_atk_cnt)(uint8_t hit, int32_t charLevel, int32_t mobLevel,
+                                 int32_t casterHp, int32_t casterMaxHp, void *mi);
+typedef void    (*fn_v_ppp_mi)(void *a, void *b, void *c, void *mi);
+typedef void    (*fn_v_ppi32_mi)(void *a, void *b, int32_t c, void *mi);
+typedef void   *(*fn_sr_fire_phase_events)(void *sr, void *sb, int32_t phaseIdx,
+                                           uint8_t lastPhase, float phaseSec, void *mi);
+typedef void    (*fn_anim_set_speed)(void *anim, float speed, void *mi);
+typedef void    (*fn_tr_set_pos)(void *tr, NdV3 pos, void *mi);
+
+static fn_skill_exp_add        g_fn_skill_exp_add     = NULL;
+static fn_v_ppp_mi             g_orig_vk_tick         = NULL;
+static fn_v_ppi32_mi           g_orig_spawn_fx        = NULL;
+static fn_sr_fire_phase_events g_orig_fire_phase_ev   = NULL;
+static fn_anim_set_speed       g_fn_anim_set_speed    = NULL;
+static fn_tr_set_pos           g_fn_tr_set_pos        = NULL;
+
+/* Direct replacement for SkillExp.AttackCount (0x210b11c has PC-rel b.gt at +8).
+   Exact original math formula without the charLevel - mobLevel > 6 -> -1 cutoff. */
+static int32_t hk_se_attack_count(uint8_t hit, int32_t charLevel, int32_t mobLevel,
+                                  int32_t casterHp, int32_t casterMaxHp, void *mi) {
+  (void)mi;
+  int32_t d = mobLevel - charLevel;
+  int32_t base = (d >= 7) ? 2 : ((d >= -4) ? 1 : 0);
+  int32_t low = 0;
+  if (casterMaxHp >= 1) {
+    int32_t pct = (int32_t)(((int64_t)casterHp * 100) / casterMaxHp);
+    if (pct < 10) low = 2;
+    else if (pct < 20) low = 1;
+  }
+  int32_t res = base + low + (hit ? 1 : 0);
+  if (hit && res < 1) res = 1;
+  return res;
+}
+
+/* SkillRuntime.VanKhiTick (0x20ee298): award Skill EXP on every Vận Khí tick (all 6 clans). */
+static void hk_sr_vankhi_tick(void *sr, void *sb, void *twin, void *mi) {
+  if (g_orig_vk_tick) g_orig_vk_tick(sr, sb, twin, mi);
+  if (!sr || !sb || !g_fn_skill_exp_add) return;
+  int32_t sid = *(int32_t *)((uint8_t *)sb + 80);
+  void *vn    = *(void **)((uint8_t *)sb + 48);
+  void *cb    = *(void **)((uint8_t *)sr + 576);
+  if (sid <= 0 || !cb) return;
+  void *stats = *(void **)((uint8_t *)cb + 56);
+  int32_t charLv = stats ? *(int32_t *)((uint8_t *)stats + 20) : 1;
+  int32_t hp     = *(int32_t *)((uint8_t *)cb + 72);
+  if (hp > 0) g_fn_skill_exp_add(sid, 3, charLv, hp, vn, NULL);
+}
+
+/* SkillRuntime.SpawnMotionFx (0x20eb1f4): place FX_18112 dead-center on CurrentTarget. */
+static void hk_sr_spawn_motion_fx(void *sr, void *sb, int32_t eid, void *mi) {
+  if (g_orig_spawn_fx) g_orig_spawn_fx(sr, sb, eid, mi);
+  if (eid != 18112 || !sr || !g_fn_comp_get_tr || !g_fn_tr_get_pos || !g_fn_tr_set_pos) return;
+  void *list = *(void **)((uint8_t *)sr + 456);
+  if (!list) return;
+  int32_t sz = *(int32_t *)((uint8_t *)list + 24);
+  void *items = *(void **)((uint8_t *)list + 16);
+  if (sz <= 0 || !items) return;
+  void *comp = *(void **)((uint8_t *)items + 32 + (size_t)(sz - 1) * 8);
+  if (!comp) return;
+  if (*(int32_t *)((uint8_t *)comp + 40) != 18112) return;
+  if (g_fn_obj_alive && !g_fn_obj_alive(comp, NULL)) return;
+  void *tgt = (g_sr_off_cur_target > 0) ? *(void **)((uint8_t *)sr + g_sr_off_cur_target) : NULL;
+  if (!tgt) return;
+  if (g_fn_obj_alive && !g_fn_obj_alive(tgt, NULL)) return;
+  void *tgt_tr = g_fn_comp_get_tr(tgt, NULL);
+  void *fx_tr  = g_fn_comp_get_tr(comp, NULL);
+  if (!tgt_tr || !fx_tr) return;
+  if (g_fn_obj_alive && (!g_fn_obj_alive(tgt_tr, NULL) || !g_fn_obj_alive(fx_tr, NULL))) return;
+  NdV3 tpos = g_fn_tr_get_pos(tgt_tr, NULL);
+  g_fn_tr_set_pos(fx_tr, tpos, NULL);
+}
+
+/* SkillRuntime.FirePhaseEvents (RVA 0x20e8ab8): speed up Dark Soul 707..716 combos (1.6x). */
+static void *hk_sr_fire_phase_events(void *sr, void *sb, int32_t phaseIdx,
+                                     uint8_t lastPhase, float phaseSec, void *mi) {
+  if (sr && sb) {
+    int32_t sid = *(int32_t *)((uint8_t *)sb + 80);
+    if (sid >= 707 && sid <= 716) {
+      const float ds_spd = 1.6f;
+      void *anim = *(void **)((uint8_t *)sr + 568);
+      if (anim && g_fn_anim_set_speed && (!g_fn_obj_alive || g_fn_obj_alive(anim, NULL))) {
+        g_fn_anim_set_speed(anim, ds_spd, NULL);
+      }
+      *(float *)((uint8_t *)sr + 380) /= ds_spd;
+      phaseSec /= ds_spd;
+    }
+  }
+  return g_orig_fire_phase_ev
+      ? g_orig_fire_phase_ev(sr, sb, phaseIdx, lastPhase, phaseSec, mi)
+      : NULL;
+}
 static fn_i32_i32_s     g_fn_hhd_of            = NULL;
 static fn_hhd_res       g_fn_hhd_result        = NULL;
 static fn_str_i32       g_fn_ct_sect_name      = NULL;
@@ -3348,12 +4426,27 @@ static void nd_fury_on_mob_kill(void *killer) {
   if (!g_fn_cb_is_mob(killer, NULL)) {
     g_cached_player_cb = killer;
     nd_add_fury_offline(80.0f);
+    nd_pet_on_mob_kill();
   }
 }
 
 static void hk_combatant_apply_damage(void *self, void *result, void *source, void *mi) {
+  uint8_t mod_res[0x44];
+  void *use_res = result;
+  if (self && result && source && g_fn_cb_is_mob && !g_fn_cb_is_mob(self, NULL) && g_fn_cb_is_mob(source, NULL)) {
+    float dr = nd_pet_get_dmg_reduce();
+    if (dr > 0.0f) {
+      memcpy(mod_res, result, sizeof(mod_res));
+      int32_t *amt = (int32_t *)mod_res;
+      if (*amt > 1) {
+        int32_t red = (int32_t)((float)(*amt) * (1.0f - dr));
+        *amt = (red < 1) ? 1 : red;
+      }
+      use_res = mod_res;
+    }
+  }
   if (g_orig_cb_apply_dmg)
-    g_orig_cb_apply_dmg(self, result, source, mi);
+    g_orig_cb_apply_dmg(self, use_res, source, mi);
   if (!self || !source || !g_fn_cb_is_mob) return;
   uint8_t self_mob = g_fn_cb_is_mob(self, NULL);
   uint8_t src_mob  = g_fn_cb_is_mob(source, NULL);
@@ -4073,6 +5166,14 @@ static int32_t snd_fallback_for_set(const char *set_str) {
 }
 
 static void hk_combat_audio_on_damage(void *self, void *attacker, void *victim, void *r_ptr, void *mi) {
+  /* Pet attacks pass player_cb as source for kill credit; suppress player voice/weapon clash! */
+  if (nd_pet_is_attacking()) {
+    if (g_il2cpp.string_new && victim) {
+      NdV3 zero_v3 = { 0.0f, 0.0f, 0.0f };
+      hk_combat_audio_play(g_il2cpp.string_new("WPO03_02.wav"), zero_v3, 0.50f, NULL);
+    }
+    return;
+  }
   if (self && g_ca_off_female > 0 && g_fn_profile_female)
     *(uint8_t *)((uint8_t *)self + g_ca_off_female) = nd_is_player_female() ? 1u : 0u;
 
@@ -4660,6 +5761,120 @@ static fn_v_0          g_fn_gs_money_reward = NULL;
 static size_t          g_ndw_off_player     = 0;
 static size_t          g_ndw_off_shop_type  = 0;
 
+typedef void (*fn_npc_open_trade)(void *self, void *list, int32_t shop_type, uint8_t gamble, void *mi);
+static fn_npc_open_trade g_orig_npc_open_trade = NULL;
+
+static void hk_npc_open_trade(void *self, void *list, int32_t shop_type, uint8_t gamble, void *mi) {
+  if (list && shop_type == 0 && !gamble && g_il2cpp.object_get_class &&
+      g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset &&
+      g_il2cpp.class_get_method_from_name && g_il2cpp.object_new &&
+      g_il2cpp.string_new && g_il2cpp.runtime_invoke) {
+    static void  *s_list_cls = NULL;
+    static void  *s_m_add = NULL;
+    static size_t s_off_items = 0, s_off_size = 0;
+    static void  *s_entry_cls = NULL;
+    static size_t s_e_kind = 0, s_e_slot = 0, s_e_sid = 0, s_e_dbid = 0, s_e_id = 0;
+    static size_t s_e_price = 0, s_e_sell = 0, s_e_cat = 0, s_e_name = 0;
+    static int    s_e_state = 0;
+
+    void *lcls = g_il2cpp.object_get_class(list);
+    if (lcls && (s_list_cls != lcls || !s_m_add)) {
+      void *fi = g_il2cpp.class_get_field_from_name(lcls, "_items");
+      void *fs = g_il2cpp.class_get_field_from_name(lcls, "_size");
+      s_off_items = fi ? g_il2cpp.field_get_offset(fi) : 0;
+      s_off_size  = fs ? g_il2cpp.field_get_offset(fs) : 0;
+      s_m_add     = g_il2cpp.class_get_method_from_name(lcls, "Add", 1);
+      s_list_cls  = lcls;
+    }
+
+    if (s_off_items && s_off_size && s_m_add) {
+      void *arr = *(void **)((uint8_t *)list + s_off_items);
+      int32_t sz = *(int32_t *)((uint8_t *)list + s_off_size);
+      if (arr && sz > 0 && sz < 512) {
+        void **elems = (void **)((uint8_t *)arr + 0x20);
+        void *e0 = NULL;
+        for (int32_t i = 0; i < sz; i++) {
+          if (elems[i]) { e0 = elems[i]; break; }
+        }
+        if (e0 && s_e_state == 0) {
+          void *ec = g_il2cpp.object_get_class(e0);
+          if (ec) {
+            void *fk   = g_il2cpp.class_get_field_from_name(ec, "kind");
+            void *fl   = g_il2cpp.class_get_field_from_name(ec, "slot");
+            void *fsid = g_il2cpp.class_get_field_from_name(ec, "sid");
+            void *fd   = g_il2cpp.class_get_field_from_name(ec, "dbid");
+            void *fi   = g_il2cpp.class_get_field_from_name(ec, "id");
+            void *fp   = g_il2cpp.class_get_field_from_name(ec, "price");
+            void *fs   = g_il2cpp.class_get_field_from_name(ec, "sell");
+            void *fc   = g_il2cpp.class_get_field_from_name(ec, "cat");
+            void *fn   = g_il2cpp.class_get_field_from_name(ec, "name");
+            if (fk && fl && fsid && fd && fi && fp && fs && fc && fn) {
+              s_entry_cls = ec;
+              s_e_kind  = g_il2cpp.field_get_offset(fk);
+              s_e_slot  = g_il2cpp.field_get_offset(fl);
+              s_e_sid   = g_il2cpp.field_get_offset(fsid);
+              s_e_dbid  = g_il2cpp.field_get_offset(fd);
+              s_e_id    = g_il2cpp.field_get_offset(fi);
+              s_e_price = g_il2cpp.field_get_offset(fp);
+              s_e_sell  = g_il2cpp.field_get_offset(fs);
+              s_e_cat   = g_il2cpp.field_get_offset(fc);
+              s_e_name  = g_il2cpp.field_get_offset(fn);
+              s_e_state = 1;
+            } else {
+              LOGW("shop", "OpenTrade Entry missing expected fields");
+              s_e_state = -1;
+            }
+          }
+        }
+        if (s_e_state == 1 && s_entry_cls) {
+          int already = 0;
+          for (int32_t i = 0; i < sz; i++) {
+            void *ei = elems[i];
+            if (!ei) continue;
+            int32_t dbid = *(int32_t *)((uint8_t *)ei + s_e_dbid);
+            if (dbid != 451) continue;
+            void *cs = *(void **)((uint8_t *)ei + s_e_cat);
+            char cb[32] = "";
+            il2cpp_str_to_utf8(cs, cb, sizeof(cb));
+            if (strcmp(cb, "Potion") == 0) { already = 1; break; }
+          }
+          if (!already) {
+            static const struct {
+              const char *cat;
+              int32_t id;
+              int32_t price;
+              int32_t sell;
+              const char *name;
+            } k_shop_add[3] = {
+              { "Potion",   451,  5000,  1000, "Hồn năng" },
+              { "Resource", 2529, 25000, 5000, "Hồn Năng Cầu" },
+              { "Life",     102,  50000, 10000, "Đồ giám khuếch trương phù" },
+            };
+            for (int k = 0; k < 3; k++) {
+              void *ent = g_il2cpp.object_new(s_entry_cls);
+              if (!ent) continue;
+              *(void **)((uint8_t *)ent + s_e_kind)    = g_il2cpp.string_new("item");
+              *(int32_t *)((uint8_t *)ent + s_e_slot)  = sz + k;
+              *(int32_t *)((uint8_t *)ent + s_e_sid)   = k_shop_add[k].id; /* Entry.IsEmpty requires sid >= 1 when kind=="item" */
+              *(int32_t *)((uint8_t *)ent + s_e_dbid)  = k_shop_add[k].id;
+              *(int32_t *)((uint8_t *)ent + s_e_id)    = k_shop_add[k].id;
+              *(int32_t *)((uint8_t *)ent + s_e_price) = k_shop_add[k].price;
+              *(int32_t *)((uint8_t *)ent + s_e_sell)  = k_shop_add[k].sell;
+              *(void **)((uint8_t *)ent + s_e_cat)     = g_il2cpp.string_new(k_shop_add[k].cat);
+              *(void **)((uint8_t *)ent + s_e_name)    = g_il2cpp.string_new(k_shop_add[k].name);
+              void *args[1] = { ent };
+              void *exc = NULL;
+              g_il2cpp.runtime_invoke(s_m_add, list, args, &exc);
+            }
+            LOGI("shop", "OpenTrade injected 3 pet/gallery items (shopType=%d orig_sz=%d)", shop_type, sz);
+          }
+        }
+      }
+    }
+  }
+  if (g_orig_npc_open_trade) g_orig_npc_open_trade(self, list, shop_type, gamble, mi);
+}
+
 static void hk_npc_do_buy(void *self, void *entry, int32_t qty, void *mi) {
   (void)mi;
   if (!self || !g_fn_npc_svc_buy) return;
@@ -5168,9 +6383,12 @@ static fn_hud_buffbar_build g_orig_hud_buffbar_build = NULL;
 static void *hk_hud_buffbar_build(void *parent, float x, float y, float scale, void *player, void *mi) {
   float new_y = y + scale * 31.0f;
   LOGI("il2cpp", "HudBuffBar.Build y %.1f -> %.1f (x=%.1f scale=%.2f)", y, new_y, x, scale);
-  return g_orig_hud_buffbar_build
-             ? g_orig_hud_buffbar_build(parent, x, new_y, scale, player, mi)
-             : NULL;
+  void *res = g_orig_hud_buffbar_build
+                  ? g_orig_hud_buffbar_build(parent, x, new_y, scale, player, mi)
+                  : NULL;
+  /* Guardian buffs now render natively inside HudBuffBar via StateSystem! */
+  nd_pet_on_buffbar_built(parent, x, new_y + scale * 32.0f, scale);
+  return res;
 }
 
 /* 5. Durability: heal legacy durMax==100 from equip_rt (keep stock Mobile wear) */
@@ -5460,12 +6678,181 @@ static fn_tex_set_wrap       g_fn_tex_set_wrap       = NULL;
 static fn_obj_dont_destroy   g_fn_obj_dont_destroy   = NULL;
 static fn_obj_set_hideflags  g_fn_obj_set_hideflags  = NULL;
 static fn_obj_destroy        g_fn_obj_destroy        = NULL;
+
+static void (*g_fn_tf_set_lscale)(void *tf, NdPetV3 s, void *mi) = NULL;
+
+static void *hk_cloth_refine_gids(int32_t b1, int32_t level, uint8_t female, void *mi) {
+  if (!g_orig_cloth_refine_gids) return NULL;
+  if (level < 16) return g_orig_cloth_refine_gids(b1, level, female, mi);
+  void *arr15 = g_orig_cloth_refine_gids(b1, 15, female, mi);
+  if (!arr15 || !g_int32_cls || !g_il2cpp.array_new) return arr15;
+  int32_t len = *(int32_t *)((uint8_t *)arr15 + 24);
+  if (len <= 0 || len > 16) return arr15;
+  void *dst = g_il2cpp.array_new(g_int32_cls, (uintptr_t)len);
+  if (!dst) return arr15;
+  int32_t *src_d = (int32_t *)((uint8_t *)arr15 + 32);
+  int32_t *dst_d = (int32_t *)((uint8_t *)dst + 32);
+  int32_t delta = (level >= 17) ? 20 : 10; /* exact PC Cloth_Effect.txt: +15->+16 (+10), +17/+18 (+20) */
+  for (int32_t i = 0; i < len; i++) dst_d[i] = (src_d[i] > 0) ? (src_d[i] + delta) : 0;
+  return dst;
+}
 static fn_ri_get_tex         g_fn_ri_get_tex         = NULL;
 static fn_ri_set_tex         g_fn_ri_set_tex         = NULL;
 static fn_ri_get_uvrect      g_fn_ri_get_uvrect      = NULL;
 static fn_gr_set_raycast     g_fn_gr_set_raycast     = NULL;
 static fn_gr_get_rt          g_fn_gr_get_rt          = NULL;
 static fn_npc_db_get         g_fn_npc_db_get         = NULL;
+
+/* ---- QuickBar Skill Thành (1..12) badge overlay on MobileHud._skillBtns ---- */
+typedef int32_t (*fn_i32_i32_mi)(int32_t a, void *mi);
+typedef void    (*fn_v_pmi)(void *self, void *mi);
+
+typedef struct {
+  void    *btn;
+  void    *txt;
+  int32_t  last_lv;
+} NdQbLvSlot;
+
+#define ND_QB_LV_MAX 32
+static NdQbLvSlot      g_qb_lv_cache[ND_QB_LV_MAX];
+static void           *g_qb_lv_hud         = NULL;
+static int32_t         g_qb_lv_list_ver    = -1;
+static uint32_t        g_qb_lv_tick        = 0;
+static size_t          g_mh_off_skill_btns = 0;
+static size_t          g_sbtn_off_cdtext   = 0;
+static size_t          g_sbtn_off_sb       = 0;
+static size_t          g_sb_off_skillid    = 0;
+static fn_i32_i32_mi   g_fn_skillexp_thanh = NULL;
+static fn_i32_i32_mi   g_fn_sr_ws_level    = NULL;
+typedef int32_t (*fn_sr_skill_lv_of)(int32_t skillId, void *mi);
+static fn_sr_skill_lv_of g_orig_sr_skill_lv_of = NULL;
+static int32_t hk_sr_skill_level_of(int32_t skillId, void *mi) {
+  int32_t lv = g_orig_sr_skill_lv_of ? g_orig_sr_skill_lv_of(skillId, mi) : 0;
+  if (g_fn_sr_ws_level) {
+    int32_t wlv = g_fn_sr_ws_level(skillId, NULL);
+    if (wlv > lv) lv = wlv;
+  }
+  if (skillId >= 707 && skillId <= 716 && lv < 4) {
+    uintptr_t ra = (uintptr_t)__builtin_return_address(0);
+    if (g_il2cpp_base && ra == g_il2cpp_base + 0x210e518u) {
+      lv = 4; /* Unlock all 3 authentic PC phases in CastRoutineV2 even at 1 thành */
+    }
+  }
+  if (lv < 0) lv = 0;
+  if (lv > 11) lv = 11;
+  return lv;
+}
+static fn_v_pmi        g_orig_mh_update_lv = NULL;
+static fn_v_pmi        g_orig_mh_qb_chg    = NULL;
+static void           *g_m_mh_count_text   = NULL;
+static void           *g_m_tf_get_parent   = NULL;
+static void           *g_m_text_set_text   = NULL;
+static void           *g_m_text_set_fsize  = NULL;
+static void           *g_m_graphic_set_col = NULL;
+
+static void qb_lv_clear(void) {
+  memset(g_qb_lv_cache, 0, sizeof(g_qb_lv_cache));
+  g_qb_lv_list_ver = -1;
+}
+
+static void hk_mh_qb_chg(void *hud, void *mi) {
+  if (g_orig_mh_qb_chg) g_orig_mh_qb_chg(hud, mi);
+  qb_lv_clear();
+}
+
+static void hk_mh_update_lv(void *hud, void *mi) {
+  if (g_orig_mh_update_lv) g_orig_mh_update_lv(hud, mi);
+  if (!hud || !g_mh_off_skill_btns || !g_sbtn_off_cdtext || !g_sbtn_off_sb ||
+      !g_sb_off_skillid || !g_fn_skillexp_thanh || !g_m_mh_count_text ||
+      !g_m_tf_get_parent || !g_m_text_set_text || !g_il2cpp.runtime_invoke ||
+      !g_il2cpp.string_new || !g_fn_comp_get_tf || !g_fn_comp_get_go)
+    return;
+
+  if ((++g_qb_lv_tick % 6u) != 0u) return;
+
+  if (hud != g_qb_lv_hud) {
+    g_qb_lv_hud = hud;
+    qb_lv_clear();
+  }
+  void *list = *(void **)((uint8_t *)hud + g_mh_off_skill_btns);
+  if (!list) return;
+  void *items = *(void **)((uint8_t *)list + 0x10);
+  int32_t size = *(int32_t *)((uint8_t *)list + 0x18);
+  int32_t ver  = *(int32_t *)((uint8_t *)list + 0x1c);
+  if (!items || size <= 0) return;
+  if (ver != g_qb_lv_list_ver) {
+    qb_lv_clear();
+    g_qb_lv_list_ver = ver;
+  }
+  if (size > ND_QB_LV_MAX) size = ND_QB_LV_MAX;
+  void **elems = (void **)((uint8_t *)items + 0x20);
+
+  for (int32_t i = 0; i < size; i++) {
+    void *btn = elems[i];
+    if (!btn) continue;
+    void *sb = *(void **)((uint8_t *)btn + g_sbtn_off_sb);
+    void *cd = *(void **)((uint8_t *)btn + g_sbtn_off_cdtext);
+    if (!sb || !cd) continue;
+    int32_t skill_id = *(int32_t *)((uint8_t *)sb + g_sb_off_skillid);
+    if (skill_id <= 0) continue;
+
+    int32_t lv = g_fn_skillexp_thanh(skill_id, NULL);
+    if (g_fn_sr_ws_level) {
+      int32_t wsl = g_fn_sr_ws_level(skill_id, NULL);
+      if (wsl >= 0 && wsl + 1 > lv) lv = wsl + 1;
+    }
+    if (lv < 1) lv = 1;
+    if (lv > 12) lv = 12;
+
+    NdQbLvSlot *slot = &g_qb_lv_cache[i];
+    if (slot->btn != btn || !slot->txt) {
+      slot->btn = btn;
+      slot->txt = NULL;
+      slot->last_lv = -1;
+      void *tf = g_fn_comp_get_tf(cd, NULL);
+      if (!tf) continue;
+      void *exc = NULL;
+      void *parent_tf = g_il2cpp.runtime_invoke(g_m_tf_get_parent, tf, NULL, &exc);
+      if (exc || !parent_tf) continue;
+      void *slot_go = g_fn_comp_get_go(parent_tf, NULL);
+      if (!slot_go) continue;
+      void *args1[1] = { slot_go };
+      exc = NULL;
+      void *txt = g_il2cpp.runtime_invoke(g_m_mh_count_text, hud, args1, &exc);
+      if (exc || !txt) continue;
+
+      if (g_m_text_set_fsize) {
+        int32_t fsz = 14;
+        void *fargs[1] = { &fsz };
+        exc = NULL;
+        g_il2cpp.runtime_invoke(g_m_text_set_fsize, txt, fargs, &exc);
+      }
+      if (g_m_graphic_set_col) {
+        float col[4] = { 1.0f, 0.90f, 0.45f, 1.0f };
+        void *cargs[1] = { col };
+        exc = NULL;
+        g_il2cpp.runtime_invoke(g_m_graphic_set_col, txt, cargs, &exc);
+      }
+      if (g_fn_gr_get_rt && g_fn_rt_set_apos) {
+        void *rt = g_fn_gr_get_rt(txt, NULL);
+        if (rt) g_fn_rt_set_apos(rt, (NdVec2){ -2.0f, 19.0f }, NULL);
+      }
+      slot->txt = txt;
+    }
+
+    if (lv != slot->last_lv) {
+      char buf[8];
+      snprintf(buf, sizeof(buf), "%d", lv);
+      void *s_obj = g_il2cpp.string_new(buf);
+      if (s_obj) {
+        void *targs[1] = { s_obj };
+        void *exc = NULL;
+        g_il2cpp.runtime_invoke(g_m_text_set_text, slot->txt, targs, &exc);
+        if (!exc) slot->last_lv = lv;
+      }
+    }
+  }
+}
 
 static void *g_go_cls          = NULL;
 static void *g_tex2d_cls       = NULL;
@@ -5480,10 +6867,12 @@ static size_t g_mh_off_mini_exp = 0;
 static size_t g_npc_off_uid     = 0;
 static size_t g_npc_off_title   = 0;
 static size_t g_npc_off_dname   = 0;
+#if 0 /* Custom NPC minimap circle classification removed (clean TPL-style minimap). */
 static size_t g_nr_off_roles    = 0;
 static size_t g_nr_off_trade    = 0;
 static size_t g_role_off_cidx   = 0;
 static int    g_npc_role_inited = 0;
+#endif
 
 enum {
   NPC_ICON_SMITH = 0,
@@ -5546,6 +6935,11 @@ static size_t               g_mgs_off_points         = 0;
 static size_t               g_mgs_off_members        = 0;
 static size_t               g_mgs_off_proto          = 0;
 static size_t               g_mgs_off_hidden         = 0;
+static size_t               g_mgs_off_rmin           = 0;
+static size_t               g_mobrec_off_rmin        = 0;
+static size_t               g_mobrec_off_hp          = 0;
+static size_t               g_mobrec_off_level       = 0;
+static size_t               g_mobrec_off_atk         = 0;
 
 #define MINI_BOSS_MAX 64
 static NdBossPos g_boss_cache[MINI_BOSS_MAX];
@@ -5586,8 +6980,8 @@ typedef struct {
 
 static MiniNpcSlot g_mini_pool[MINI_NPC_POOL_MAX];
 static int         g_mini_pool_count     = 0;
-static void       *g_mini_pool_rt_native = NULL;
 
+#if 0 /* Custom NPC minimap circle classification removed (clean TPL-style minimap). */
 typedef struct {
   int32_t uid;
   int32_t kind;
@@ -5736,6 +7130,7 @@ static int nd_classify_npc_icon(void *npc) {
   }
   return best;
 }
+#endif
 
 static inline int nd_unity_obj_alive(void *obj) {
   return (uintptr_t)obj >= 0x100000ULL && *(void **)((uint8_t *)obj + 0x10) != NULL;
@@ -5902,15 +7297,13 @@ static void nd_reset_mini_npc_pool(void) {
   }
   g_boss_pool_count     = 0;
   g_mini_pool_count     = 0;
-  g_mini_pool_rt_native = NULL;
-  g_uid_kind_count      = 0;
-  g_mini_map_log_done   = 0;
   g_boss_last_rt_native = NULL;
   g_boss_last_scan_ms   = 0;
   g_boss_cache_count    = 0;
   g_boss_log_done       = 0;
 }
 
+#if 0 /* Custom NPC minimap circle slot allocator removed (clean TPL-style minimap). */
 static MiniNpcSlot *nd_get_mini_npc_slot(int idx, void *mini_rt) {
   if (idx < 0 || idx >= MINI_NPC_POOL_MAX) return NULL;
   if (idx < g_mini_pool_count) {
@@ -5972,6 +7365,7 @@ static MiniNpcSlot *nd_get_mini_npc_slot(int idx, void *mini_rt) {
   if (idx >= g_mini_pool_count) g_mini_pool_count = idx + 1;
   return slot;
 }
+#endif
 
 static void *nd_get_boss_sprite(void) {
   if (g_boss_sprite_gc && g_il2cpp.gchandle_get_target) {
@@ -6066,6 +7460,34 @@ static int nd_mob_is_dead_fast(void *m) {
   return 0;
 }
 
+static int nd_mobrec_is_real_boss(void *rec, void *sp, int32_t alive_cnt) {
+  if (!rec || !g_mobrec_off_rank) return 0;
+  int32_t rank = *(const int32_t *)((const uint8_t *)rec + g_mobrec_off_rank);
+  if (rank < 2 || rank > 9) return 0;
+  if (g_mobrec_off_hp) {
+    int32_t hp = *(const int32_t *)((const uint8_t *)rec + g_mobrec_off_hp);
+    if (hp < 50000) return 0;
+  }
+  if (g_mobrec_off_level) {
+    int32_t lv = *(const int32_t *)((const uint8_t *)rec + g_mobrec_off_level);
+    if (lv < 10) return 0;
+  }
+  if (g_mobrec_off_atk) {
+    int32_t atk = *(const int32_t *)((const uint8_t *)rec + g_mobrec_off_atk);
+    if (atk <= 0) return 0;
+  }
+  if (sp) {
+    if (alive_cnt > 4) return 0;
+    int32_t eff_resp = 0;
+    if (g_mgs_off_rmin)
+      eff_resp = *(const int32_t *)((const uint8_t *)sp + g_mgs_off_rmin);
+    if (eff_resp <= 0 && g_mobrec_off_rmin)
+      eff_resp = *(const int32_t *)((const uint8_t *)rec + g_mobrec_off_rmin);
+    if (eff_resp < 1200) return 0;
+  }
+  return 1;
+}
+
 static int nd_boss_cache_add(int *cnt, int32_t mid, float x, float z) {
   if (*cnt >= MINI_BOSS_MAX) return 0;
   for (int j = 0; j < *cnt; j++) {
@@ -6089,6 +7511,7 @@ static void nd_refresh_minimap_bosses(void *rt_native) {
   uint64_t now_ms = (uint64_t)ts.tv_sec * 1000ULL + (uint64_t)ts.tv_nsec / 1000000ULL;
   if (rt_native == g_boss_last_rt_native && (now_ms - g_boss_last_scan_ms) < 1000ULL)
     return;
+  if (rt_native != g_boss_last_rt_native) g_boss_log_done = 0;
   g_boss_last_rt_native = rt_native;
   g_boss_last_scan_ms   = now_ms;
 
@@ -6102,6 +7525,28 @@ static void nd_refresh_minimap_bosses(void *rt_native) {
     if (spawners) {
       uint32_t slen = *(const uint32_t *)((const uint8_t *)spawners + 24);
       void **selems = (void **)((uint8_t *)spawners + 32);
+      struct { int32_t mid; int32_t sp_cnt; int32_t tot_alive; } mid_stats[256];
+      int n_mids = 0;
+      for (uint32_t i = 0; i < slen; i++) {
+        void *sp = selems[i];
+        if (!nd_unity_obj_alive(sp)) continue;
+        int32_t mid = *(const int32_t *)((const uint8_t *)sp + g_mgs_off_mid);
+        int32_t alive_cnt = *(const int32_t *)((const uint8_t *)sp + g_mgs_off_alive);
+        if (mid <= 0 || alive_cnt <= 0) continue;
+        int found = -1;
+        for (int j = 0; j < n_mids; j++) {
+          if (mid_stats[j].mid == mid) { found = j; break; }
+        }
+        if (found >= 0) {
+          mid_stats[found].sp_cnt++;
+          mid_stats[found].tot_alive += alive_cnt;
+        } else if (n_mids < 256) {
+          mid_stats[n_mids].mid = mid;
+          mid_stats[n_mids].sp_cnt = 1;
+          mid_stats[n_mids].tot_alive = alive_cnt;
+          n_mids++;
+        }
+      }
       for (uint32_t i = 0; i < slen && cnt < MINI_BOSS_MAX; i++) {
         void *sp = selems[i];
         if (!nd_unity_obj_alive(sp)) continue;
@@ -6109,9 +7554,18 @@ static void nd_refresh_minimap_bosses(void *rt_native) {
         int32_t alive_cnt = *(const int32_t *)((const uint8_t *)sp + g_mgs_off_alive);
         if (mid <= 0 || alive_cnt <= 0) continue;
 
+        int skip_cluster = 0;
+        for (int j = 0; j < n_mids; j++) {
+          if (mid_stats[j].mid == mid) {
+            if (mid_stats[j].sp_cnt > 2 || mid_stats[j].tot_alive > 4)
+              skip_cluster = 1;
+            break;
+          }
+        }
+        if (skip_cluster) continue;
+
         void *rec = g_fn_mobdb_get(mid, NULL);
-        int32_t rank = rec ? *(const int32_t *)((const uint8_t *)rec + g_mobrec_off_rank) : 0;
-        if (rank < 2 || rank > 9) continue;
+        if (!nd_mobrec_is_real_boss(rec, sp, alive_cnt)) continue;
 
         void *members = g_mgs_off_members ? *(void **)((uint8_t *)sp + g_mgs_off_members) : NULL;
         void *m_arr_obj = members ? *(void **)((uint8_t *)members + 16) : NULL;
@@ -6197,8 +7651,7 @@ static void nd_refresh_minimap_bosses(void *rt_native) {
         int32_t mid = g_mob_off_mid ? *(const int32_t *)((const uint8_t *)m + g_mob_off_mid) : 0;
         void *rec = g_mob_off_rec ? *(void **)((uint8_t *)m + g_mob_off_rec) : NULL;
         if (!rec && mid > 0 && g_fn_mobdb_get) rec = g_fn_mobdb_get(mid, NULL);
-        int32_t rank = (rec && g_mobrec_off_rank) ? *(const int32_t *)((const uint8_t *)rec + g_mobrec_off_rank) : 0;
-        if (rank < 2 || rank > 9) continue;
+        if (!nd_mobrec_is_real_boss(rec, NULL, 1)) continue;
 
         void *tf = g_fn_comp_get_tf(m, NULL);
         if (!tf) continue;
@@ -6257,112 +7710,20 @@ static void hk_mh_update_qmarks(void *self, float u, float v, float w, float h, 
 
   void *mini_rt  = *(void **)((uint8_t *)self + g_mh_off_mini_rt);
   void *mini_raw = *(void **)((uint8_t *)self + g_mh_off_mini_raw);
-  void *npcs     = *(void **)((uint8_t *)self + g_mh_off_npcs);
   if (!nd_unity_obj_alive(mini_rt) || !nd_unity_obj_alive(mini_raw)) {
     if (g_mini_pool_count > 0) nd_reset_mini_npc_pool();
     return;
   }
 
-  void *rt_native = *(void **)((uint8_t *)mini_rt + 0x10);
-  if (g_mini_pool_rt_native != rt_native) {
-    nd_reset_mini_npc_pool();
-    g_mini_pool_rt_native = rt_native;
-  }
+  /* Custom colored NPC circle overlay removed to match TPL clean minimap (?/! quest marks + bosses). */
+  if (g_mini_pool_count > 0) nd_reset_mini_npc_pool();
+  (void)g_mh_off_npcs;
 
   NdRect uv = g_fn_ri_get_uvrect(mini_raw, NULL);
   if (uv.w <= 1e-5f || uv.h <= 1e-5f || w <= 1.0f || h <= 1.0f) return;
 
   uint8_t expanded = g_mh_off_mini_exp ? *(const uint8_t *)((const uint8_t *)self + g_mh_off_mini_exp) : 0u;
   int is_big = (expanded != 0u || w >= 260.0f) ? 1 : 0;
-
-  int used = 0;
-  int npc_total = 0;
-  int func_total = 0;
-
-  if (npcs) {
-    uint32_t nlen = *(const uint32_t *)((const uint8_t *)npcs + 24);
-    void **nelems = (void **)((uint8_t *)npcs + 32);
-    npc_total = (int)nlen;
-    for (uint32_t i = 0; i < nlen && used < MINI_NPC_POOL_MAX; i++) {
-      void *npc = nelems[i];
-      if (!nd_unity_obj_alive(npc)) continue;
-      if (g_fn_go_active_hier) {
-        void *ngo = g_fn_comp_get_go(npc, NULL);
-        if (!ngo || !g_fn_go_active_hier(ngo, NULL)) continue;
-      }
-
-      int kind = nd_classify_npc_icon(npc);
-      if (kind < NPC_ICON_TALK) func_total++;
-      if (kind == NPC_ICON_TALK && !is_big) continue;
-
-      void *ntf = g_fn_comp_get_tf(npc, NULL);
-      if (!ntf) continue;
-      NdVec3 pos = g_fn_tf_get_pos(ntf, NULL);
-      float nu = 0.0f, nv = 0.0f;
-      if (!g_fn_mh_mini_uv(pos, &nu, &nv, NULL)) continue;
-
-      float nx = (nu - uv.x) / uv.w;
-      float ny = (nv - uv.y) / uv.h;
-      if (nx < 0.02f || nx > 0.98f || ny < 0.02f || ny > 0.98f) continue;
-
-      void *tex = nd_ensure_npc_icon_tex(kind);
-      if (!nd_unity_obj_alive(tex)) continue;
-      void *tex_native = *(void **)((uint8_t *)tex + 0x10);
-
-      MiniNpcSlot *slot = nd_get_mini_npc_slot(used, mini_rt);
-      if (!slot) break;
-      void *go = g_il2cpp.gchandle_get_target(slot->go_gc);
-      void *ri = g_il2cpp.gchandle_get_target(slot->ri_gc);
-      void *rt = g_il2cpp.gchandle_get_target(slot->rt_gc);
-      if (!nd_unity_obj_alive(go) || !nd_unity_obj_alive(ri) || !nd_unity_obj_alive(rt)) continue;
-
-      int need_bind = (slot->tex_idx != kind || slot->tex_native != tex_native);
-      if (!need_bind && g_fn_ri_get_tex) {
-        void *cur_tex = g_fn_ri_get_tex(ri, NULL);
-        if (!nd_unity_obj_alive(cur_tex) || *(void **)((uint8_t *)cur_tex + 0x10) != tex_native)
-          need_bind = 1;
-      }
-      if (need_bind) {
-        g_fn_ri_set_tex(ri, tex, NULL);
-        slot->tex_idx    = kind;
-        slot->tex_native = tex_native;
-      }
-
-      if (g_fn_ri_get_tex) {
-        void *bound = g_fn_ri_get_tex(ri, NULL);
-        if (!nd_unity_obj_alive(bound) || *(void **)((uint8_t *)bound + 0x10) != tex_native) {
-          if (slot->active != 0u) g_fn_go_set_active2(go, 0u, NULL);
-          slot->active     = 0u;
-          slot->tex_native = NULL;
-          continue;
-        }
-      }
-
-      float sz = (kind == NPC_ICON_TALK) ? 7.0f : (is_big ? 18.0f : 13.0f);
-      if (slot->last_sz != sz) {
-        NdVec2 svec = { sz, sz };
-        g_fn_rt_set_size(rt, svec, NULL);
-        slot->last_sz = sz;
-      }
-      NdVec2 pvec = { (nx - 0.5f) * w, (ny - 0.5f) * h };
-      g_fn_rt_set_apos(rt, pvec, NULL);
-      if (slot->active != 1u) {
-        g_fn_go_set_active2(go, 1u, NULL);
-        slot->active = 1u;
-      }
-      used++;
-    }
-  }
-
-  for (int i = used; i < g_mini_pool_count; i++) {
-    MiniNpcSlot *slot = &g_mini_pool[i];
-    if (slot->active != 0u) {
-      void *go = slot->go_gc ? g_il2cpp.gchandle_get_target(slot->go_gc) : NULL;
-      if (nd_unity_obj_alive(go))
-        g_fn_go_set_active2(go, 0u, NULL);
-      slot->active = 0u;
-    }
-  }
 
   /* Dedicated top-most boss pin pool using official mobile MI_boss_map sprite (or NPC_ICON_BOSS fallback) */
   int boss_used = 0;
@@ -6431,20 +7792,6 @@ static void hk_mh_update_qmarks(void *self, float u, float v, float w, float h, 
         g_fn_go_set_active2(go, 0u, NULL);
       slot->active = 0u;
     }
-  }
-
-  if (!g_mini_map_log_done && npc_total > 0) {
-    unsigned live_mask = 0;
-    if (g_il2cpp.gchandle_get_target) {
-      for (int k = 0; k < NPC_ICON_COUNT; k++) {
-        if (g_npc_icon_tex_gc[k] && nd_unity_obj_alive(g_il2cpp.gchandle_get_target(g_npc_icon_tex_gc[k])))
-          live_mask |= (1u << k);
-      }
-    }
-    g_mini_map_log_done = 1;
-    LOGI("il2cpp", "Minimap NPC icons: map npcs=%d, functional=%d, visible=%d (big=%d w=%.0f, rebuilds=%d liveMask=0x%02x ctor4=%d hf=%d)",
-         npc_total, func_total, used, is_big, w,
-         g_npc_icon_rebuilds, live_mask, g_fn_tex_ctor4 != NULL, g_fn_obj_set_hideflags != NULL);
   }
 }
 
@@ -7170,27 +8517,37 @@ static void *hk_itemdb_load(void *tsv_ta, void *mi) {
 typedef void *(*fn_patchres_load_text)(void *path_str, void *mi);
 static fn_patchres_load_text g_orig_patchres_load_text = NULL;
 static void                 *g_ox_npc_roles_gc         = NULL;
+static struct {
+  int32_t id;
+  void   *gc;
+} g_fxsim_cache[128];
 
-static void *hk_patchres_load_text(void *path_str, void *mi) {
-  void *ret = g_orig_patchres_load_text ? g_orig_patchres_load_text(path_str, mi) : NULL;
-  if (ret != NULL) return ret;
-  if (!path_str || !g_ta_cls || !g_fn_ta_create || !g_il2cpp.object_new || !g_il2cpp.string_new)
+static const char *nd_fxsim_id_from_key(const char *key) {
+  if (!key) return NULL;
+  const char *p = key;
+  /* Match case-insensitive "FxSim/" prefix anywhere (e.g. "FxSim/75604") */
+  if (!((p[0]=='F'||p[0]=='f') && (p[1]=='X'||p[1]=='x') &&
+        (p[2]=='S'||p[2]=='s') && (p[3]=='I'||p[3]=='i') &&
+        (p[4]=='M'||p[4]=='m') && p[5]=='/'))
     return NULL;
-  char key[192];
-  il2cpp_str_to_utf8(path_str, key, sizeof(key));
-  if (strstr(key, "ox_npc_roles") == NULL)
+  const char *id = p + 6;
+  size_t len = 0;
+  while (id[len] != '\0') {
+    if (id[len] < '0' || id[len] > '9' || len >= 15) return NULL;
+    len++;
+  }
+  return (len > 0) ? id : NULL;
+}
+
+static void *nd_load_textasset_file(const char *path, void **gc_slot) {
+  if (!path || !g_ta_cls || !g_fn_ta_create || !g_il2cpp.object_new || !g_il2cpp.string_new)
     return NULL;
-  void *cached = nd_gc_target(g_ox_npc_roles_gc);
-  if (cached && nd_unity_obj_alive(cached))
-    return cached;
-  char path[512];
-  snprintf(path, sizeof(path), "%s/assets/bin/Data/ox_npc_roles.json", cp_game_root());
   FILE *fp = fopen(path, "rb");
   if (!fp) return NULL;
   void *out_ta = NULL;
   if (fseek(fp, 0, SEEK_END) == 0) {
     long fsz = ftell(fp);
-    if (fsz >= 64L && fsz <= 4L * 1024L * 1024L && fseek(fp, 0, SEEK_SET) == 0) {
+    if (fsz >= 16L && fsz <= 4L * 1024L * 1024L && fseek(fp, 0, SEEK_SET) == 0) {
       size_t sz = (size_t)fsz;
       char *buf = (char *)malloc(sz + 1u);
       if (buf) {
@@ -7203,9 +8560,8 @@ static void *hk_patchres_load_text(void *path_str, void *mi) {
               g_fn_ta_create(ta, str, NULL);
               if (*(void **)((uint8_t *)ta + 16) != NULL) {
                 if (g_fn_obj_set_hideflags) g_fn_obj_set_hideflags(ta, 61, NULL);
-                nd_gc_set(&g_ox_npc_roles_gc, ta);
+                if (gc_slot) nd_gc_set(gc_slot, ta);
                 out_ta = ta;
-                LOGI("npc", "PatchRes.LoadText(%s) served ox_npc_roles.json (%zu B)", key, sz);
               }
             }
           }
@@ -7218,7 +8574,175 @@ static void *hk_patchres_load_text(void *path_str, void *mi) {
   return out_ta;
 }
 
+static void *hk_patchres_load_text(void *path_str, void *mi) {
+  char key[192];
+  key[0] = '\0';
+  int can_override = (path_str && g_ta_cls && g_fn_ta_create && g_il2cpp.object_new && g_il2cpp.string_new);
+  if (can_override) {
+    il2cpp_str_to_utf8(path_str, key, sizeof(key));
+    /* 1. Override/serve FxSim for +16..+25 weapon refine (75000..75999) and Awaken skills (9632..9660, 18112..18115) */
+    const char *fxid = nd_fxsim_id_from_key(key);
+    if (fxid) {
+      int32_t id = (int32_t)strtol(fxid, NULL, 10);
+      if ((id >= 75000 && id <= 75999) || (id >= 9632 && id <= 9660) || (id >= 18112 && id <= 18115) || id == 3146) {
+        int empty = -1;
+        for (int i = 0; i < 128; i++) {
+          if (g_fxsim_cache[i].id == id) {
+            void *cached = nd_gc_target(g_fxsim_cache[i].gc);
+            if (cached && nd_unity_obj_alive(cached)) return cached;
+            empty = i;
+            break;
+          }
+          if (empty < 0 && g_fxsim_cache[i].id == 0) empty = i;
+        }
+        char path[512];
+        snprintf(path, sizeof(path), "%s/assets/bin/Data/fxsim_awaken/%s.json", cp_game_root(), fxid);
+        void **slot = (empty >= 0) ? &g_fxsim_cache[empty].gc : NULL;
+        void *ta = nd_load_textasset_file(path, slot);
+        if (ta) {
+          if (empty >= 0) g_fxsim_cache[empty].id = id;
+          LOGI("vfx", "PatchRes.LoadText(%s) served fxsim_awaken/%s.json", key, fxid);
+          return ta;
+        }
+      }
+    }
+  }
+
+  void *ret = g_orig_patchres_load_text ? g_orig_patchres_load_text(path_str, mi) : NULL;
+  if (ret != NULL) return ret;
+  if (!can_override) return NULL;
+
+  /* 2. Existing ox_npc_roles.json override */
+  if (strstr(key, "ox_npc_roles") == NULL)
+    return NULL;
+  void *cached = nd_gc_target(g_ox_npc_roles_gc);
+  if (cached && nd_unity_obj_alive(cached))
+    return cached;
+  char path[512];
+  snprintf(path, sizeof(path), "%s/assets/bin/Data/ox_npc_roles.json", cp_game_root());
+  void *out_ta = nd_load_textasset_file(path, &g_ox_npc_roles_gc);
+  if (out_ta)
+    LOGI("npc", "PatchRes.LoadText(%s) served ox_npc_roles.json", key);
+  return out_ta;
+}
+
+typedef void    (*fn_urp_set_scale)(void *self, float scale, void *mi);
+typedef float   (*fn_urp_get_scale)(void *self, void *mi);
+typedef float   (*fn_urp_get_f32)(void *self, void *mi);
+typedef void    (*fn_urp_set_f32)(void *self, float v, void *mi);
+typedef int32_t (*fn_urp_get_i32)(void *self, void *mi);
+typedef void    (*fn_urp_set_i32)(void *self, int32_t v, void *mi);
+typedef uint8_t (*fn_urp_get_u8)(void *self, void *mi);
+typedef void    (*fn_urp_set_u8)(void *self, uint8_t v, void *mi);
+typedef void   *(*fn_gs_get_rp)(void *mi);
+typedef float   (*fn_gq_get_res_scale)(void *mi);
+typedef void    (*fn_tg_apply_rs)(void *mi);
+
+static fn_urp_set_scale    g_fn_urp_set_scale    = NULL;
+static fn_urp_get_scale    g_fn_urp_get_scale    = NULL;
+static fn_urp_get_f32      g_fn_urp_get_sdist    = NULL;
+static fn_urp_set_f32      g_fn_urp_set_sdist    = NULL;
+static fn_urp_get_i32      g_fn_urp_get_scasc    = NULL;
+static fn_urp_set_i32      g_fn_urp_set_scasc    = NULL;
+static fn_urp_get_u8       g_fn_urp_get_srpb     = NULL;
+static fn_urp_set_u8       g_fn_urp_set_srpb     = NULL;
+static fn_urp_get_i32      g_fn_urp_get_sres     = NULL;
+static fn_urp_get_i32      g_fn_urp_get_addl     = NULL;
+static fn_gs_get_rp        g_fn_gs_get_rp        = NULL;
+static fn_gq_get_res_scale g_orig_gq_get_res_scale = NULL;
+static fn_tg_apply_rs      g_orig_tg_apply_rs    = NULL;
+static void               *g_urp_asset_cls       = NULL;
+static float               g_last_clamped_rs     = -1.0f;
+static float               g_last_clamped_sdist  = -1.0f;
+static int                 g_last_clamped_scasc  = -1;
+static int                 g_urp_baseline_logged = 0;
+
+static float nd_get_render_scale_cap(void) {
+  float cap = g_nd_debug_cfg.render_scale;
+  if (cap <= 0.0f) return 0.0f;
+  if (cap < 0.50f) cap = 0.50f;
+  if (cap > 1.00f) cap = 1.00f;
+  return cap;
+}
+
+static float hk_gq_get_res_scale(void *mi) {
+  float s = g_orig_gq_get_res_scale ? g_orig_gq_get_res_scale(mi) : 1.0f;
+  float cap = nd_get_render_scale_cap();
+  if (cap > 0.0f && (s <= 0.0f || s > cap))
+    return cap;
+  return s;
+}
+
+static void nd_apply_urp_perf_caps(void) {
+  if (!g_fn_gs_get_rp || !g_urp_asset_cls || !g_il2cpp.object_get_class)
+    return;
+  void *rp = g_fn_gs_get_rp(NULL);
+  if (!nd_unity_obj_alive(rp)) return;
+  if (g_il2cpp.object_get_class(rp) != g_urp_asset_cls) return;
+
+  if (!g_urp_baseline_logged) {
+    g_urp_baseline_logged = 1;
+    float   b_rs    = g_fn_urp_get_scale ? g_fn_urp_get_scale(rp, NULL) : -1.0f;
+    float   b_sdist = g_fn_urp_get_sdist ? g_fn_urp_get_sdist(rp, NULL) : -1.0f;
+    int32_t b_scasc = g_fn_urp_get_scasc ? g_fn_urp_get_scasc(rp, NULL) : -1;
+    int32_t b_sres  = g_fn_urp_get_sres  ? g_fn_urp_get_sres(rp, NULL)  : -1;
+    int32_t b_addl  = g_fn_urp_get_addl  ? g_fn_urp_get_addl(rp, NULL)  : -1;
+    int32_t b_srpb  = g_fn_urp_get_srpb  ? (int32_t)g_fn_urp_get_srpb(rp, NULL) : -1;
+    LOGI("gfx", "URP asset baseline: scale=%.2f sdist=%.1f scasc=%d sres=%d addl=%d srpb=%d",
+         b_rs, b_sdist, (int)b_scasc, (int)b_sres, (int)b_addl, (int)b_srpb);
+  }
+
+  float cap = nd_get_render_scale_cap();
+  if (cap > 0.0f && g_fn_urp_get_scale && g_fn_urp_set_scale) {
+    float cur = g_fn_urp_get_scale(rp, NULL);
+    if (cur > cap + 0.005f) {
+      g_fn_urp_set_scale(rp, cap, NULL);
+      if (cur != g_last_clamped_rs) {
+        g_last_clamped_rs = cur;
+        LOGI("gfx", "Clamped active URP renderScale %.2f -> %.2f", cur, cap);
+      }
+    }
+  }
+
+  float sd_cap = g_nd_debug_cfg.shadow_distance;
+  if (sd_cap > 0.0f && g_fn_urp_get_sdist && g_fn_urp_set_sdist) {
+    float cur = g_fn_urp_get_sdist(rp, NULL);
+    if (cur > sd_cap + 0.5f) {
+      g_fn_urp_set_sdist(rp, sd_cap, NULL);
+      if (cur != g_last_clamped_sdist) {
+        g_last_clamped_sdist = cur;
+        LOGI("gfx", "Clamped URP shadowDistance %.1fm -> %.1fm", cur, sd_cap);
+      }
+    }
+  }
+
+  int sc_cap = g_nd_debug_cfg.shadow_cascades;
+  if (sc_cap > 0 && g_fn_urp_get_scasc && g_fn_urp_set_scasc) {
+    if (sc_cap < 1) sc_cap = 1;
+    if (sc_cap > 4) sc_cap = 4;
+    int32_t cur = g_fn_urp_get_scasc(rp, NULL);
+    if (cur > sc_cap) {
+      g_fn_urp_set_scasc(rp, sc_cap, NULL);
+      if ((int)cur != g_last_clamped_scasc) {
+        g_last_clamped_scasc = (int)cur;
+        LOGI("gfx", "Clamped URP shadowCascadeCount %d -> %d", (int)cur, sc_cap);
+      }
+    }
+  }
+
+  if (g_fn_urp_get_srpb && g_fn_urp_set_srpb && !g_fn_urp_get_srpb(rp, NULL)) {
+    g_fn_urp_set_srpb(rp, 1, NULL);
+    LOGI("gfx", "Enabled URP useSRPBatcher=1");
+  }
+}
+
+static void hk_tg_apply_rs(void *mi) {
+  if (g_orig_tg_apply_rs) g_orig_tg_apply_rs(mi);
+  nd_apply_urp_perf_caps();
+}
+
 static void nd_apply_view_distance_cap(void) {
+  nd_apply_urp_perf_caps();
   int vd = g_nd_debug_cfg.view_distance;
   if (vd <= 0 || !g_fn_cam_get_main || !g_fn_cam_get_far || !g_fn_cam_set_far)
     return;
@@ -7493,6 +9017,399 @@ static uint8_t hk_mappacks_in_app(void *pack, void *mi) {
     return 1;
   }
   return 0;
+}
+
+static size_t g_cs_off_is_mob   = 0;
+static size_t g_cs_off_atk_pmin = 0x12c, g_cs_off_atk_pmax = 0x130;
+static size_t g_cs_off_atk_cmin = 0x134, g_cs_off_atk_cmax = 0x138;
+static size_t g_cs_off_def_p    = 0x13c, g_cs_off_def_c    = 0x140;
+static size_t g_cs_off_hit_p    = 0x144, g_cs_off_hit_c    = 0x148;
+static size_t g_cs_off_dod_p    = 0x14c, g_cs_off_dod_c    = 0x150;
+static size_t g_cs_off_cri_p    = 0x154, g_cs_off_cri_c    = 0x158;
+static size_t g_cs_off_max_hp   = 0x16c, g_cs_off_max_mp   = 0x170;
+
+static void *(*g_fn_ss_for)(void *cb, void *mi) = NULL;
+static void (*g_fn_sr_spawn_on)(void *self, void *target_tf, int32_t eid, float life, void *mi) = NULL;
+static void *(*g_fn_skilldb_get)(void *key, void *mi) = NULL;
+static uint8_t (*g_fn_sr_is_learned)(void *sb, void *mi) = NULL;
+static void *(*g_orig_vd_pick_khinh)(void *mi) = NULL;
+static size_t g_sb_off_skill_id = 0x50;
+
+static void *hk_vd_pick_khinh(void *mi) {
+  void *best = g_orig_vd_pick_khinh ? g_orig_vd_pick_khinh(mi) : NULL;
+  if (g_fn_skilldb_get && g_fn_sr_is_learned && g_il2cpp.string_new) {
+    int32_t best_id = best ? *(const int32_t *)((const uint8_t *)best + g_sb_off_skill_id) : 0;
+    if (best_id != 9020) {
+      const char *key = nd_is_player_female() ? "Female_9020" : "Male_9020";
+      void *sb9020 = g_fn_skilldb_get(g_il2cpp.string_new(key), NULL);
+      if (sb9020 && g_fn_sr_is_learned(sb9020, NULL))
+        return sb9020;
+    }
+  }
+  return best;
+}
+
+static void *nd_pet_get_player_ss(void) {
+  if (!g_fn_ss_for) return NULL;
+  void *cb = nd_get_local_player_combatant();
+  if (!cb || (g_fn_obj_alive && !g_fn_obj_alive(cb, NULL))) return NULL;
+  return g_fn_ss_for(cb, NULL);
+}
+
+static float nd_pet_get_player_atk_avg(void) {
+  if (!g_fn_cb_get_stats) return 0.0f;
+  void *cb = nd_get_local_player_combatant();
+  if (!cb || (g_fn_obj_alive && !g_fn_obj_alive(cb, NULL))) return 0.0f;
+  void *st = g_fn_cb_get_stats(cb, NULL);
+  if (!st) return 0.0f;
+  float mn = *(const float *)((const uint8_t *)st + g_cs_off_atk_pmin);
+  float mx = *(const float *)((const uint8_t *)st + g_cs_off_atk_pmax);
+  if (!isfinite(mn) || !isfinite(mx) || mx <= 0.0f) return 0.0f;
+  return (mn + mx) * 0.5f;
+}
+
+static void nd_pet_spawn_hit_spark(void *target_tf, int32_t eid, float life) {
+  if (!g_fn_sr_spawn_on || !target_tf || !g_vd_last_ctrl || g_vd_off_skills == 0) return;
+  if (g_fn_obj_alive && !g_fn_obj_alive(target_tf, NULL)) return;
+  if (g_fn_obj_alive && !g_fn_obj_alive(g_vd_last_ctrl, NULL)) return;
+  void *skills = *(void **)((uint8_t *)g_vd_last_ctrl + g_vd_off_skills);
+  if (!skills || (g_fn_obj_alive && !g_fn_obj_alive(skills, NULL))) return;
+  g_fn_sr_spawn_on(skills, target_tf, eid, life, NULL);
+}
+
+static void nd_pet_play_click_sfx(void) {
+  if (g_fn_gs_click) g_fn_gs_click(NULL);
+}
+
+static void nd_pet_play_reward_sfx(void) {
+  if (g_fn_gs_money_reward) g_fn_gs_money_reward(NULL);
+  else if (g_fn_gs_click) g_fn_gs_click(NULL);
+}
+
+static void *nd_pet_get_mobile_hud(void) {
+  void *hud = g_mobile_hud_inst;
+  if (hud && g_fn_obj_alive && !g_fn_obj_alive(hud, NULL)) {
+    g_mobile_hud_inst = NULL;
+    return NULL;
+  }
+  return hud;
+}
+
+static void *nd_pet_get_selected_target(void *vd_ctrl) {
+  if (!vd_ctrl || g_vd_off_skills == 0 || g_sr_off_cur_target == 0) return NULL;
+  void *skills = *(void **)((uint8_t *)vd_ctrl + g_vd_off_skills);
+  if (!skills || (g_fn_obj_alive && !g_fn_obj_alive(skills, NULL))) return NULL;
+  return *(void **)((uint8_t *)skills + g_sr_off_cur_target);
+}
+
+typedef void (*fn_cs_recompute)(void *self, void *cp, void *mi);
+static fn_cs_recompute g_orig_cs_recompute = NULL;
+
+static void hk_cs_recompute(void *self, void *cp, void *mi) {
+  if (g_orig_cs_recompute) g_orig_cs_recompute(self, cp, mi);
+  if (!self) return;
+  if (g_cs_off_is_mob > 0 && *(const uint8_t *)((const uint8_t *)self + g_cs_off_is_mob) != 0)
+    return;
+  NdPetBonus b;
+  nd_pet_get_total_bonus(&b);
+  static int s_last_b_hp  = -1;
+  static int s_last_b_atk = -1;
+  int cur_b_atk = (int)b.atk_phys;
+  int bonus_changed = (b.hp != s_last_b_hp || cur_b_atk != s_last_b_atk);
+  if (b.hp == 0 && b.atk_phys <= 0.0f) {
+    if (bonus_changed && s_last_b_hp >= 0) {
+      uint8_t *p = (uint8_t *)self;
+      LOGI("pet", "Stats recomputed (no pets): MaxHP=%d MaxMP=%d Atk=%.0f..%.0f Def=%.0f",
+           *(int32_t *)(p + g_cs_off_max_hp), *(int32_t *)(p + g_cs_off_max_mp),
+           *(float *)(p + g_cs_off_atk_pmin), *(float *)(p + g_cs_off_atk_pmax),
+           *(float *)(p + g_cs_off_def_p));
+    }
+    s_last_b_hp  = b.hp;
+    s_last_b_atk = cur_b_atk;
+    return;
+  }
+  uint8_t *p = (uint8_t *)self;
+  *(int32_t *)(p + g_cs_off_max_hp)   += b.hp;
+  *(int32_t *)(p + g_cs_off_max_mp)   += b.mp;
+  *(float   *)(p + g_cs_off_atk_pmin) += b.atk_phys;
+  *(float   *)(p + g_cs_off_atk_pmax) += b.atk_phys;
+  *(float   *)(p + g_cs_off_atk_cmin) += b.atk_chi;
+  *(float   *)(p + g_cs_off_atk_cmax) += b.atk_chi;
+  *(float   *)(p + g_cs_off_def_p)    += b.def_phys;
+  *(float   *)(p + g_cs_off_def_c)    += b.def_chi;
+  *(float   *)(p + g_cs_off_hit_p)    += b.hit;
+  *(float   *)(p + g_cs_off_hit_c)    += b.hit;
+  *(float   *)(p + g_cs_off_dod_p)    += b.dodge;
+  *(float   *)(p + g_cs_off_dod_c)    += b.dodge;
+  float *cp_p = (float *)(p + g_cs_off_cri_p);
+  float *cp_c = (float *)(p + g_cs_off_cri_c);
+  float cadd = (*cp_p > 1.5f || *cp_c > 1.5f) ? (b.crit * 100.0f) : b.crit;
+  *cp_p += cadd;
+  *cp_c += cadd;
+  if (bonus_changed) {
+    s_last_b_hp  = b.hp;
+    s_last_b_atk = cur_b_atk;
+    LOGI("pet", "Stats recomputed: +HP=%d +MP=%d +Atk=%.0f +Def=%.0f +Hit=%.0f +Crit=%.2f%% -> MaxHP=%d MaxMP=%d Atk=%.0f..%.0f Def=%.0f",
+         b.hp, b.mp, b.atk_phys, b.def_phys, b.hit, (double)(b.crit * 100.0f),
+         *(int32_t *)(p + g_cs_off_max_hp), *(int32_t *)(p + g_cs_off_max_mp),
+         *(float *)(p + g_cs_off_atk_pmin), *(float *)(p + g_cs_off_atk_pmax),
+         *(float *)(p + g_cs_off_def_p));
+  }
+}
+
+static fn_v_pm g_orig_mh_build_menu = NULL;
+static void hk_mh_build_menu(void *self, void *mi) {
+  if (g_orig_mh_build_menu) g_orig_mh_build_menu(self, mi);
+  if (!self || g_mh_off_root == 0) return;
+  void *root = *(void **)((uint8_t *)self + g_mh_off_root);
+  if (root) nd_pet_fix_menu_icons(root);
+}
+
+static void nd_pet_get_screen_wh(int32_t *w, int32_t *h) {
+  if (w) *w = hk_get_width();
+  if (h) *h = hk_get_height();
+}
+
+static void *nd_pet_get_gi_all(void) {
+  if (!g_acs_img_cached) return NULL;
+  void *gi_list = NULL;
+  if (get_static_raw(g_acs_img_cached, "NineD.Items", "GroundItem", "All", &gi_list))
+    return gi_list;
+  return NULL;
+}
+
+static float nd_pet_time_now(void) {
+  return nd_time_now();
+}
+
+static float nd_pet_time_delta(void) {
+  return nd_time_delta();
+}
+
+static void nd_pet_wire_init(void *domain, void *core_img, void *ui_img, void *acs_img) {
+  void *ab_img = find_image_by_name(domain, "UnityEngine.AssetBundleModule.dll");
+  NdPetEnv pe;
+  memset(&pe, 0, sizeof(pe));
+
+  pe.object_new          = g_il2cpp.object_new;
+  pe.string_new          = g_il2cpp.string_new;
+  pe.runtime_invoke      = g_il2cpp.runtime_invoke;
+  pe.array_new           = g_il2cpp.array_new;
+  pe.gchandle_new        = g_il2cpp.gchandle_new;
+  pe.gchandle_get_target = g_il2cpp.gchandle_get_target;
+  pe.gchandle_free       = g_il2cpp.gchandle_free;
+  pe.str_to_utf8         = il2cpp_str_to_utf8;
+
+  pe.go_cls          = g_go_cls;
+  pe.rawimg_type_obj = g_rawimg_type_obj;
+  pe.img_type_obj    = g_img_type_obj;
+  pe.tex2d_cls       = g_tex2d_cls;
+  pe.vec3_cls        = g_v3_cls;
+  pe.byte_cls        = g_byte_cls;
+
+  if (g_go_cls && g_il2cpp.class_get_type && g_il2cpp.type_get_object) {
+    void *t = g_il2cpp.class_get_type(g_go_cls);
+    if (t) pe.go_type_obj = g_il2cpp.type_get_object(t);
+  }
+  if (ui_img && g_il2cpp.class_from_name) {
+    void *tcls = g_il2cpp.class_from_name(ui_img, "UnityEngine.UI", "Text");
+    if (tcls && g_il2cpp.class_get_type && g_il2cpp.type_get_object) {
+      void *t = g_il2cpp.class_get_type(tcls);
+      if (t) pe.text_type_obj = g_il2cpp.type_get_object(t);
+    }
+    if (tcls && g_il2cpp.class_get_method_from_name) {
+      pe.m_text_set_text      = g_il2cpp.class_get_method_from_name(tcls, "set_text", 1);
+      pe.m_text_get_text      = g_il2cpp.class_get_method_from_name(tcls, "get_text", 0);
+      pe.m_text_set_fstyle    = g_il2cpp.class_get_method_from_name(tcls, "set_fontStyle", 1);
+      pe.m_text_set_bestfit   = g_il2cpp.class_get_method_from_name(tcls, "set_resizeTextForBestFit", 1);
+      pe.m_text_set_font      = g_il2cpp.class_get_method_from_name(tcls, "set_font", 1);
+      pe.m_text_set_align     = g_il2cpp.class_get_method_from_name(tcls, "set_alignment", 1);
+      pe.m_text_set_hoverflow = g_il2cpp.class_get_method_from_name(tcls, "set_horizontalOverflow", 1);
+      pe.m_text_set_voverflow = g_il2cpp.class_get_method_from_name(tcls, "set_verticalOverflow", 1);
+      pe.text_get_font        = (void *(*)(void *, void *))resolve_method_ptr(ui_img, "UnityEngine.UI", "Text", "get_font", 0);
+      pe.text_get_fsize       = (int32_t (*)(void *, void *))resolve_method_ptr(ui_img, "UnityEngine.UI", "Text", "get_fontSize", 0);
+      pe.text_get_fstyle      = (int32_t (*)(void *, void *))resolve_method_ptr(ui_img, "UnityEngine.UI", "Text", "get_fontStyle", 0);
+      pe.text_get_align       = (int32_t (*)(void *, void *))resolve_method_ptr(ui_img, "UnityEngine.UI", "Text", "get_alignment", 0);
+      pe.text_get_bestfit     = (uint8_t (*)(void *, void *))resolve_method_ptr(ui_img, "UnityEngine.UI", "Text", "get_resizeTextForBestFit", 0);
+    }
+    pe.graphic_get_col = (NdPetCol (*)(void *, void *))resolve_method_ptr(ui_img, "UnityEngine.UI", "Graphic", "get_color", 0);
+    void *ocls = g_il2cpp.class_from_name(ui_img, "UnityEngine.UI", "Outline");
+    if (ocls && g_il2cpp.class_get_type && g_il2cpp.type_get_object) {
+      void *t = g_il2cpp.class_get_type(ocls);
+      if (t) pe.outline_type_obj = g_il2cpp.type_get_object(t);
+    }
+  }
+
+  pe.go_ctor_str       = g_fn_go_ctor_str;
+  pe.go_add_comp       = g_fn_go_add_comp;
+  pe.go_get_comp       = g_fn_go_get_comp;
+  pe.go_set_active     = g_fn_go_set_active2;
+  pe.go_active_hier    = g_fn_go_active_hier;
+  pe.go_get_tf         = (void *(*)(void *, void *))resolve_method_ptr(core_img, "UnityEngine", "GameObject", "get_transform", 0);
+  pe.comp_get_go       = g_fn_comp_get_go;
+  pe.comp_get_tf       = g_fn_comp_get_tf;
+  pe.obj_alive         = g_fn_obj_alive;
+  pe.obj_destroy       = g_fn_obj_destroy;
+  pe.obj_get_name      = (void *(*)(void *, void *))resolve_method_ptr(core_img, "UnityEngine", "Object", "get_name", 0);
+  pe.obj_set_hideflags = g_fn_obj_set_hideflags;
+  pe.obj_clone_single  = (void *(*)(void *, void *))resolve_method_ptr(core_img, "UnityEngine", "Object", "Internal_CloneSingle", 1);
+
+  pe.tf_get_pos         = (NdPetV3 (*)(void *, void *))g_fn_tf_get_pos;
+  pe.tf_set_pos         = (void (*)(void *, NdPetV3, void *))resolve_method_ptr(core_img, "UnityEngine", "Transform", "set_position", 1);
+  pe.tf_set_local_pos   = (void (*)(void *, NdPetV3, void *))resolve_method_ptr(core_img, "UnityEngine", "Transform", "set_localPosition", 1);
+  pe.tf_set_rot         = (void (*)(void *, NdPetQ, void *))resolve_method_ptr(core_img, "UnityEngine", "Transform", "set_rotation", 1);
+  pe.tf_set_local_rot   = (void (*)(void *, NdPetQ, void *))resolve_method_ptr(core_img, "UnityEngine", "Transform", "set_localRotation", 1);
+  pe.tf_set_local_scale = (void (*)(void *, NdPetV3, void *))resolve_method_ptr(core_img, "UnityEngine", "Transform", "set_localScale", 1);
+  g_fn_tf_set_lscale    = pe.tf_set_local_scale;
+  pe.tf_find            = (void *(*)(void *, void *, void *))resolve_method_ptr(core_img, "UnityEngine", "Transform", "Find", 1);
+  pe.tf_set_parent      = g_fn_tf_set_parent;
+  pe.tf_get_parent      = (void *(*)(void *, void *))resolve_method_ptr(core_img, "UnityEngine", "Transform", "get_parent", 0);
+  pe.tf_last_sib        = g_fn_tf_last_sib;
+  pe.tf_get_child_count = (int32_t (*)(void *, void *))resolve_method_ptr(core_img, "UnityEngine", "Transform", "get_childCount", 0);
+  pe.tf_get_child       = (void *(*)(void *, int32_t, void *))resolve_method_ptr(core_img, "UnityEngine", "Transform", "GetChild", 1);
+
+  pe.rt_set_amin      = (void (*)(void *, NdPetV2, void *))g_fn_rt_set_amin;
+  pe.rt_set_amax      = (void (*)(void *, NdPetV2, void *))g_fn_rt_set_amax;
+  pe.rt_set_pivot     = (void (*)(void *, NdPetV2, void *))g_fn_rt_set_pivot;
+  pe.rt_set_apos      = (void (*)(void *, NdPetV2, void *))g_fn_rt_set_apos;
+  pe.rt_set_size      = (void (*)(void *, NdPetV2, void *))g_fn_rt_set_size;
+  pe.rt_get_amin      = (NdPetV2 (*)(void *, void *))resolve_method_ptr(core_img, "UnityEngine", "RectTransform", "get_anchorMin", 0);
+  pe.rt_get_amax      = (NdPetV2 (*)(void *, void *))resolve_method_ptr(core_img, "UnityEngine", "RectTransform", "get_anchorMax", 0);
+  pe.rt_get_pivot     = (NdPetV2 (*)(void *, void *))resolve_method_ptr(core_img, "UnityEngine", "RectTransform", "get_pivot", 0);
+  pe.rt_get_apos      = (NdPetV2 (*)(void *, void *))resolve_method_ptr(core_img, "UnityEngine", "RectTransform", "get_anchoredPosition", 0);
+  pe.rt_get_size      = (NdPetV2 (*)(void *, void *))resolve_method_ptr(core_img, "UnityEngine", "RectTransform", "get_sizeDelta", 0);
+  pe.rt_set_omin      = (void (*)(void *, NdPetV2, void *))resolve_method_ptr(core_img, "UnityEngine", "RectTransform", "set_offsetMin", 1);
+  pe.rt_set_omax      = (void (*)(void *, NdPetV2, void *))resolve_method_ptr(core_img, "UnityEngine", "RectTransform", "set_offsetMax", 1);
+  pe.rt_world_corners = g_fn_rt_world_corners;
+  pe.gr_get_rt        = g_fn_gr_get_rt;
+  pe.gr_set_raycast   = g_fn_gr_set_raycast;
+  pe.m_graphic_set_col = g_m_graphic_set_col;
+
+  pe.tex_ctor4        = g_fn_tex_ctor4;
+  pe.tex_ctor2        = g_fn_tex_ctor2;
+  pe.tex_set_pixel    = (void (*)(void *, int32_t, int32_t, NdPetCol, void *))g_fn_tex_set_pixel;
+  pe.tex_apply2       = g_fn_tex_apply2;
+  pe.tex_apply0       = g_fn_tex_apply0;
+  pe.tex_set_filter   = g_fn_tex_set_filter;
+  pe.tex_set_wrap     = g_fn_tex_set_wrap;
+  pe.ri_set_tex       = g_fn_ri_set_tex;
+  pe.img_set_sprite   = g_fn_img_set_sprite;
+  pe.fn_ic_load_image = g_fn_ic_load_image;
+
+  if (!pe.m_text_set_text) pe.m_text_set_text = g_m_text_set_text;
+  pe.m_text_set_fsize    = g_m_text_set_fsize;
+  pe.fn_origui_get_main  = (void *(*)(void *))resolve_method_ptr(acs_img, "NineD.UI9D", "OriginalUi", "get_Main", 0);
+  pe.origui_make_canvas  = (void *(*)(void *, int32_t, void *))resolve_method_ptr(acs_img, "NineD.UI9D", "OriginalUi", "MakeCanvas", 2);
+  pe.sprite_create3      = (void *(*)(void *, NdPetRect, NdPetV2, void *))resolve_method_ptr(core_img, "UnityEngine", "Sprite", "Create", 3);
+  pe.origui_window_back  = (void (*)(void *, float, float, void *))resolve_method_ptr(acs_img, "NineD.UI9D", "OriginalUi", "WindowBack", 3);
+  pe.origui_fill         = (void (*)(void *, uint32_t, float, float, float, float, void *))resolve_method_ptr(acs_img, "NineD.UI9D", "OriginalUi", "Fill", 6);
+  pe.origui_frame        = (void (*)(void *, uint32_t, float, float, float, float, void *))resolve_method_ptr(acs_img, "NineD.UI9D", "OriginalUi", "Frame", 6);
+  pe.origui_plate_btn    = (void *(*)(void *, void *, float, float, float, float, uint32_t, void *, uint8_t, void *))resolve_method_ptr(acs_img, "NineD.UI9D", "OriginalUi", "PlateBtn", 9);
+  pe.origui_close_x      = (void *(*)(void *, float, float, void *, void *))resolve_method_ptr(acs_img, "NineD.UI9D", "OriginalUi", "CloseX", 4);
+
+  if (ab_img) {
+    pe.ab_load_from_file = (void *(*)(void *, void *))resolve_method_ptr(ab_img, "UnityEngine", "AssetBundle", "LoadFromFile", 1);
+    pe.ab_load_asset2    = (void *(*)(void *, void *, void *, void *))resolve_method_ptr(ab_img, "UnityEngine", "AssetBundle", "LoadAsset", 2);
+    pe.ab_unload         = (void (*)(void *, uint8_t, void *))resolve_method_ptr(ab_img, "UnityEngine", "AssetBundle", "Unload", 1);
+  }
+
+  pe.fn_gi_ground_y = (float (*)(NdPetV3, void *))resolve_method_ptr(acs_img, "NineD.Items", "GroundItem", "GroundY", 1);
+  pe.fn_gi_may_pick = g_fn_gi_may_pick;
+  pe.fn_gi_use      = g_fn_gi_use;
+  pe.fn_get_gi_all  = nd_pet_get_gi_all;
+  if (acs_img && g_il2cpp.class_from_name && g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset) {
+    void *gi_cls = g_il2cpp.class_from_name(acs_img, "NineD.Items", "GroundItem");
+    void *f_pk   = gi_cls ? g_il2cpp.class_get_field_from_name(gi_cls, "_picking") : NULL;
+    if (f_pk) pe.gi_off_picking = g_il2cpp.field_get_offset(f_pk);
+
+    void *cs_cls = g_il2cpp.class_from_name(acs_img, "NineD.GameCore", "CharacterStats");
+    if (cs_cls) {
+      void *f;
+      f = g_il2cpp.class_get_field_from_name(cs_cls, "isMonster");                 if (f) g_cs_off_is_mob   = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(cs_cls, "<AtkPhysMin>k__BackingField"); if (f) g_cs_off_atk_pmin = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(cs_cls, "<AtkPhysMax>k__BackingField"); if (f) g_cs_off_atk_pmax = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(cs_cls, "<AtkChiMin>k__BackingField");  if (f) g_cs_off_atk_cmin = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(cs_cls, "<AtkChiMax>k__BackingField");  if (f) g_cs_off_atk_cmax = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(cs_cls, "<DefPhys>k__BackingField");    if (f) g_cs_off_def_p    = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(cs_cls, "<DefChi>k__BackingField");     if (f) g_cs_off_def_c    = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(cs_cls, "<HitPhys>k__BackingField");    if (f) g_cs_off_hit_p    = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(cs_cls, "<HitChi>k__BackingField");     if (f) g_cs_off_hit_c    = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(cs_cls, "<DodgePhys>k__BackingField");  if (f) g_cs_off_dod_p    = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(cs_cls, "<DodgeChi>k__BackingField");   if (f) g_cs_off_dod_c    = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(cs_cls, "<CritPhys>k__BackingField");   if (f) g_cs_off_cri_p    = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(cs_cls, "<CritChi>k__BackingField");    if (f) g_cs_off_cri_c    = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(cs_cls, "<MaxHP>k__BackingField");      if (f) g_cs_off_max_hp   = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(cs_cls, "<MaxMP>k__BackingField");      if (f) g_cs_off_max_mp   = g_il2cpp.field_get_offset(f);
+    }
+  }
+
+  pe.fn_get_player_cb       = nd_get_local_player_combatant;
+  pe.fn_get_mobile_hud      = nd_pet_get_mobile_hud;
+  pe.fn_get_selected_target = nd_pet_get_selected_target;
+  pe.fn_mh_next_enemy       = g_fn_mh_next_enemy;
+  pe.fn_mh_is_enemy         = g_fn_mh_is_enemy;
+  pe.mobai_cls              = g_il2cpp.class_from_name(acs_img, "", "MobAI");
+  pe.combatant_cls          = g_il2cpp.class_from_name(acs_img, "NineD.GameCore", "Combatant");
+  pe.fn_mobai_apply_dmg     = (void (*)(void *, void *, void *, void *))resolve_method_ptr(acs_img, "", "MobAI", "ApplyDamage", 2);
+  pe.fn_mobai_is_dead       = (uint8_t (*)(void *, void *))resolve_method_ptr(acs_img, "", "MobAI", "get_IsDead", 0);
+  pe.fn_cb_apply_dmg        = g_orig_cb_apply_dmg
+                                ? g_orig_cb_apply_dmg
+                                : (fn_cb_apply_dmg)resolve_method_ptr(acs_img, "NineD.GameCore", "Combatant", "ApplyDamage", 2);
+  pe.fn_cb_is_dead          = (uint8_t (*)(void *, void *))resolve_method_ptr(acs_img, "NineD.GameCore", "Combatant", "get_IsDead", 0);
+  pe.fn_cb_is_mob           = g_fn_cb_is_mob;
+  pe.fn_cb_clamp_pools      = (void (*)(void *, void *))resolve_method_ptr(acs_img, "NineD.GameCore", "Combatant", "ClampPools", 0);
+
+  pe.fn_get_player_items = nd_get_local_player_items;
+  pe.fn_get_player_bag   = nd_get_local_player_bag;
+  pe.fn_inv_count_of     = (int32_t (*)(void *, void *, int32_t, void *))resolve_method_ptr(acs_img, "NineD.Items", "Inventory", "CountOf", 2);
+  pe.fn_inv_remove3      = (int32_t (*)(void *, void *, int32_t, int32_t, void *))resolve_method_ptr(acs_img, "NineD.Items", "Inventory", "Remove", 3);
+  pe.fn_pi_get_purse     = g_fn_pi_get_purse;
+  pe.fn_wallet_get_gold  = (int64_t (*)(void *, void *))resolve_method_ptr(acs_img, "NineD.Items", "Wallet", "get_Gold", 0);
+  pe.fn_wallet_try_spend = (uint8_t (*)(void *, int64_t, void *))resolve_method_ptr(acs_img, "NineD.Items", "Wallet", "TrySpend", 1);
+  pe.fn_pi_apply_stats   = g_fn_pi_apply_stats;
+
+  pe.fn_gm_sys          = g_fn_gm_sys;
+  pe.fn_play_click_sfx  = nd_pet_play_click_sfx;
+  pe.fn_play_reward_sfx = nd_pet_play_reward_sfx;
+  pe.fn_set_exp_boost   = nd_pet_set_exp_boost;
+  pe.fn_set_drop_boost  = nd_pet_set_drop_boost;
+
+  g_fn_ss_for           = (void *(*)(void *, void *))resolve_method_ptr(acs_img, "NineD.GameCore", "StateSystem", "For", 1);
+  g_fn_sr_spawn_on      = (void (*)(void *, void *, int32_t, float, void *))resolve_method_ptr(acs_img, "NineD.Skills", "SkillRuntime", "SpawnOn", 3);
+  g_fn_skilldb_get      = (void *(*)(void *, void *))resolve_method_ptr(acs_img, "NineD.Skills", "SkillDb", "GetByKey", 1);
+  g_fn_sr_is_learned    = (uint8_t (*)(void *, void *))resolve_method_ptr(acs_img, "NineD.Skills", "SkillRuntime", "IsLearned", 1);
+  pe.fn_get_player_ss   = nd_pet_get_player_ss;
+  pe.fn_ss_apply_skill  = (void (*)(void *, int32_t, int32_t, void *, uint8_t, int32_t, void *))resolve_method_ptr(acs_img, "NineD.GameCore", "StateSystem", "ApplySkill", 5);
+  pe.fn_ss_remove_state = (void (*)(void *, int32_t, void *))resolve_method_ptr(acs_img, "NineD.GameCore", "StateSystem", "RemoveState", 1);
+  pe.fn_ss_has_spell    = (uint8_t (*)(void *, int32_t, void *))resolve_method_ptr(acs_img, "NineD.GameCore", "StateSystem", "HasSpell", 1);
+  pe.fn_get_player_atk_avg = nd_pet_get_player_atk_avg;
+  pe.fn_spawn_hit_spark    = nd_pet_spawn_hit_spark;
+
+  pe.fn_time_now        = nd_pet_time_now;
+  pe.fn_time_delta      = nd_pet_time_delta;
+  pe.fn_get_screen_wh   = nd_pet_get_screen_wh;
+
+  /* Hook VoDangPlayerController.PickKhinh so ZR prefers 9020 Vô Ảnh Hưởng Tiễn when learned */
+  uintptr_t fn_pk = resolve_method_ptr(acs_img, "NineD.Player", "VoDangPlayerController", "PickKhinh", 0);
+  if (fn_pk) {
+    g_orig_vd_pick_khinh = (void *(*)(void *))hook_arm64_trampoline(fn_pk, (uintptr_t)hk_vd_pick_khinh);
+    LOGI("il2cpp", "PickKhinh hook active=%d (get=%d learned=%d)",
+         g_orig_vd_pick_khinh != NULL, g_fn_skilldb_get != NULL, g_fn_sr_is_learned != NULL);
+  }
+  LOGI("pet", "StateSystem/Combat hooks: For=%p Apply=%p RemoveState=%p Has=%p SpawnOn=%p",
+       (void *)g_fn_ss_for, (void *)pe.fn_ss_apply_skill, (void *)pe.fn_ss_remove_state,
+       (void *)pe.fn_ss_has_spell, (void *)g_fn_sr_spawn_on);
+
+  /* Install live CharacterStats.Recompute & MobileHud.BuildMenu hooks */
+  uintptr_t fn_cs_rec = resolve_method_ptr(acs_img, "NineD.GameCore", "CharacterStats", "Recompute", 1);
+  if (fn_cs_rec) g_orig_cs_recompute = (fn_cs_recompute)hook_arm64_trampoline(fn_cs_rec, (uintptr_t)hk_cs_recompute);
+  uintptr_t fn_bm = resolve_method_ptr(acs_img, "NineD.UI", "MobileHud", "BuildMenu", 0);
+  if (fn_bm) g_orig_mh_build_menu = (fn_v_pm)hook_arm64_trampoline(fn_bm, (uintptr_t)hk_mh_build_menu);
+  LOGI("pet", "Hooks: cs_recompute=%p (isMob=%zu hp=%zu atk=%zu) build_menu=%p",
+       (void *)g_orig_cs_recompute, g_cs_off_is_mob, g_cs_off_max_hp, g_cs_off_atk_pmin,
+       (void *)g_orig_mh_build_menu);
+
+  nd_pet_init(&pe);
 }
 
 void nd_il2cpp_try_install_runtime_hooks(void) {
@@ -7848,9 +9765,19 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
       g_fn_gw_toggle_char  = (fn_v_i32)resolve_method_ptr(acs_img, "NineD.UI9D", "GameWindows", "ToggleCharacter", 1);
       g_fn_qb_page_step    = (fn_v_i32)resolve_method_ptr(acs_img, "NineD.UI", "QuickBar", "PageStep", 1);
       g_fn_sr_vankhi_press = (fn_v_p)resolve_method_ptr(acs_img, "NineD.Skills", "SkillRuntime", "VanKhiPress", 0);
-      g_fn_mh_basic_attack = (fn_v_p)resolve_method_ptr(acs_img, "NineD.UI", "MobileHud", "BasicAttackPress", 0);
-      g_fn_mh_talk_press   = (fn_v_p)resolve_method_ptr(acs_img, "NineD.UI", "MobileHud", "TalkPress", 0);
-      g_fn_mh_next_enemy   = (fn_p_pp)resolve_method_ptr(acs_img, "NineD.UI", "MobileHud", "NextEnemy", 1);
+      g_fn_mh_basic_attack  = (fn_v_p)resolve_method_ptr(acs_img, "NineD.UI", "MobileHud", "BasicAttackPress", 0);
+      g_fn_mh_talk_press    = (fn_v_p)resolve_method_ptr(acs_img, "NineD.UI", "MobileHud", "TalkPress", 0);
+      g_fn_mh_next_enemy    = (fn_p_pp)resolve_method_ptr(acs_img, "NineD.UI", "MobileHud", "NextEnemy", 1);
+      g_fn_mh_is_enemy      = (fn_u8_pp)resolve_method_ptr(acs_img, "NineD.UI", "MobileHud", "IsEnemy", 1);
+      g_fn_sr_get_sel_combo = (fn_p_p)resolve_method_ptr(acs_img, "NineD.Skills", "SkillRuntime", "get_SelectedCombo", 0);
+      g_fn_sr_attack_combo  = (fn_u8_pp)resolve_method_ptr(acs_img, "NineD.Skills", "SkillRuntime", "AttackWithSelectedCombo", 1);
+      g_fn_gs_target        = (fn_v_0)resolve_method_ptr(acs_img, "NineD.Audio", "GameSounds", "Target", 0);
+      void *sr_cls_hk       = g_il2cpp.class_from_name(acs_img, "NineD.Skills", "SkillRuntime");
+      void *f_ct            = sr_cls_hk ? g_il2cpp.class_get_field_from_name(sr_cls_hk, "CurrentTarget") : NULL;
+      if (f_ct) g_sr_off_cur_target = g_il2cpp.field_get_offset(f_ct);
+      LOGI("input", "Switch A combo=(%d/%d/%d/%d/%zu)",
+           g_fn_sr_get_sel_combo != NULL, g_fn_sr_attack_combo != NULL,
+           g_fn_mh_is_enemy != NULL, g_fn_gs_target != NULL, g_sr_off_cur_target);
       g_fn_gi_may_pick     = (fn_u8_pp)resolve_method_ptr(acs_img, "NineD.Items", "GroundItem", "MayPick", 1);
       g_fn_gi_use          = (fn_v_pp)resolve_method_ptr(acs_img, "NineD.Items", "GroundItem", "Use", 1);
       g_fn_comp_get_tr     = (fn_p_p)resolve_method_ptr(core_img, "UnityEngine", "Component", "get_transform", 0);
@@ -7994,6 +9921,11 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
         if (cb_ty) g_cb_type_obj = g_il2cpp.type_get_object(cb_ty);
       }
       g_fn_elixir_use       = (fn_elixir_use)resolve_method_ptr(acs_img, "NineD.Items", "ElixirUse", "Use", 4);
+      {
+        void *eu_cls = g_il2cpp.class_from_name(acs_img, "NineD.Items", "ElixirUse");
+        g_m_elixir_use = (eu_cls && g_il2cpp.class_get_method_from_name)
+                           ? g_il2cpp.class_get_method_from_name(eu_cls, "Use", 4) : NULL;
+      }
       g_fn_elixir_on_result = (fn_elixir_on_result)resolve_method_ptr(acs_img, "NineD.Items", "ElixirDrink", "OnResult", 2);
       g_fn_orig_ui_eod      = (fn_str_i32)resolve_method_ptr(acs_img, "NineD.UI9D", "OriginalUi", "Eod", 1);
       uintptr_t fn_srv_prog = resolve_method_ptr(acs_img, "NineD.Service", "ZoneSession", "get_ServerProgress", 0);
@@ -8036,6 +9968,263 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
           LOGW("il2cpp", "Offline ItemCooldown skipped (slots=%zu cat=%zu id=%zu used=%p)",
                g_inv_off_slots, g_bi_off_cat, g_bi_off_id, (void *)g_fn_item_cd_used);
         }
+      }
+
+      /* Weapon refine VFX clamp (>20), WeaponSkill clamp (>17), and Offline Ky Lan Books (420..431) */
+      {
+        uintptr_t fn_rvfx = resolve_method_ptr(acs_img, "NineD.Items", "RefineData", "VfxId", 4);
+        if (fn_rvfx)
+          g_orig_refine_vfx_id = (fn_refine_vfx_id)hook_arm64_trampoline(fn_rvfx, (uintptr_t)hk_refine_vfx_id);
+
+        uintptr_t fn_rdb = resolve_method_ptr(acs_img, "NineD.Items", "RefineData", "DamageBonus", 3);
+        if (fn_rdb)
+          g_orig_refine_dmg_bonus = (fn_refine_dmg_bonus)hook_arm64_trampoline(fn_rdb, (uintptr_t)hk_refine_dmg_bonus);
+
+        uintptr_t fn_crg = resolve_method_ptr(acs_img, "NineD.Items", "ClothRefineFx", "Gids", 3);
+        if (fn_crg)
+          g_orig_cloth_refine_gids = (fn_cloth_refine_gids)hook_arm64_trampoline(fn_crg, (uintptr_t)hk_cloth_refine_gids);
+
+        uintptr_t fn_wsl = resolve_method_ptr(acs_img, "NineD.Items", "WeaponSkill", "LevelAt", 2);
+        if (fn_wsl)
+          g_orig_ws_level_at = (fn_ws_level_at)hook_arm64_trampoline(fn_wsl, (uintptr_t)hk_weapon_skill_level_at);
+
+        uintptr_t fn_wsr = resolve_method_ptr(acs_img, "NineD.Items", "WeaponSkill", "RankOf", 3);
+        if (fn_wsr)
+          g_orig_ws_rank_of = (fn_ws_rank_of)hook_arm64_trampoline(fn_wsr, (uintptr_t)hk_weapon_skill_rank_of);
+
+        uintptr_t fn_dge = resolve_method_ptr(acs_img, "NineD.UI9D", "DressGalleryWindow", "get_Enabled", 0);
+        int dg_ok = 0;
+        if (fn_dge && hook_arm64_trampoline(fn_dge, (uintptr_t)hk_dress_gallery_enabled))
+          dg_ok = 1;
+        LOGI("il2cpp", "DressGallery offline enabled=%d", dg_ok);
+
+        g_fn_book_knows      = (fn_book_knows)resolve_method_ptr(acs_img, "NineD.Items", "BookUse", "Knows", 1);
+        g_fn_npc_grant_skill = (fn_npc_grant_skill)resolve_method_ptr(acs_img, "NineD.Npc", "NpcServices", "GrantSkill", 2);
+        g_fn_item_use_snd    = (fn_item_use_snd)resolve_method_ptr(acs_img, "NineD.Items", "ItemUseSound", "Play", 2);
+        if (!g_orig_book_use && g_fn_npc_grant_skill) {
+          uintptr_t fn_buse = resolve_method_ptr(acs_img, "NineD.Items", "BookUse", "Use", 4);
+          if (fn_buse) g_orig_book_use = (fn_item_use_4)hook_arm64_trampoline(fn_buse, (uintptr_t)hk_book_use);
+        }
+
+        LOGI("il2cpp", "Weapon/Book offline fixes: vfx20=%d ws17=%d wsRank=%d kylanBook=%d (knows=%d gsk=%d snd=%d)",
+             g_orig_refine_vfx_id != NULL, g_orig_ws_level_at != NULL, g_orig_ws_rank_of != NULL,
+             (g_orig_book_use != NULL && g_fn_npc_grant_skill != NULL),
+             g_fn_book_knows != NULL, g_fn_npc_grant_skill != NULL, g_fn_item_use_snd != NULL);
+      }
+
+      /* Offline RandomSlot (Thanh Long Bảo Rương 1397 / Kim Long Bảo Hạp 1441 / Rương Rồng Vàng 1487)
+       * + Offline RandomBox (Kỳ lân tượng 597 + kính 598 / 1099 + 1100) */
+      if (g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset && g_il2cpp.class_get_nested_types) {
+        void *cor_img = g_il2cpp.get_corlib ? g_il2cpp.get_corlib() : NULL;
+        g_gw_cls = g_il2cpp.class_from_name(acs_img, "NineD.UI9D", "GameWindows");
+        void *rs_cls = g_il2cpp.class_from_name(acs_img, "NineD.Items", "RandomSlot");
+        void *rb_cls = g_il2cpp.class_from_name(acs_img, "NineD.Items", "RandomBox");
+        void *f = NULL;
+        if (g_gw_cls) {
+          g_f_gw_rsluck = g_il2cpp.class_get_field_from_name(g_gw_cls, "_rsLuck");
+          g_f_gw_rsrng  = g_il2cpp.class_get_field_from_name(g_gw_cls, "_rsRng"); /* static */
+          f = g_il2cpp.class_get_field_from_name(g_gw_cls, "_items");      if (f) g_gw_off_items   = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(g_gw_cls, "_rsSid");      if (f) g_gw_off_rs_sid  = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(g_gw_cls, "_rsSpinning"); if (f) g_gw_off_rs_spin = g_il2cpp.field_get_offset(f);
+          if (g_il2cpp.class_get_method_from_name) {
+            g_m_gw_rs_run   = g_il2cpp.class_get_method_from_name(g_gw_cls, "RandomSlotRun", 4);
+            g_m_gw_rs_run10 = g_il2cpp.class_get_method_from_name(g_gw_cls, "RandomSlotRun10", 4);
+          }
+        }
+        if (rs_cls && g_il2cpp.class_get_name) {
+          if (g_il2cpp.class_get_method_from_name) {
+            g_m_rs_spin = g_il2cpp.class_get_method_from_name(rs_cls, "Spin", 3);
+            g_m_rs_give = g_il2cpp.class_get_method_from_name(rs_cls, "Give", 2);
+          }
+          void *iter = NULL, *nt = NULL;
+          while ((nt = g_il2cpp.class_get_nested_types(rs_cls, &iter)) != NULL) {
+            const char *nn = g_il2cpp.class_get_name(nt);
+            if (!nn) continue;
+            if (strcmp(nn, "State") == 0) {
+              f = g_il2cpp.class_get_field_from_name(nt, "locks"); if (f) g_rs_st_off_locks = g_il2cpp.field_get_offset(f);
+              f = g_il2cpp.class_get_field_from_name(nt, "reels"); if (f) g_rs_st_off_reels = g_il2cpp.field_get_offset(f);
+            } else if (strcmp(nn, "Result") == 0) {
+              f = g_il2cpp.class_get_field_from_name(nt, "code");   if (f) g_rs_res_off_code   = g_il2cpp.field_get_offset(f);
+              f = g_il2cpp.class_get_field_from_name(nt, "item");   if (f) g_rs_res_off_item   = g_il2cpp.field_get_offset(f);
+              f = g_il2cpp.class_get_field_from_name(nt, "notice"); if (f) g_rs_res_off_notice = g_il2cpp.field_get_offset(f);
+            } else if (strcmp(nn, "Rank") == 0) {
+              f = g_il2cpp.class_get_field_from_name(nt, "succ"); if (f) g_rs_rank_off_succ = g_il2cpp.field_get_offset(f);
+            }
+          }
+        }
+        if (rb_cls && g_il2cpp.class_get_method_from_name) {
+          g_m_rb_open = g_il2cpp.class_get_method_from_name(rb_cls, "Open", 5);
+        }
+        g_fn_rb_key_slot = (fn_rb_key_slot)resolve_method_ptr(acs_img, "NineD.Items", "RandomBox", "KeySlot", 2);
+        if (cor_img) {
+          g_int32_cls = g_il2cpp.class_from_name(cor_img, "System", "Int32");
+          g_sys_random_cls = g_il2cpp.class_from_name(cor_img, "System", "Random");
+          if (g_sys_random_cls)
+            g_m_sys_random_ctor = g_il2cpp.class_get_method_from_name(g_sys_random_cls, ".ctor", 0);
+        }
+        g_fn_rs_rank_of       = (fn_rs_rank_of)resolve_method_ptr(acs_img, "NineD.Items", "RandomSlot", "RankOf", 1);
+        g_fn_rs_get_rank      = (fn_rs_get_rank)resolve_method_ptr(acs_img, "NineD.Items", "RandomSlot", "GetRank", 1);
+        g_fn_rs_get_state     = (fn_rs_get_state)resolve_method_ptr(acs_img, "NineD.Items", "RandomSlot", "GetState", 1);
+        g_fn_rs_locks         = (fn_rs_locks)resolve_method_ptr(acs_img, "NineD.Items", "RandomSlot", "Locks", 1);
+        g_fn_rs_luck_range    = (fn_rs_luck_range)resolve_method_ptr(acs_img, "NineD.Items", "RandomSlot", "LuckRange", 1);
+        g_fn_rs_luck_entry    = (fn_rs_luck_entry)resolve_method_ptr(acs_img, "NineD.Items", "RandomSlot", "LuckEntry", 2);
+        g_fn_inv_count_free   = (fn_inv_count_free)resolve_method_ptr(acs_img, "NineD.Items", "Inventory", "CountFree", 0);
+        g_fn_inv_count_of     = (fn_inv_count_of)resolve_method_ptr(acs_img, "NineD.Items", "Inventory", "CountOf", 2);
+        g_fn_gw_draw_rs       = (fn_gw_v_p)resolve_method_ptr(acs_img, "NineD.UI9D", "GameWindows", "DrawRandomSlot", 0);
+        g_fn_gw_draw_inv      = (fn_gw_v_p)resolve_method_ptr(acs_img, "NineD.UI9D", "GameWindows", "DrawInv", 0);
+        g_fn_gw_slot_msg      = (fn_v_p)resolve_method_ptr(acs_img, "NineD.UI9D", "GameWindows", "SlotMsg", 1);
+        g_fn_gw_show_slot_rew = (fn_gw_v_pp)resolve_method_ptr(acs_img, "NineD.UI9D", "GameWindows", "ShowSlotReward", 1);
+        g_fn_gw_slot_luck     = (fn_gw_slot_luck)resolve_method_ptr(acs_img, "NineD.UI9D", "GameWindows", "SlotLuck", 1);
+        g_fn_ui_eod           = (fn_ui_eod)resolve_method_ptr(acs_img, "NineD.UI9D", "OriginalUi", "Eod", 1);
+        g_fn_gs_click         = (fn_v_0)resolve_method_ptr(acs_img, "NineD.Audio", "GameSounds", "Click", 0);
+        g_fn_gs_pickup        = (fn_v_0)resolve_method_ptr(acs_img, "NineD.Audio", "GameSounds", "Pickup", 0);
+        if (core_img && g_il2cpp.class_get_methods && g_il2cpp.method_get_name &&
+            g_il2cpp.method_get_param_count && g_il2cpp.method_get_param && g_il2cpp.type_get_name) {
+          void *mb_cls = g_il2cpp.class_from_name(core_img, "UnityEngine", "MonoBehaviour");
+          void *it = NULL, *m = NULL;
+          while (mb_cls && (m = g_il2cpp.class_get_methods(mb_cls, &it)) != NULL) {
+            const char *mn = g_il2cpp.method_get_name(m);
+            if (!mn || strcmp(mn, "StartCoroutine") != 0 || (int)g_il2cpp.method_get_param_count(m) != 1) continue;
+            void *p0 = g_il2cpp.method_get_param(m, 0);
+            const char *t0 = p0 ? g_il2cpp.type_get_name(p0) : NULL;
+            if (t0 && strstr(t0, "IEnumerator")) {
+              g_m_start_coro = m;
+              break;
+            }
+          }
+        }
+
+        int rs_h = 0, rb_h = 0;
+        if (g_gw_cls && g_gw_off_items) {
+          void *iter = NULL, *nt = NULL;
+          while ((nt = g_il2cpp.class_get_nested_types(g_gw_cls, &iter)) != NULL &&
+                 (!g_orig_rs_spin_yes || !g_orig_rb_open_yes)) {
+            if (!g_orig_rs_spin_yes && g_m_rs_spin && g_m_rs_give && g_gw_off_rs_sid) {
+              void *m = g_il2cpp.class_get_method_from_name(nt, "<RandomSlotSpin>b__0", 0);
+              if (m) {
+                uintptr_t fn = *(uintptr_t *)m;
+                void *fc = g_il2cpp.class_get_field_from_name(nt, "<>4__this"); if (fc) g_rs_cl_off_gw   = g_il2cpp.field_get_offset(fc);
+                fc       = g_il2cpp.class_get_field_from_name(nt, "st");        if (fc) g_rs_cl_off_st   = g_il2cpp.field_get_offset(fc);
+                fc       = g_il2cpp.class_get_field_from_name(nt, "rank");      if (fc) g_rs_cl_off_rank = g_il2cpp.field_get_offset(fc);
+                if (fn) {
+                  g_orig_rs_spin_yes = (fn_rs_spin_yes_t)hook_arm64_trampoline(fn, (uintptr_t)hk_rs_spin_yes);
+                  if (g_orig_rs_spin_yes) rs_h++;
+                }
+              }
+            }
+            if (!g_orig_rb_open_yes && g_m_rb_open && g_fn_rb_key_slot) {
+              void *m = g_il2cpp.class_get_method_from_name(nt, "<TryRandomBox>b__0", 0);
+              if (m) {
+                uintptr_t fn = *(uintptr_t *)m;
+                void *fc = g_il2cpp.class_get_field_from_name(nt, "<>4__this"); if (fc) g_rb_cl_off_gw   = g_il2cpp.field_get_offset(fc);
+                fc       = g_il2cpp.class_get_field_from_name(nt, "slot");      if (fc) g_rb_cl_off_slot = g_il2cpp.field_get_offset(fc);
+                if (fn) {
+                  g_orig_rb_open_yes = (fn_rb_open_yes_t)hook_arm64_trampoline(fn, (uintptr_t)hk_rb_open_yes);
+                  if (g_orig_rb_open_yes) rb_h++;
+                }
+              }
+            }
+          }
+          if (g_m_rs_spin && g_m_rs_give && g_gw_off_rs_sid) {
+            uintptr_t fn_s10 = resolve_method_ptr(acs_img, "NineD.UI9D", "GameWindows", "RandomSlotSpin10", 0);
+            if (fn_s10) {
+              g_orig_rs_spin10 = (fn_rs_spin10_t)hook_arm64_trampoline(fn_s10, (uintptr_t)hk_rs_spin10);
+              if (g_orig_rs_spin10) rs_h++;
+            }
+            uintptr_t fn_lk = resolve_method_ptr(acs_img, "NineD.UI9D", "GameWindows", "RandomSlotLock", 1);
+            if (fn_lk) {
+              g_orig_rs_lock = (fn_rs_lock_t)hook_arm64_trampoline(fn_lk, (uintptr_t)hk_rs_lock);
+              if (g_orig_rs_lock) rs_h++;
+            }
+            uintptr_t fn_lu = resolve_method_ptr(acs_img, "NineD.UI9D", "GameWindows", "RandomSlotLuck", 0);
+            if (fn_lu) {
+              g_orig_rs_luck = (fn_rs_luck_t)hook_arm64_trampoline(fn_lu, (uintptr_t)hk_rs_luck);
+              if (g_orig_rs_luck) rs_h++;
+            }
+          }
+        }
+        LOGI("il2cpp", "Offline RandomSlot=%d/4 (staticRng=%d spinM=%d giveM=%d coroM=%d run=%d/%d) RandomBox=%d/1 (openM=%d key=%d cl=%zu/%zu)",
+             rs_h, g_f_gw_rsrng != NULL, g_m_rs_spin != NULL, g_m_rs_give != NULL,
+             g_m_start_coro != NULL, g_m_gw_rs_run != NULL, g_m_gw_rs_run10 != NULL,
+             rb_h, g_m_rb_open != NULL, g_fn_rb_key_slot != NULL,
+             g_rb_cl_off_gw, g_rb_cl_off_slot);
+      }
+
+      /* SkillIcon fallback (9000..9011 across all 6 UI classes) + QuickBar Skill Thành (1..12) badge */
+      {
+        uintptr_t fn_mh_si  = resolve_method_ptr(acs_img, "NineD.UI", "MobileHud", "SkillIcon", 1);
+        uintptr_t fn_gw_si  = resolve_method_ptr(acs_img, "NineD.UI9D", "GameWindows", "SkillIcon", 1);
+        uintptr_t fn_hb_si  = resolve_method_ptr(acs_img, "NineD.UI", "HudBuffBar", "SkillIcon", 1);
+        uintptr_t fn_hts_si = resolve_method_ptr(acs_img, "NineD.UI", "HudTargetStates", "SkillIcon", 1);
+        uintptr_t fn_tw_si  = resolve_method_ptr(acs_img, "NineD.UI9D", "TrainingWindows", "SkillIcon", 1);
+        uintptr_t fn_ndw_si = resolve_method_ptr(acs_img, "NineD.Npc", "NpcDialogWindow", "SkillIcon", 1);
+        if (fn_mh_si)  g_orig_mh_skill_icon  = (fn_skill_icon_1)hook_arm64_trampoline(fn_mh_si,  (uintptr_t)hk_mh_skill_icon);
+        if (fn_gw_si)  g_orig_gw_skill_icon  = (fn_skill_icon_1)hook_arm64_trampoline(fn_gw_si,  (uintptr_t)hk_gw_skill_icon);
+        if (fn_hb_si)  g_orig_hb_skill_icon  = (fn_skill_icon_1)hook_arm64_trampoline(fn_hb_si,  (uintptr_t)hk_hb_skill_icon);
+        if (fn_hts_si) g_orig_hts_skill_icon = (fn_skill_icon_1)hook_arm64_trampoline(fn_hts_si, (uintptr_t)hk_hts_skill_icon);
+        if (fn_tw_si)  g_orig_tw_skill_icon  = (fn_skill_icon_1)hook_arm64_trampoline(fn_tw_si,  (uintptr_t)hk_tw_skill_icon);
+        if (fn_ndw_si) g_orig_ndw_skill_icon = (fn_skill_icon_1)hook_arm64_trampoline(fn_ndw_si, (uintptr_t)hk_ndw_skill_icon);
+
+        void *mh_cls_lv = g_il2cpp.class_from_name(acs_img, "NineD.UI", "MobileHud");
+        void *sb_cls_lv = g_il2cpp.class_from_name(acs_img, "NineD.Skills", "SkillBinding");
+        void *sbtn_cls  = g_il2cpp.class_from_name(acs_img, "", "SkillBtn");
+        if (!sbtn_cls && mh_cls_lv && g_il2cpp.class_get_nested_types && g_il2cpp.class_get_name) {
+          void *iter = NULL, *nt = NULL;
+          while ((nt = g_il2cpp.class_get_nested_types(mh_cls_lv, &iter)) != NULL) {
+            const char *nn = g_il2cpp.class_get_name(nt);
+            if (nn && strcmp(nn, "SkillBtn") == 0) { sbtn_cls = nt; break; }
+          }
+        }
+        if (g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset) {
+          void *f;
+          if (mh_cls_lv) { f = g_il2cpp.class_get_field_from_name(mh_cls_lv, "_skillBtns"); if (f) g_mh_off_skill_btns = g_il2cpp.field_get_offset(f); }
+          if (sbtn_cls)  {
+            f = g_il2cpp.class_get_field_from_name(sbtn_cls, "cdText"); if (f) g_sbtn_off_cdtext = g_il2cpp.field_get_offset(f);
+            f = g_il2cpp.class_get_field_from_name(sbtn_cls, "sb");     if (f) g_sbtn_off_sb     = g_il2cpp.field_get_offset(f);
+          }
+          if (sb_cls_lv) { f = g_il2cpp.class_get_field_from_name(sb_cls_lv, "skillId"); if (f) g_sb_off_skillid = g_il2cpp.field_get_offset(f); }
+        }
+        g_fn_skillexp_thanh = (fn_i32_i32_mi)resolve_method_ptr(acs_img, "NineD.Skills", "SkillExp", "Thanh", 1);
+        g_fn_sr_ws_level    = (fn_i32_i32_mi)resolve_method_ptr(acs_img, "NineD.Skills", "SkillRuntime", "WeaponSkillLevel", 1);
+        uintptr_t fn_slv = resolve_method_ptr(acs_img, "NineD.Skills", "SkillRuntime", "SkillLevelOf", 1);
+        if (fn_slv) {
+          g_orig_sr_skill_lv_of = (fn_sr_skill_lv_of)hook_arm64_trampoline(fn_slv, (uintptr_t)hk_sr_skill_level_of);
+          LOGI("il2cpp", "SkillRuntime.SkillLevelOf weapon-max hook active (%p)", (void *)g_orig_sr_skill_lv_of);
+        }
+        if (mh_cls_lv && g_il2cpp.class_get_method_from_name)
+          g_m_mh_count_text = g_il2cpp.class_get_method_from_name(mh_cls_lv, "CountText", 1);
+        if (core_img && g_il2cpp.class_get_method_from_name) {
+          void *tf_cls = g_il2cpp.class_from_name(core_img, "UnityEngine", "Transform");
+          if (tf_cls) g_m_tf_get_parent = g_il2cpp.class_get_method_from_name(tf_cls, "get_parent", 0);
+        }
+        if (ui_img && g_il2cpp.class_get_method_from_name) {
+          void *txt_cls = g_il2cpp.class_from_name(ui_img, "UnityEngine.UI", "Text");
+          void *gr_cls  = g_il2cpp.class_from_name(ui_img, "UnityEngine.UI", "Graphic");
+          if (txt_cls) {
+            g_m_text_set_text  = g_il2cpp.class_get_method_from_name(txt_cls, "set_text", 1);
+            g_m_text_set_fsize = g_il2cpp.class_get_method_from_name(txt_cls, "set_fontSize", 1);
+          }
+          if (gr_cls) g_m_graphic_set_col = g_il2cpp.class_get_method_from_name(gr_cls, "set_color", 1);
+        }
+        if (g_mh_off_skill_btns && g_sbtn_off_cdtext && g_sbtn_off_sb && g_sb_off_skillid &&
+            g_fn_skillexp_thanh && g_m_mh_count_text && g_m_tf_get_parent && g_m_text_set_text) {
+          uintptr_t fn_upd = resolve_method_ptr(acs_img, "NineD.UI", "MobileHud", "Update", 0);
+          uintptr_t fn_qbc = resolve_method_ptr(acs_img, "NineD.UI", "MobileHud", "OnQuickBarChanged", 0);
+          if (fn_upd) g_orig_mh_update_lv = (fn_v_pmi)hook_arm64_trampoline(fn_upd, (uintptr_t)hk_mh_update_lv);
+          if (fn_qbc) g_orig_mh_qb_chg    = (fn_v_pmi)hook_arm64_trampoline(fn_qbc, (uintptr_t)hk_mh_qb_chg);
+        }
+        uintptr_t fn_iig = resolve_method_ptr(acs_img, "NineD.Items", "ItemIcons", "Get", 3);
+        if (fn_iig) g_orig_item_icons_get = (fn_item_icons_get)hook_arm64_trampoline(fn_iig, (uintptr_t)hk_item_icons_get);
+        LOGI("il2cpp", "ItemIcons.Get DarkSoul/Eclipse hook=%d", g_orig_item_icons_get != NULL);
+
+        LOGI("il2cpp", "SkillIcon fb=(%d/%d/%d/%d/%d/%d) QuickBar Thanh badge: upd=%d qbc=%d off=(%zu/%zu/%zu/%zu) m=(%d/%d/%d/%d/%d)",
+             g_orig_mh_skill_icon != NULL, g_orig_gw_skill_icon != NULL,
+             g_orig_hb_skill_icon != NULL, g_orig_hts_skill_icon != NULL,
+             g_orig_tw_skill_icon != NULL, g_orig_ndw_skill_icon != NULL,
+             g_orig_mh_update_lv != NULL, g_orig_mh_qb_chg != NULL,
+             g_mh_off_skill_btns, g_sbtn_off_cdtext, g_sbtn_off_sb, g_sb_off_skillid,
+             g_fn_skillexp_thanh != NULL, g_m_mh_count_text != NULL,
+             g_m_tf_get_parent != NULL, g_m_text_set_text != NULL, g_m_graphic_set_col != NULL);
       }
 
       /* Skill Bar Cooldown hooks (Inner Power, Khinh Công, Combo After-Delay sweep) */
@@ -8178,6 +10367,36 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
 
       /* Fix 4 & 5: HoaHauDan, ChangeTickets, RenameCard */
       g_fn_skill_exp_add     = (fn_skill_exp_add)resolve_method_ptr(acs_img, "NineD.Skills", "SkillExp", "Add", 5);
+      uintptr_t fn_se_ac = resolve_method_ptr(acs_img, "NineD.Skills", "SkillExp", "AttackCount", 5);
+      if (fn_se_ac) {
+        hook_arm64(fn_se_ac, (uintptr_t)hk_se_attack_count);
+        LOGI("il2cpp", "SkillExp.AttackCount direct level-gap bypass hook active (%p)", (void *)fn_se_ac);
+      }
+      {
+        uintptr_t fn_vk_tick = resolve_method_ptr(acs_img, "NineD.Skills", "SkillRuntime", "VanKhiTick", 2);
+        if (fn_vk_tick) {
+          g_orig_vk_tick = (fn_v_ppp_mi)hook_arm64_trampoline(fn_vk_tick, (uintptr_t)hk_sr_vankhi_tick);
+        }
+        g_fn_tr_set_pos = core_img
+            ? (fn_tr_set_pos)resolve_method_ptr(core_img, "UnityEngine", "Transform", "set_position", 1)
+            : NULL;
+        uintptr_t fn_spawn_fx = resolve_method_ptr(acs_img, "NineD.Skills", "SkillRuntime", "SpawnMotionFx", 2);
+        if (fn_spawn_fx) {
+          g_orig_spawn_fx = (fn_v_ppi32_mi)hook_arm64_trampoline(fn_spawn_fx, (uintptr_t)hk_sr_spawn_motion_fx);
+        }
+        void *anim_img_ds = find_image_by_name(domain, "UnityEngine.AnimationModule.dll");
+        g_fn_anim_set_speed = anim_img_ds
+            ? (fn_anim_set_speed)resolve_method_ptr(anim_img_ds, "UnityEngine", "Animator", "set_speed", 1)
+            : NULL;
+        uintptr_t fn_fpe = g_il2cpp_base ? (g_il2cpp_base + 0x20e8ab8u) : 0;
+        if (fn_fpe && g_il2cpp_size && fn_fpe + 16 <= g_il2cpp_base + g_il2cpp_size) {
+          g_orig_fire_phase_ev = (fn_sr_fire_phase_events)hook_arm64_trampoline(
+              fn_fpe, (uintptr_t)hk_sr_fire_phase_events);
+        }
+        LOGI("il2cpp", "Skill hooks: vkTick=%p spawnFx=%p(setPos=%d) dsSpeed=%p(animSetSpd=%d)",
+             (void *)g_orig_vk_tick, (void *)g_orig_spawn_fx, g_fn_tr_set_pos != NULL,
+             (void *)g_orig_fire_phase_ev, g_fn_anim_set_speed != NULL);
+      }
       g_fn_hhd_of            = (fn_i32_i32_s)resolve_method_ptr(acs_img, "NineD.Items", "HoaHauDan", "HoaHauOf", 1);
       g_fn_hhd_result        = (fn_hhd_res)resolve_method_ptr(acs_img, "NineD.Items", "HoaHauDan", "Result", 3);
       g_fn_ct_sect_name      = (fn_str_i32)resolve_method_ptr(acs_img, "NineD.Items", "ChangeTickets", "SectName", 1);
@@ -8280,8 +10499,7 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
       }
     }
 
-    if (g_nd_mod_rates.drop_rate_pct != 100 || g_nd_mod_rates.gold_drop_pct != 100 ||
-        g_nd_mod_rates.boss_drop_pct > 100) {
+    {
       g_fn_mobdb_get = (fn_mobdb_get)resolve_method_ptr(acs_img, "NineD.GameCore", "MobDatabase", "Get", 1);
       void *mr_cls = g_il2cpp.class_from_name(acs_img, "NineD.GameCore", "MobRecord");
       void *f_rank = (mr_cls && g_il2cpp.class_get_field_from_name)
@@ -8292,7 +10510,7 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
       if (fn_rm) {
         g_orig_roll_mob = (fn_roll_mob)hook_arm64_trampoline(fn_rm, (uintptr_t)hk_roll_mob);
         if (g_orig_roll_mob)
-          LOGI("il2cpp", "LootRoller.RollMob hook active (drop=%d%% gold=%d%% bossDrop=%d%%)",
+          LOGI("il2cpp", "LootRoller.RollMob hook active (drop=%d%% gold=%d%% bossDrop=%d%% + pet soul drops)",
                g_nd_mod_rates.drop_rate_pct, g_nd_mod_rates.gold_drop_pct,
                g_nd_mod_rates.boss_drop_pct);
       }
@@ -8307,11 +10525,22 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
     }
 
     if (g_nd_mod_rates.no_elixir_tox) {
-      hook_by_name(acs_img, "NineD.Items", "ElixirUse", "Stage", 1, (void *)hk_ret_i32_0);
-      hook_by_name(acs_img, "NineD.Items", "ElixirUse", "ToxicityShown", 1, (void *)hk_ret_i32_0);
+      void *cs_cls = g_il2cpp.class_from_name(acs_img, "NineD.GameCore", "CharacterStats");
+      void *f_etox = (cs_cls && g_il2cpp.class_get_field_from_name)
+                       ? g_il2cpp.class_get_field_from_name(cs_cls, "elixirTox") : NULL;
+      if (f_etox && g_il2cpp.field_get_offset) {
+        size_t o_etox = g_il2cpp.field_get_offset(f_etox);
+        if (o_etox > 0 && o_etox < 512) g_cs_off_elixir_tox = o_etox;
+      }
+      int nh = 0;
+      if (g_cs_off_elixir_tox > 0)
+        nh += hook_by_name(acs_img, "NineD.Items", "ElixirUse", "Decay", 1, (void *)hk_elixir_decay_zero);
+      nh += hook_by_name(acs_img, "NineD.Items", "ElixirUse", "ToxicityShown", 1, (void *)hk_ret_i32_0);
+      LOGI("il2cpp", "No-elixir-tox active (hooks=%d/2 toxOff=%zu, Stage preserved)",
+           nh, g_cs_off_elixir_tox);
     }
 
-    if (g_nd_mod_rates.move_speed_pct != 100) {
+    {
       g_fn_state_move_pct = (fn_state_i32)resolve_method_ptr(
           acs_img, "NineD.GameCore", "StateSystem", "get_MoveSpeedTotalPct", 0);
       g_fn_state_is_mob = (fn_state_u8)resolve_method_ptr(
@@ -8493,6 +10722,13 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
         npc_h += hook_by_name(acs_img, "NineD.Npc", "NpcDialogWindow", "DoBuy", 2, (void *)hk_npc_do_buy);
       if (g_fn_npc_svc_sell)
         npc_h += hook_by_name(acs_img, "NineD.Npc", "NpcDialogWindow", "DoSell", 2, (void *)hk_npc_do_sell);
+      {
+        uintptr_t fn_ot = resolve_method_ptr(acs_img, "NineD.Npc", "NpcDialogWindow", "OpenTrade", 3);
+        if (fn_ot) {
+          g_orig_npc_open_trade = (fn_npc_open_trade)hook_arm64_trampoline(fn_ot, (uintptr_t)hk_npc_open_trade);
+          if (g_orig_npc_open_trade) npc_h++;
+        }
+      }
       if (ndw_cls && g_fn_npc_svc_donate && g_fn_npc_svc_donate_item &&
           g_il2cpp.class_get_nested_types && g_il2cpp.class_get_method_from_name) {
         void *iter = NULL, *nc = NULL;
@@ -8769,10 +11005,15 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
           f = g_il2cpp.class_get_field_from_name(mgs_cls, "points");      if (f) g_mgs_off_points  = g_il2cpp.field_get_offset(f);
           f = g_il2cpp.class_get_field_from_name(mgs_cls, "members");     if (f) g_mgs_off_members = g_il2cpp.field_get_offset(f);
           f = g_il2cpp.class_get_field_from_name(mgs_cls, "prototype");   if (f) g_mgs_off_proto   = g_il2cpp.field_get_offset(f);
-          f = g_il2cpp.class_get_field_from_name(mgs_cls, "_hidden");     if (f) g_mgs_off_hidden  = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(mgs_cls, "_hidden");       if (f) g_mgs_off_hidden   = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(mgs_cls, "respawnMinSec"); if (f) g_mgs_off_rmin     = g_il2cpp.field_get_offset(f);
         }
         if (mobrec_cls) {
-          f = g_il2cpp.class_get_field_from_name(mobrec_cls, "rank");     if (f) g_mobrec_off_rank = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(mobrec_cls, "rank");          if (f) g_mobrec_off_rank  = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(mobrec_cls, "respawnMinSec"); if (f) g_mobrec_off_rmin  = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(mobrec_cls, "hp");            if (f) g_mobrec_off_hp    = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(mobrec_cls, "level");         if (f) g_mobrec_off_level = g_il2cpp.field_get_offset(f);
+          f = g_il2cpp.class_get_field_from_name(mobrec_cls, "atkMax");        if (f) g_mobrec_off_atk   = g_il2cpp.field_get_offset(f);
         }
       }
       LOGI("il2cpp", "Minimap boss sync init: find3=%p mgs=%p mobai=%p img=%p spr=%p mgsOff=(%zu/%zu/%zu/%zu/%zu) mobSt=%zu rk=%zu",
@@ -8989,6 +11230,56 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
            g_orig_env_apply != NULL);
     }
 
+    /* 3L. URP Perf Caps (RenderScale, PostFX, Shadows, SRP Batcher) */
+    {
+      void *urp_img = find_image_by_name(domain, "Unity.RenderPipelines.Universal.Runtime.dll");
+      if (urp_img) {
+        g_urp_asset_cls = g_il2cpp.class_from_name(urp_img, "UnityEngine.Rendering.Universal", "UniversalRenderPipelineAsset");
+        g_fn_urp_get_scale = (fn_urp_get_scale)resolve_method_ptr(
+            urp_img, "UnityEngine.Rendering.Universal", "UniversalRenderPipelineAsset", "get_renderScale", 0);
+        g_fn_urp_set_scale = (fn_urp_set_scale)resolve_method_ptr(
+            urp_img, "UnityEngine.Rendering.Universal", "UniversalRenderPipelineAsset", "set_renderScale", 1);
+        g_fn_urp_get_sdist = (fn_urp_get_f32)resolve_method_ptr(
+            urp_img, "UnityEngine.Rendering.Universal", "UniversalRenderPipelineAsset", "get_shadowDistance", 0);
+        g_fn_urp_set_sdist = (fn_urp_set_f32)resolve_method_ptr(
+            urp_img, "UnityEngine.Rendering.Universal", "UniversalRenderPipelineAsset", "set_shadowDistance", 1);
+        g_fn_urp_get_scasc = (fn_urp_get_i32)resolve_method_ptr(
+            urp_img, "UnityEngine.Rendering.Universal", "UniversalRenderPipelineAsset", "get_shadowCascadeCount", 0);
+        g_fn_urp_set_scasc = (fn_urp_set_i32)resolve_method_ptr(
+            urp_img, "UnityEngine.Rendering.Universal", "UniversalRenderPipelineAsset", "set_shadowCascadeCount", 1);
+        g_fn_urp_get_srpb = (fn_urp_get_u8)resolve_method_ptr(
+            urp_img, "UnityEngine.Rendering.Universal", "UniversalRenderPipelineAsset", "get_useSRPBatcher", 0);
+        g_fn_urp_set_srpb = (fn_urp_set_u8)resolve_method_ptr(
+            urp_img, "UnityEngine.Rendering.Universal", "UniversalRenderPipelineAsset", "set_useSRPBatcher", 1);
+        g_fn_urp_get_sres = (fn_urp_get_i32)resolve_method_ptr(
+            urp_img, "UnityEngine.Rendering.Universal", "UniversalRenderPipelineAsset", "get_mainLightShadowmapResolution", 0);
+        g_fn_urp_get_addl = (fn_urp_get_i32)resolve_method_ptr(
+            urp_img, "UnityEngine.Rendering.Universal", "UniversalRenderPipelineAsset", "get_maxAdditionalLightsCount", 0);
+      }
+      if (core_img) {
+        g_fn_gs_get_rp = (fn_gs_get_rp)resolve_method_ptr(
+            core_img, "UnityEngine.Rendering", "GraphicsSettings", "get_currentRenderPipeline", 0);
+      }
+      if (acs_img) {
+        uintptr_t fn_grs = resolve_method_ptr(acs_img, "NineD", "GraphicsQuality", "get_ResScale", 0);
+        if (fn_grs && g_il2cpp_base && g_il2cpp_size &&
+            fn_grs >= g_il2cpp_base && fn_grs + 16 <= g_il2cpp_base + g_il2cpp_size) {
+          g_orig_gq_get_res_scale = (fn_gq_get_res_scale)hook_arm64_trampoline(fn_grs, (uintptr_t)hk_gq_get_res_scale);
+        }
+        uintptr_t fn_tg = resolve_method_ptr(acs_img, "NineD", "ThermalGovernor", "ApplyRenderScale", 0);
+        if (fn_tg && g_il2cpp_base && g_il2cpp_size &&
+            fn_tg >= g_il2cpp_base && fn_tg + 16 <= g_il2cpp_base + g_il2cpp_size) {
+          g_orig_tg_apply_rs = (fn_tg_apply_rs)hook_arm64_trampoline(fn_tg, (uintptr_t)hk_tg_apply_rs);
+        }
+      }
+      nd_apply_urp_perf_caps();
+      LOGI("il2cpp", "URP perf cap: scale=%.2f post_fx=%d sdist=%.0f scasc=%d hooks=(res=%d apply=%d) rp=%d urpSet=%d",
+           g_nd_debug_cfg.render_scale, g_nd_debug_cfg.post_fx,
+           g_nd_debug_cfg.shadow_distance, g_nd_debug_cfg.shadow_cascades,
+           g_orig_gq_get_res_scale != NULL, g_orig_tg_apply_rs != NULL,
+           g_fn_gs_get_rp != NULL, g_fn_urp_set_scale != NULL);
+    }
+
     /* 3K. SceneOfZone + PlayerDeath.RegenPoint + LoadingScreen.ImageOf + boss_room_rt FromJson cache */
     {
       if (g_fn_scene_of_zone) {
@@ -9064,6 +11355,8 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
   }
   LOGI("il2cpp", "Hooked %d/10 offline/backend/hud/camera/mob/warp Assembly-CSharp methods", game_hooked);
 
+  nd_pet_wire_init(domain, core_img, ui_img, acs_img);
+
   g_runtime_hooks_installed = 1;
 }
 
@@ -9087,6 +11380,7 @@ int nd_il2cpp_bind(so_module *il2cpp) {
     { "il2cpp_field_static_set_value",      (uintptr_t *)&g_il2cpp.field_static_set_value },
     { "il2cpp_string_new",                  (uintptr_t *)&g_il2cpp.string_new },
     { "il2cpp_runtime_invoke",              (uintptr_t *)&g_il2cpp.runtime_invoke },
+    { "il2cpp_object_unbox",                (uintptr_t *)&g_il2cpp.object_unbox },
     { "il2cpp_runtime_class_init",          (uintptr_t *)&g_il2cpp.runtime_class_init },
     { "il2cpp_class_get_type",              (uintptr_t *)&g_il2cpp.class_get_type },
     { "il2cpp_type_get_object",             (uintptr_t *)&g_il2cpp.type_get_object },

@@ -44,28 +44,27 @@ static void (*nd_eglGetProcAddress(const char *procname))(void) {
 extern int debugPrintf(char *text, ...);  /* util.c */
 extern long z_lseek(int fd, long off, int whence);  /* libc_shim.c */
 
-/* our own implementations (android_native_unity.c); generic decls just to take
- * the address -- the real signatures live in that .c and resolve at link time */
-extern void ALooper_acquire();
-extern void ALooper_forThread();
-extern void ALooper_release();
-extern void ALooper_wake();
-extern void ANativeWindow_acquire();
-extern void ANativeWindow_fromSurface();
-extern void ANativeWindow_getHeight();
-extern void ANativeWindow_getWidth();
-extern void ANativeWindow_release();
-extern void ASensorEventQueue_hasEvents();
-extern void ASensorManager_createEventQueue();
-extern void ASensorManager_destroyEventQueue();
-extern void ASensorManager_getDefaultSensor();
-extern void ASensorManager_getInstance();
-extern void ASensorManager_getSensorList();
-extern void ASensor_getMinDelay();
-extern void ASensor_getName();
-extern void ASensor_getResolution();
-extern void ASensor_getType();
-extern void ASensor_getVendor();
+/* our own implementations (android_native_unity.c); match concrete signatures for LTO */
+extern void        ALooper_acquire(void *l);
+extern void       *ALooper_forThread(void);
+extern void        ALooper_release(void *l);
+extern void        ALooper_wake(void *l);
+extern void        ANativeWindow_acquire(void *w);
+extern void       *ANativeWindow_fromSurface(void *env, void *surface);
+extern int32_t     ANativeWindow_getHeight(void *w);
+extern int32_t     ANativeWindow_getWidth(void *w);
+extern void        ANativeWindow_release(void *w);
+extern int         ASensorEventQueue_hasEvents(void *q);
+extern void       *ASensorManager_createEventQueue(void *m, void *looper, int ident, void *cb, void *data);
+extern int         ASensorManager_destroyEventQueue(void *m, void *q);
+extern void       *ASensorManager_getDefaultSensor(void *m, int type);
+extern void       *ASensorManager_getInstance(void);
+extern int         ASensorManager_getSensorList(void *m, void **list);
+extern int         ASensor_getMinDelay(const void *s);
+extern const char *ASensor_getName(const void *s);
+extern float       ASensor_getResolution(const void *s);
+extern int         ASensor_getType(const void *s);
+extern const char *ASensor_getVendor(const void *s);
 
 /* _ctype_ table: char-class flags indexed directly by byte value (modern
  * bionic style). Padded to 384 so (_ctype_+1)[255] style access stays in-bounds.

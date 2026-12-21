@@ -6,12 +6,12 @@
 
 typedef struct {
   char     category[20];
-  char     sub_vi[32];
+  char     sub_vi[48];
   char     name[96];
   char     nick[64];
   char     set_bonus[192];
   char     desc[256];
-  char     opts[384];
+  char     opts[512];
   uint32_t color;   /* ABGR (COL_RGB) from item_extra col, or 0 */
   int      id;
   int      req_level;
@@ -100,6 +100,8 @@ const DbItem  *db_find_item(const char *cat, int id);
 const DbSet   *db_find_set(int set_id);
 uint32_t       db_parse_hex_color(const char *hex, size_t n);
 const uint16_t *db_get_icon(int icon_idx, int *out_w, int *out_h);
+const uint16_t *db_get_preview(const char *cat, int id, int *out_w, int *out_h);
+const uint16_t *db_get_set_preview(int set_id, int *out_w, int *out_h);
 const DbTitle *db_find_title(int id);
 const char    *db_fame_tier_name(int64_t val);
 const char    *db_infamy_tier_name(int64_t val);

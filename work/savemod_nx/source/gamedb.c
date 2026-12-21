@@ -364,16 +364,163 @@ static void load_sets(void) {
   free(buf);
 }
 
+/* ---- Lazy LRU Cache over previews.bin (NDPV v1) ---- */
+typedef struct { uint32_t off; uint32_t csz; } __attribute__((packed)) NdPreviewEntry;
+typedef struct {
+  uint8_t  kind;
+  uint8_t  _pad;
+  uint16_t img_idx;
+  int32_t  item_id;
+} __attribute__((packed)) NdPreviewMap;
+
+#define PREVIEW_CACHE_CAP 16
+#define PREVIEW_MAX_W     144
+#define PREVIEW_MAX_H     192
+typedef struct {
+  int      idx;
+  uint32_t stamp;
+  uint16_t px[PREVIEW_MAX_W * PREVIEW_MAX_H];
+} PreviewCacheSlot;
+
+static FILE             *g_prev_fp   = NULL;
+static NdPreviewEntry   *g_prev_tbl  = NULL;
+static NdPreviewMap     *g_prev_map  = NULL;
+static uint32_t          g_prev_cnt  = 0;
+static uint32_t          g_prev_mcnt = 0;
+static uint16_t          g_prev_w    = 0;
+static uint16_t          g_prev_h    = 0;
+static PreviewCacheSlot *g_prev_lru  = NULL;
+static uint32_t          g_prev_tick = 1;
+
+static void load_previews_index(void) {
+  g_prev_fp = fopen("romfs:/previews.bin", "rb");
+  if (!g_prev_fp) g_prev_fp = fopen("sdmc:/switch/9d_admin/previews.bin", "rb");
+  if (!g_prev_fp) return;
+  uint8_t hdr[16];
+  if (fread(hdr, 1, 16, g_prev_fp) != 16 || memcmp(hdr, "NDPV", 4) != 0) {
+    fclose(g_prev_fp); g_prev_fp = NULL; return;
+  }
+  memcpy(&g_prev_cnt,  hdr + 4, 4);
+  memcpy(&g_prev_mcnt, hdr + 8, 4);
+  memcpy(&g_prev_w,    hdr + 12, 2);
+  memcpy(&g_prev_h,    hdr + 14, 2);
+  if (g_prev_cnt == 0 || g_prev_mcnt == 0 ||
+      g_prev_w == 0 || g_prev_w > PREVIEW_MAX_W ||
+      g_prev_h == 0 || g_prev_h > PREVIEW_MAX_H) {
+    fclose(g_prev_fp); g_prev_fp = NULL; g_prev_cnt = 0; g_prev_mcnt = 0; return;
+  }
+  g_prev_tbl = malloc((size_t)g_prev_cnt * sizeof(NdPreviewEntry));
+  g_prev_map = malloc((size_t)g_prev_mcnt * sizeof(NdPreviewMap));
+  g_prev_lru = calloc(PREVIEW_CACHE_CAP, sizeof(PreviewCacheSlot));
+  if (!g_prev_tbl || !g_prev_map || !g_prev_lru ||
+      fread(g_prev_tbl, sizeof(NdPreviewEntry), g_prev_cnt, g_prev_fp) != g_prev_cnt ||
+      fread(g_prev_map, sizeof(NdPreviewMap), g_prev_mcnt, g_prev_fp) != g_prev_mcnt) {
+    free(g_prev_tbl); g_prev_tbl = NULL;
+    free(g_prev_map); g_prev_map = NULL;
+    free(g_prev_lru); g_prev_lru = NULL;
+    fclose(g_prev_fp); g_prev_fp = NULL;
+    g_prev_cnt = 0; g_prev_mcnt = 0;
+    return;
+  }
+  for (int i = 0; i < PREVIEW_CACHE_CAP; i++) g_prev_lru[i].idx = -1;
+}
+
+static int find_preview_img_idx(uint8_t kind, int id) {
+  if (!g_prev_map || g_prev_mcnt == 0) return -1;
+  uint32_t lo = 0, hi = g_prev_mcnt;
+  while (lo < hi) {
+    uint32_t mid = lo + (hi - lo) / 2u;
+    const NdPreviewMap *m = &g_prev_map[mid];
+    if (m->kind < kind || (m->kind == kind && m->item_id < id)) lo = mid + 1u;
+    else if (m->kind > kind || m->item_id > id) hi = mid;
+    else return (int)m->img_idx;
+  }
+  return -1;
+}
+
+static const uint16_t *load_preview_idx(int img_idx, int *out_w, int *out_h) {
+  if (img_idx < 0 || !g_prev_fp || !g_prev_tbl || !g_prev_lru ||
+      (uint32_t)img_idx >= g_prev_cnt)
+    return NULL;
+
+  int victim = 0;
+  uint32_t best_stamp = UINT32_MAX;
+  for (int i = 0; i < PREVIEW_CACHE_CAP; i++) {
+    if (g_prev_lru[i].idx == img_idx) {
+      g_prev_lru[i].stamp = ++g_prev_tick;
+      if (out_w) *out_w = (int)g_prev_w;
+      if (out_h) *out_h = (int)g_prev_h;
+      return g_prev_lru[i].px;
+    }
+    if (g_prev_lru[i].idx < 0) {
+      victim = i;
+      best_stamp = 0;
+    } else if (g_prev_lru[i].stamp < best_stamp) {
+      best_stamp = g_prev_lru[i].stamp;
+      victim = i;
+    }
+  }
+
+  NdPreviewEntry ent = g_prev_tbl[img_idx];
+  size_t raw_bytes = (size_t)g_prev_w * (size_t)g_prev_h * sizeof(uint16_t);
+  if (ent.csz == 0 || ent.csz > 262144u) return NULL;
+  uint8_t *zbuf = malloc(ent.csz);
+  if (!zbuf) return NULL;
+  if (fseek(g_prev_fp, (long)ent.off, SEEK_SET) != 0 ||
+      fread(zbuf, 1, ent.csz, g_prev_fp) != ent.csz) {
+    free(zbuf);
+    return NULL;
+  }
+
+  PreviewCacheSlot *slot = &g_prev_lru[victim];
+  uLongf dlen = (uLongf)raw_bytes;
+  int zrc = uncompress((Bytef *)slot->px, &dlen, zbuf, ent.csz);
+  free(zbuf);
+  if (zrc != Z_OK || dlen != (uLongf)raw_bytes) {
+    slot->idx = -1;
+    return NULL;
+  }
+  slot->idx = img_idx;
+  slot->stamp = ++g_prev_tick;
+  if (out_w) *out_w = (int)g_prev_w;
+  if (out_h) *out_h = (int)g_prev_h;
+  return slot->px;
+}
+
+const uint16_t *db_get_preview(const char *cat, int id, int *out_w, int *out_h) {
+  if (!cat || id <= 0) return NULL;
+  uint8_t kind = 0;
+  if (strcasecmp(cat, "Weapon") == 0) kind = 1;
+  else if (strcasecmp(cat, "Clothes") == 0 || strcasecmp(cat, "Cloth") == 0) kind = 2;
+  else return NULL;
+  int idx = find_preview_img_idx(kind, id);
+  if (idx < 0) return NULL;
+  return load_preview_idx(idx, out_w, out_h);
+}
+
+const uint16_t *db_get_set_preview(int set_id, int *out_w, int *out_h) {
+  if (set_id <= 0) return NULL;
+  int idx = find_preview_img_idx(3, set_id);
+  if (idx < 0) return NULL;
+  return load_preview_idx(idx, out_w, out_h);
+}
+
 void db_load_all(void) {
   load_items();
   load_sets();
   load_icons_index();
+  load_previews_index();
   load_titles();
   load_fame();
   load_maps();
 }
 
 void db_free_all(void) {
+  if (g_prev_fp) { fclose(g_prev_fp); g_prev_fp = NULL; }
+  free(g_prev_tbl); g_prev_tbl = NULL;
+  free(g_prev_map); g_prev_map = NULL;
+  free(g_prev_lru); g_prev_lru = NULL;
+  g_prev_cnt = 0; g_prev_mcnt = 0;
   if (g_icon_fp) { fclose(g_icon_fp); g_icon_fp = NULL; }
   free(g_icon_tbl); g_icon_tbl = NULL;
   free(g_icon_lru); g_icon_lru = NULL;

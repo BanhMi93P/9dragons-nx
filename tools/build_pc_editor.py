@@ -24,6 +24,7 @@ ASSETS_FROM_NX = (
     "fame_vi.tsv",
     "maps_vi.tsv",
     "icons.bin",
+    "previews.bin",
 )
 
 

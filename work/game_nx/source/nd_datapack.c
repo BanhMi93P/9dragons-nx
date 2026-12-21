@@ -18,9 +18,9 @@
 #define DPK_BLK_SHIFT     18u
 #define DPK_BLK_SIZE      (1u << DPK_BLK_SHIFT) /* 256 KB block (8x fewer FS IPCs) */
 #define DPK_BLK_MASK      ((uint64_t)(DPK_BLK_SIZE - 1u))
-#define DPK_SETS          32u
-#define DPK_WAYS          4u
-#define DPK_BLK_SLOTS     (DPK_SETS * DPK_WAYS) /* 128 x 256 KB = 32 MB max (lazy) */
+#define DPK_SETS          64u
+#define DPK_WAYS          6u
+#define DPK_BLK_SLOTS     (DPK_SETS * DPK_WAYS) /* 384 x 256 KB = 96 MB max (lazy, freed post-scene) */
 #define DPK_DIRECT_THRESH (1024u * 1024u)       /* >=1 MB bypasses block cache */
 
 #pragma pack(push, 1)
@@ -73,6 +73,42 @@ static int        g_override_gyodo_shop  = 0; /* 1 if loose gyodo_npc_shop exist
 static int        g_override_gyodo_texts = 0; /* 1 if loose gyodo_npc_texts exists on SD */
 static int        g_override_ox_shop     = 0; /* 1 if loose ox_npc_shop exists on SD */
 static int        g_override_ox_texts    = 0; /* 1 if loose ox_npc_texts exists on SD */
+static int        g_override_ws_table    = 0; /* 24f86939fc8e833429609a886e79c822 weapon_skill */
+static int        g_override_common_sk   = 0; /* 282bd68b59cae774da0604f9fa52e6ff common_skills.tsv */
+static int        g_override_sk_rt_v2    = 0; /* 499fc8d2de1f2154cb11ff6ae93d3969 skill_runtime_v2 */
+static int        g_override_sk_data     = 0; /* c066d690b27a6eb4b9a7f46cec732baa skill_data.tsv */
+static int        g_override_sk_tip      = 0; /* c21d28e07005dc8489445e8d1d6c9c81 skill_tip.tsv */
+static int        g_override_sk_tip_st   = 0; /* 63b6d2ca491403944826d23fb79f9fdf skill_tip_steps.tsv */
+static int        g_override_sk_target   = 0; /* d97719951bfc7244788ebf565eddd336 skill_target.tsv */
+static int        g_override_sk_aoe      = 0; /* e4de347f0e4d6ad4a949e3fbaa4467a0 skill_aoe_rt.tsv */
+static int        g_override_sk_weapon   = 0; /* 0a11d6fe06373744fb5eb9b37402b25f skill_weapon */
+static int        g_override_states_all  = 0; /* b4b1cdaa9abeadf438406ad1242661a6 states_all */
+static int        g_override_skill_exp   = 0; /* 08f3f9f79854b4e4fa6b17527166f0f9 skill_exp */
+static int        g_override_skill_exp_cb = 0; /* c84033247ed90dc42b165f5a9f81472c skill_exp_caibang */
+static int        g_override_skill_exp_bc = 0; /* ce9e1bedf53248747a8018a926143742 skill_exp_bicung */
+static int        g_override_skill_exp_tl = 0; /* 0c4904677712b2b43b5870293f5386de skill_exp_thieulam */
+static int        g_override_skill_lrn   = 0; /* 98243c2995165b549a749f4b32333f13 skill_learn_rt */
+static int        g_override_set_rt      = 0; /* da7ace46e8c2f8d469a6d6bd27dc4ce6 set_rt */
+static int        g_override_gb_roles    = 0; /* 1d1b8f71777ea314f93f4f35307c0552 gaebang_npc_roles */
+static int        g_override_bg_roles    = 0; /* c3be8dd0718f7804f872a5dd7c1694f5 beegoong_npc_roles */
+static int        g_override_sr_roles    = 0; /* 6835be56d6381684a8dbde9001b9ab0a sorim_npc_roles */
+static int        g_override_nk_roles    = 0; /* 07a8da0f83441dd4ea6d2e88ccd62497 noklim_npc_roles */
+static int        g_override_vd_roles    = 0; /* 2906c040d38e6d24895b11c5fb775b24 vodang_npc_roles */
+static int        g_override_mg_roles    = 0; /* ec26da945ef83c7459bd22406a478eb8 magyo_npc_roles */
+static int        g_override_gb_shop     = 0; /* 5ac7dd0da05584a40bca23082a472e86 gaebang_npc_shop */
+static int        g_override_bg_shop     = 0; /* 7c993d4e108fabe4b95c4c15ee3805d3 beegoong_npc_shop */
+static int        g_override_sr_shop     = 0; /* 225ce74be831b7d4cbe7cc690c778e78 sorim_npc_shop */
+static int        g_override_nk_shop     = 0; /* a135a5ebd854bd1418b86e6a9f154538 noklim_npc_shop */
+static int        g_override_vd_shop     = 0; /* 6aae59afdd4081a44afa11de50bfee26 vodang_npc_shop */
+static int        g_override_mg_shop     = 0; /* 7c6a3a701214aad46b2fa3d73b361fe0 magyo_npc_shop */
+static int        g_override_refine_bp   = 0; /* 465388cf03dd1a243b4aca2141f8a815 refine_blade_points */
+static int        g_override_refine_icon_col = 0; /* 88984088a11a8b44f8392e77feb67eb3 refine_icon_colour */
+static int        g_override_item_vis    = 0; /* 8380fff4a1afdc24098db7b906603a38 item_visual_rt */
+static int        g_override_item_models = 0; /* 5b79ec29e7ce1b84db87babe70b17a12 item_models */
+static int        g_override_item_extra  = 0; /* ad534b2c11a33604d8d120f70bc022a5 item_extra */
+static int        g_override_khinh_speed = 0; /* da2611121b7eccc4b90df574510a47bb khinh_speed */
+static int        g_override_weapon_combat = 0; /* 73f32383ba07e10409c301aa71edc690 weapon_combat */
+static int        g_override_fxsim_3146 = 0; /* 8842cd2087adf8048921e172e4f2f4a1 FxSim/3146 */
 static uint64_t   g_dpk_file_size = 0;
 static uint32_t   g_count = 0;
 static DpkEntry  *g_entries = NULL;
@@ -144,6 +180,42 @@ static int normalize_bin_data_rel(const char *path, char *out, size_t cap) {
   if (g_override_gyodo_texts && strcmp(out, "bin/Data/0bea6ea225ec7c64899608edd885e911") == 0) return 0;
   if (g_override_ox_shop     && strcmp(out, "bin/Data/bc898108ca23494499817c3eafda048d") == 0) return 0;
   if (g_override_ox_texts    && strcmp(out, "bin/Data/804d531ee94c39d43a8087c9f2380bab") == 0) return 0;
+  if (g_override_ws_table    && strcmp(out, "bin/Data/24f86939fc8e833429609a886e79c822") == 0) return 0;
+  if (g_override_common_sk   && strcmp(out, "bin/Data/282bd68b59cae774da0604f9fa52e6ff") == 0) return 0;
+  if (g_override_sk_rt_v2    && strcmp(out, "bin/Data/499fc8d2de1f2154cb11ff6ae93d3969") == 0) return 0;
+  if (g_override_sk_data     && strcmp(out, "bin/Data/c066d690b27a6eb4b9a7f46cec732baa") == 0) return 0;
+  if (g_override_sk_tip      && strcmp(out, "bin/Data/c21d28e07005dc8489445e8d1d6c9c81") == 0) return 0;
+  if (g_override_sk_tip_st   && strcmp(out, "bin/Data/63b6d2ca491403944826d23fb79f9fdf") == 0) return 0;
+  if (g_override_sk_target   && strcmp(out, "bin/Data/d97719951bfc7244788ebf565eddd336") == 0) return 0;
+  if (g_override_sk_aoe      && strcmp(out, "bin/Data/e4de347f0e4d6ad4a949e3fbaa4467a0") == 0) return 0;
+  if (g_override_sk_weapon   && strcmp(out, "bin/Data/0a11d6fe06373744fb5eb9b37402b25f") == 0) return 0;
+  if (g_override_states_all  && strcmp(out, "bin/Data/b4b1cdaa9abeadf438406ad1242661a6") == 0) return 0;
+  if (g_override_skill_exp   && strcmp(out, "bin/Data/08f3f9f79854b4e4fa6b17527166f0f9") == 0) return 0;
+  if (g_override_skill_exp_cb && strcmp(out, "bin/Data/c84033247ed90dc42b165f5a9f81472c") == 0) return 0;
+  if (g_override_skill_exp_bc && strcmp(out, "bin/Data/ce9e1bedf53248747a8018a926143742") == 0) return 0;
+  if (g_override_skill_exp_tl && strcmp(out, "bin/Data/0c4904677712b2b43b5870293f5386de") == 0) return 0;
+  if (g_override_skill_lrn   && strcmp(out, "bin/Data/98243c2995165b549a749f4b32333f13") == 0) return 0;
+  if (g_override_set_rt      && strcmp(out, "bin/Data/da7ace46e8c2f8d469a6d6bd27dc4ce6") == 0) return 0;
+  if (g_override_gb_roles    && strcmp(out, "bin/Data/1d1b8f71777ea314f93f4f35307c0552") == 0) return 0;
+  if (g_override_bg_roles    && strcmp(out, "bin/Data/c3be8dd0718f7804f872a5dd7c1694f5") == 0) return 0;
+  if (g_override_sr_roles    && strcmp(out, "bin/Data/6835be56d6381684a8dbde9001b9ab0a") == 0) return 0;
+  if (g_override_nk_roles    && strcmp(out, "bin/Data/07a8da0f83441dd4ea6d2e88ccd62497") == 0) return 0;
+  if (g_override_vd_roles    && strcmp(out, "bin/Data/2906c040d38e6d24895b11c5fb775b24") == 0) return 0;
+  if (g_override_mg_roles    && strcmp(out, "bin/Data/ec26da945ef83c7459bd22406a478eb8") == 0) return 0;
+  if (g_override_gb_shop     && strcmp(out, "bin/Data/5ac7dd0da05584a40bca23082a472e86") == 0) return 0;
+  if (g_override_bg_shop     && strcmp(out, "bin/Data/7c993d4e108fabe4b95c4c15ee3805d3") == 0) return 0;
+  if (g_override_sr_shop     && strcmp(out, "bin/Data/225ce74be831b7d4cbe7cc690c778e78") == 0) return 0;
+  if (g_override_nk_shop     && strcmp(out, "bin/Data/a135a5ebd854bd1418b86e6a9f154538") == 0) return 0;
+  if (g_override_vd_shop     && strcmp(out, "bin/Data/6aae59afdd4081a44afa11de50bfee26") == 0) return 0;
+  if (g_override_mg_shop     && strcmp(out, "bin/Data/7c6a3a701214aad46b2fa3d73b361fe0") == 0) return 0;
+  if (g_override_refine_bp   && strcmp(out, "bin/Data/465388cf03dd1a243b4aca2141f8a815") == 0) return 0;
+  if (g_override_refine_icon_col && strcmp(out, "bin/Data/88984088a11a8b44f8392e77feb67eb3") == 0) return 0;
+  if (g_override_item_vis    && strcmp(out, "bin/Data/8380fff4a1afdc24098db7b906603a38") == 0) return 0;
+  if (g_override_item_models && strcmp(out, "bin/Data/5b79ec29e7ce1b84db87babe70b17a12") == 0) return 0;
+  if (g_override_item_extra  && strcmp(out, "bin/Data/ad534b2c11a33604d8d120f70bc022a5") == 0) return 0;
+  if (g_override_khinh_speed && strcmp(out, "bin/Data/da2611121b7eccc4b90df574510a47bb") == 0) return 0;
+  if (g_override_weapon_combat && strcmp(out, "bin/Data/73f32383ba07e10409c301aa71edc690") == 0) return 0;
+  if (g_override_fxsim_3146 && strcmp(out, "bin/Data/8842cd2087adf8048921e172e4f2f4a1") == 0) return 0;
   return 1;
 }
 
@@ -193,6 +265,42 @@ int nd_dpk_init(const char *game_root) {
     { "0bea6ea225ec7c64899608edd885e911", &g_override_gyodo_texts },
     { "bc898108ca23494499817c3eafda048d", &g_override_ox_shop },
     { "804d531ee94c39d43a8087c9f2380bab", &g_override_ox_texts },
+    { "24f86939fc8e833429609a886e79c822", &g_override_ws_table },
+    { "282bd68b59cae774da0604f9fa52e6ff", &g_override_common_sk },
+    { "499fc8d2de1f2154cb11ff6ae93d3969", &g_override_sk_rt_v2 },
+    { "c066d690b27a6eb4b9a7f46cec732baa", &g_override_sk_data },
+    { "c21d28e07005dc8489445e8d1d6c9c81", &g_override_sk_tip },
+    { "63b6d2ca491403944826d23fb79f9fdf", &g_override_sk_tip_st },
+    { "d97719951bfc7244788ebf565eddd336", &g_override_sk_target },
+    { "e4de347f0e4d6ad4a949e3fbaa4467a0", &g_override_sk_aoe },
+    { "0a11d6fe06373744fb5eb9b37402b25f", &g_override_sk_weapon },
+    { "b4b1cdaa9abeadf438406ad1242661a6", &g_override_states_all },
+    { "08f3f9f79854b4e4fa6b17527166f0f9", &g_override_skill_exp },
+    { "c84033247ed90dc42b165f5a9f81472c", &g_override_skill_exp_cb },
+    { "ce9e1bedf53248747a8018a926143742", &g_override_skill_exp_bc },
+    { "0c4904677712b2b43b5870293f5386de", &g_override_skill_exp_tl },
+    { "98243c2995165b549a749f4b32333f13", &g_override_skill_lrn },
+    { "da7ace46e8c2f8d469a6d6bd27dc4ce6", &g_override_set_rt },
+    { "1d1b8f71777ea314f93f4f35307c0552", &g_override_gb_roles },
+    { "c3be8dd0718f7804f872a5dd7c1694f5", &g_override_bg_roles },
+    { "6835be56d6381684a8dbde9001b9ab0a", &g_override_sr_roles },
+    { "07a8da0f83441dd4ea6d2e88ccd62497", &g_override_nk_roles },
+    { "2906c040d38e6d24895b11c5fb775b24", &g_override_vd_roles },
+    { "ec26da945ef83c7459bd22406a478eb8", &g_override_mg_roles },
+    { "5ac7dd0da05584a40bca23082a472e86", &g_override_gb_shop },
+    { "7c993d4e108fabe4b95c4c15ee3805d3", &g_override_bg_shop },
+    { "225ce74be831b7d4cbe7cc690c778e78", &g_override_sr_shop },
+    { "a135a5ebd854bd1418b86e6a9f154538", &g_override_nk_shop },
+    { "6aae59afdd4081a44afa11de50bfee26", &g_override_vd_shop },
+    { "7c6a3a701214aad46b2fa3d73b361fe0", &g_override_mg_shop },
+    { "465388cf03dd1a243b4aca2141f8a815", &g_override_refine_bp },
+    { "88984088a11a8b44f8392e77feb67eb3", &g_override_refine_icon_col },
+    { "8380fff4a1afdc24098db7b906603a38", &g_override_item_vis },
+    { "5b79ec29e7ce1b84db87babe70b17a12", &g_override_item_models },
+    { "ad534b2c11a33604d8d120f70bc022a5", &g_override_item_extra },
+    { "da2611121b7eccc4b90df574510a47bb", &g_override_khinh_speed },
+    { "73f32383ba07e10409c301aa71edc690", &g_override_weapon_combat },
+    { "8842cd2087adf8048921e172e4f2f4a1", &g_override_fxsim_3146 },
   };
   for (size_t i = 0; i < sizeof(ovs) / sizeof(ovs[0]); i++) {
     snprintf(path, sizeof(path), "%s/assets/bin/Data/%s", root, ovs[i].id);
@@ -489,7 +597,9 @@ ssize_t nd_dpk_pread(int fd, void *buf, size_t n, off_t off) {
 
 ssize_t nd_dpk_pread_by_rel(const char *rel_after_assets, void *buf, size_t n, uint64_t off) {
   if (g_dpk_state != 1 || !rel_after_assets) return -1;
-  int idx = find_ent_rel(rel_after_assets);
+  char rel[512];
+  if (!normalize_bin_data_rel(rel_after_assets, rel, sizeof(rel))) return -1;
+  int idx = find_ent_rel(rel);
   if (idx < 0) return -1;
   return dpk_pread_ent((uint32_t)idx, buf, n, off);
 }

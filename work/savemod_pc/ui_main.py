@@ -389,6 +389,8 @@ class MainWindow(QMainWindow):
         self.c_contrib.valueChanged.connect(lambda v: self._set_char("contribution", v))
         self.c_blood = self._spin(0, 999_999_999, 100)
         self.c_blood.valueChanged.connect(lambda v: self._set_char("bloodPoint", v))
+        self.c_fabric = self._spin(0, 999_999, 100)
+        self.c_fabric.valueChanged.connect(self._set_dress_fabric)
 
         fl1.addRow(TR("Tên nhân vật:", "Name:"), self.c_name)
         fl1.addRow(TR("Giới tính:", "Gender:"), self.c_gender)
@@ -400,6 +402,7 @@ class MainWindow(QMainWindow):
         fl1.addRow(TR("Bạc (Gold):", "Silver:"), self.c_gold)
         fl1.addRow(TR("Đóng góp môn phái:", "Contribution:"), self.c_contrib)
         fl1.addRow(TR("Huyết điểm:", "Blood Point:"), self.c_blood)
+        fl1.addRow(TR("Vải Đồ Giám:", "Dress Fabric:"), self.c_fabric)
 
         self.gb_stats = QGroupBox()
         fl2 = QFormLayout(self.gb_stats)
@@ -625,14 +628,21 @@ class MainWindow(QMainWindow):
         self.ed_header.addLayout(ti, 1)
         rlay.addLayout(self.ed_header)
 
+        desc_row = QHBoxLayout()
         self.ed_desc = QPlainTextEdit()
         self.ed_desc.setReadOnly(True)
-        self.ed_desc.setMaximumHeight(165)
-        rlay.addWidget(self.ed_desc)
+        self.ed_desc.setMaximumHeight(170)
+        desc_row.addWidget(self.ed_desc, 1)
+        self.ed_prev = QLabel()
+        self.ed_prev.setFixedSize(128, 170)
+        self.ed_prev.setAlignment(Qt.AlignCenter)
+        self.ed_prev.setVisible(False)
+        desc_row.addWidget(self.ed_prev, 0, Qt.AlignTop)
+        rlay.addLayout(desc_row)
 
         ef = QFormLayout()
         self.ed_qty = self._spin(1, 9999)
-        self.ed_ref = self._spin(0, 20)
+        self.ed_ref = self._spin(0, 25)
         self.ed_ext = self._spin(0, 5)
         self.ed_holes = self._spin(0, 4)
         self.ed_rec = self._spin(0, 999999)
@@ -645,8 +655,8 @@ class MainWindow(QMainWindow):
         self.ed_bound.toggled.connect(lambda v: self._edit_cur_item("bound", 1 if v else 0))
 
         ef.addRow(TR("Số lượng:", "Quantity:"), self.ed_qty)
-        ef.addRow(TR("Cường hóa (+0..+20):", "Refine:"), self.ed_ref)
-        ef.addRow(TR("Cực phẩm (Extreme):", "Extreme:"), self.ed_ext)
+        ef.addRow(TR("Cường hóa (+0..+25):", "Refine (+0..+25):"), self.ed_ref)
+        ef.addRow(TR("Cực hạn (Extreme 0..5):", "Extreme (0..5):"), self.ed_ext)
         ef.addRow(TR("Lỗ khảm ngọc (0..4):", "Socket Holes:"), self.ed_holes)
         ef.addRow(TR("Rec ID (Biến thể Set):", "Rec ID:"), self.ed_rec)
         ef.addRow("", self.ed_cuuthan)
@@ -1039,6 +1049,7 @@ class MainWindow(QMainWindow):
         self.c_gold.setValue(float(c.get("gold", 0) or 0))
         self.c_contrib.setValue(int(c.get("contribution", 0) or 0))
         self.c_blood.setValue(int(c.get("bloodPoint", 0) or 0))
+        self.c_fabric.setValue(self.store.get_dress_fabric())
 
         self.c_str.setValue(int(c.get("allocStr", 8) or 0))
         self.c_dex.setValue(int(c.get("allocDex", 8) or 0))
@@ -1175,6 +1186,8 @@ class MainWindow(QMainWindow):
             pair = self._selected_inv_item() if row >= 0 else None
             if not pair:
                 self.ed_ico.clear()
+                self.ed_prev.clear()
+                self.ed_prev.setVisible(False)
                 self.ed_title.setText(TR("Chọn một vật phẩm", "Select an item"))
                 self.ed_sub.setText("")
                 self.ed_desc.setPlainText("")
@@ -1188,6 +1201,14 @@ class MainWindow(QMainWindow):
 
             self.ed_ico.setPixmap(self.db.icon_for(dbi).scaled(56, 56, Qt.KeepAspectRatio, Qt.SmoothTransformation))
             self.ed_ico.setStyleSheet(f"border: 2px solid {css}; border-radius: 6px; background: #141922;")
+            pm = self.db.preview_for(cat, iid)
+            if pm is not None:
+                self.ed_prev.setPixmap(pm.scaled(124, 166, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+                self.ed_prev.setStyleSheet(f"border: 2px solid {css}; border-radius: 6px; background: #141922;")
+                self.ed_prev.setVisible(True)
+            else:
+                self.ed_prev.clear()
+                self.ed_prev.setVisible(False)
             self.ed_title.setText(f"[{nick}] {name}" if nick else name)
             self.ed_title.setStyleSheet(f"color: {css}; font-size: 15px; font-weight: 700;")
             self.ed_sub.setText(f"{cat} #{iid}  •  {rarity_name(col_hex)}  •  {TR('Bền', 'Dur')}: {format_dur_ui(it)}")
@@ -1212,7 +1233,7 @@ class MainWindow(QMainWindow):
             self.ed_desc.setPlainText("\n".join(lines))
 
             self.ed_qty.setValue(max(1, int(it.get("qty", 1) or 1)))
-            self.ed_ref.setValue(max(0, min(20, int(it.get("refine", 0) or 0))))
+            self.ed_ref.setValue(max(0, min(25, int(it.get("refine", 0) or 0))))
             self.ed_ext.setValue(max(0, min(5, int(it.get("extreme", 0) or 0))))
             self.ed_holes.setValue(max(0, min(4, int(it.get("holes", 0) or 0))))
             self.ed_rec.setValue(max(0, rec))
@@ -1293,6 +1314,12 @@ class MainWindow(QMainWindow):
             return
         self.store.char_doc[key] = val
         self.store.dirty_char = True
+        self._update_save_btn()
+
+    def _set_dress_fabric(self, val: int) -> None:
+        if self._reloading or self.store.char_doc is None:
+            return
+        self.store.set_dress_fabric(val)
         self._update_save_btn()
 
     def _on_clan_changed(self, _idx: int) -> None:

@@ -198,10 +198,87 @@ static int load_index(void) {
   return g_n > 0;
 }
 
+static int upsert_ent(const char *rel, uint64_t size) {
+  char full[ANDROID_PATH_MAX];
+  int nl = snprintf(full, sizeof(full), "assets/%s", rel);
+  if (nl <= 0 || nl >= (int)sizeof(full) || nl > 0xFFFF) return 0;
+  for (size_t i = 0; i < g_n; i++) {
+    if (g_ents[i].nlen == (uint16_t)nl && strcmp(g_names + g_ents[i].name_off, full) == 0) {
+      if (g_ents[i].size != size) {
+        g_ents[i].size = size;
+        return 1;
+      }
+      return 0;
+    }
+  }
+  add_ent(rel, size);
+  return 2;
+}
+
+static void sync_loose_bin_data(void) {
+  char dir[ANDROID_PATH_MAX];
+  snprintf(dir, sizeof(dir), "%s/assets/bin/Data", config.install_root);
+  DIR *d = opendir(dir);
+  if (!d) return;
+  int added = 0, resized = 0;
+  struct dirent *de;
+  while ((de = readdir(d))) {
+    const char *nm = de->d_name;
+    if (!nm[0] || nm[0] == '.') continue;
+    size_t nlen = strlen(nm);
+    if (nlen > 4 && strcmp(nm + nlen - 4, ".tmp") == 0) continue;
+    char r[ANDROID_PATH_MAX], p[ANDROID_PATH_MAX * 2];
+    int rl = snprintf(r, sizeof(r), "bin/Data/%s", nm);
+    int pl = snprintf(p, sizeof(p), "%s/%s", dir, nm);
+    if (rl <= 0 || rl >= (int)sizeof(r) || pl <= 0 || pl >= (int)sizeof(p)) continue;
+    struct stat st;
+    if (stat(p, &st) != 0 || !S_ISREG(st.st_mode)) continue;
+    int rc = upsert_ent(r, (uint64_t)st.st_size);
+    if (rc == 2) added++;
+    else if (rc == 1) resized++;
+  }
+  closedir(d);
+  if (added || resized) {
+    debugPrintf("vapk: synced loose bin/Data (+%d added, %d resized)\n", added, resized);
+  }
+}
+
+static void sync_loose_packs(void) {
+  char dir[ANDROID_PATH_MAX];
+  snprintf(dir, sizeof(dir), "%s/assets/packs", config.install_root);
+  DIR *d = opendir(dir);
+  if (!d) return;
+  int added = 0, resized = 0;
+  struct dirent *de;
+  while ((de = readdir(d))) {
+    const char *nm = de->d_name;
+    if (!nm[0] || nm[0] == '.') continue;
+    size_t nlen = strlen(nm);
+    if (nlen > 4 && strcmp(nm + nlen - 4, ".tmp") == 0) continue;
+    char r[ANDROID_PATH_MAX], p[ANDROID_PATH_MAX * 2];
+    int rl = snprintf(r, sizeof(r), "packs/%s", nm);
+    int pl = snprintf(p, sizeof(p), "%s/%s", dir, nm);
+    if (rl <= 0 || rl >= (int)sizeof(r) || pl <= 0 || pl >= (int)sizeof(p)) continue;
+    struct stat st;
+    if (stat(p, &st) != 0 || !S_ISREG(st.st_mode)) continue;
+    int rc = upsert_ent(r, (uint64_t)st.st_size);
+    if (rc == 2) added++;
+    else if (rc == 1) resized++;
+  }
+  closedir(d);
+  if (added || resized) {
+    debugPrintf("vapk: synced loose packs (+%d added, %d resized)\n", added, resized);
+  }
+}
+
 static void build(void) {
   if (g_state) return;
   int from_idx = load_index();
   if (!from_idx) scan("");
+  if (from_idx) {
+    sync_loose_bin_data();
+    sync_loose_packs();
+  }
   if (!g_n) { debugPrintf("vapk: no files under %s/assets\n", config.install_root); g_state = -1; return; }
   uint64_t off = 0;
   for (size_t i = 0; i < g_n; i++) { g_ents[i].lfh_off = off; off += 30 + g_ents[i].nlen + g_ents[i].size; }

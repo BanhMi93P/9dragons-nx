@@ -460,6 +460,20 @@ static JsonVal *build_starter_char_doc(int64_t cid, const char *name, int female
   json_obj_set_i64(o, "luck", 0);
   json_obj_set_str(o, "fameBook", "{\"fame\":0,\"infamy\":0,\"kills\":0}");
   json_obj_set_str(o, "pkRecord", "{\"wins\":0,\"losses\":0}");
+  {
+    JsonVal *dr = json_new_object();
+    json_obj_set_i64(dr, "slots", 6);
+    json_obj_set(dr, "ids", json_new_array());
+    json_obj_set_i64(dr, "show", -1);
+    json_obj_set_i64(dr, "fabric", 0);
+    json_obj_set_i64(dr, "abOpen", 0);
+    JsonVal *as = json_new_array();
+    JsonVal *ap = json_new_array();
+    for (int k = 0; k < 5; k++) { json_arr_push(as, json_new_int(0)); json_arr_push(ap, json_new_int(0)); }
+    json_obj_set(dr, "abState", as);
+    json_obj_set(dr, "abStep", ap);
+    json_obj_set(o, "dress", dr);
+  }
   (void)cid;
   return o;
 }

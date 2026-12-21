@@ -3,6 +3,7 @@ import struct
 import sys
 import unicodedata
 import zlib
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -44,6 +45,8 @@ ITEM_CATS = [
     ("Nguyên Liệu", "Materials"),
     ("Túi Đeo", "Bags"),
     ("Vật Phẩm Mới", "New Items"),
+    ("Skill Đặc Biệt", "Special Skills"),
+    ("Linh Thú & Đồ Giám", "Pets & Gallery"),
 ]
 
 # idx >= 11 are filtered by DB category (idx 7 = virtual Gear Sets tab)
@@ -59,6 +62,13 @@ def item_in_cat(it, idx: int) -> bool:
         return it.sub_vi.startswith("Túi Đeo")
     if idx == 18:
         return getattr(it, "is_new", False)
+    if idx == 19:
+        return it.category.lower() == "book" and (
+            (399 <= it.id <= 405) or (420 <= it.id <= 431) or (501 <= it.id <= 535) or it.id in (484, 485)
+        )
+    if idx == 20:
+        cl = it.category.lower()
+        return (cl == "potion" and it.id == 451) or (cl == "resource" and it.id == 2529) or (cl == "life" and it.id == 102)
     return it.category.lower() == CAT_BY_IDX.get(idx, "")
 
 CLAN_MAP = {
@@ -346,6 +356,87 @@ class IconPack:
         return pm
 
 
+class PreviewPack:
+    """Lazy LRU QPixmap loader over NDPV v1 previews.bin (144x192 RGB565 zlib)."""
+
+    CACHE_CAP = 64
+
+    def __init__(self, bin_path: Path) -> None:
+        self._fp = None
+        self._tbl: List[Tuple[int, int]] = []
+        self._map: Dict[Tuple[int, int], int] = {}
+        self._w = 144
+        self._h = 192
+        self._cache: "OrderedDict[int, QPixmap]" = OrderedDict()
+        if bin_path.is_file():
+            try:
+                fp = open(bin_path, "rb")
+                hdr = fp.read(16)
+                if len(hdr) == 16 and hdr[:4] == b"NDPV":
+                    cnt, mcnt, w, h = struct.unpack("<IIHH", hdr[4:16])
+                    raw_tbl = fp.read(cnt * 8)
+                    raw_map = fp.read(mcnt * 8)
+                    if cnt > 0 and len(raw_tbl) == cnt * 8 and len(raw_map) == mcnt * 8:
+                        self._fp = fp
+                        self._w = w
+                        self._h = h
+                        self._tbl = [
+                            struct.unpack_from("<II", raw_tbl, i * 8) for i in range(cnt)
+                        ]
+                        kmap: Dict[Tuple[int, int], int] = {}
+                        for i in range(mcnt):
+                            kind, _pad, img_idx, item_id = struct.unpack_from("<BBHi", raw_map, i * 8)
+                            kmap[(kind, item_id)] = img_idx
+                        self._map = kmap
+                        return
+                fp.close()
+            except Exception:
+                pass
+
+    def _get_idx(self, img_idx: int) -> Optional[QPixmap]:
+        if not (0 <= img_idx < len(self._tbl)) or self._fp is None:
+            return None
+        px = self._cache.get(img_idx)
+        if px is not None:
+            self._cache.move_to_end(img_idx)
+            return px
+        off, csz = self._tbl[img_idx]
+        try:
+            self._fp.seek(off)
+            raw = zlib.decompress(self._fp.read(csz))
+            if len(raw) != self._w * self._h * 2:
+                return None
+            img = QImage(raw, self._w, self._h, self._w * 2, QImage.Format_RGB16)
+            if img.isNull():
+                return None
+            px = QPixmap.fromImage(img.copy())
+            self._cache[img_idx] = px
+            while len(self._cache) > self.CACHE_CAP:
+                self._cache.popitem(last=False)
+            return px
+        except Exception:
+            return None
+
+    def get_item(self, cat: str, item_id: int) -> Optional[QPixmap]:
+        if item_id <= 0 or not self._map:
+            return None
+        low = (cat or "").lower()
+        if low == "weapon":
+            kind = 1
+        elif low in ("clothes", "cloth"):
+            kind = 2
+        else:
+            return None
+        idx = self._map.get((kind, item_id))
+        return self._get_idx(idx) if idx is not None else None
+
+    def get_set(self, set_id: int) -> Optional[QPixmap]:
+        if set_id <= 0 or not self._map:
+            return None
+        idx = self._map.get((3, set_id))
+        return self._get_idx(idx) if idx is not None else None
+
+
 class GameDB:
     def __init__(self, data_dir: Optional[Path] = None) -> None:
         self.data_dir = data_dir or resolve_data_dir()
@@ -359,10 +450,12 @@ class GameDB:
         self.fame_tiers: List[DbFameTier] = []
         self.maps: List[DbMap] = []
         self.icons: Optional[IconPack] = None
+        self.previews: Optional[PreviewPack] = None
         self.load()
 
     def load(self) -> None:
         self.icons = IconPack(self.data_dir / "icons.bin")
+        self.previews = PreviewPack(self.data_dir / "previews.bin")
         self._load_items()
         self._load_sets()
         self._load_rec_meta()
@@ -603,3 +696,13 @@ class GameDB:
         if db is None:
             return self.icons.fallback(0)
         return self.icons.get(db.icon_idx, db.group)
+
+    def preview_for(self, cat: str, item_id: int) -> Optional[QPixmap]:
+        if self.previews is None:
+            return None
+        return self.previews.get_item(cat, item_id)
+
+    def preview_for_set(self, set_id: int) -> Optional[QPixmap]:
+        if self.previews is None:
+            return None
+        return self.previews.get_set(set_id)

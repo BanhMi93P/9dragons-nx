@@ -220,6 +220,30 @@ def build_icons_pack() -> dict:
             blobs.append(zlib.compress(rgb565, level=6))
             ok += 1
 
+        # Append authentic PC Dark Soul / Eclipse weapon icons from data_awaken_icons.bin (keys >= 1000000)
+        aw_bin = os.path.join(ROOT, "output", "9dragons_nx", "data_awaken_icons.bin")
+        aw_added = 0
+        if os.path.isfile(aw_bin):
+            aw_raw = open(aw_bin, "rb").read()
+            if len(aw_raw) >= 16 and aw_raw[:8] == b"NDAW01\x00\x00":
+                aw_cnt = struct.unpack_from("<I", aw_raw, 8)[0]
+                for j in range(aw_cnt):
+                    aw_id, aw_off, aw_sz = struct.unpack_from("<iII", aw_raw, 16 + j * 12)
+                    if aw_id >= 1000000:
+                        wid = aw_id - 1000000
+                        import io as _io
+                        im = Image.open(_io.BytesIO(aw_raw[aw_off : aw_off + aw_sz])).convert("RGBA")
+                        if im.size != (ICON_DIM, ICON_DIM):
+                            im = im.resize((ICON_DIM, ICON_DIM), Image.Resampling.LANCZOS)
+                        rgb565 = _rgba_to_rgb565_bytes(im)
+                        new_idx = len(blobs)
+                        blobs.append(zlib.compress(rgb565, level=6))
+                        icon_map[f"Weapon:{wid}"] = new_idx
+                        icon_map[f"weapon:{wid}"] = new_idx
+                        ok += 1
+                        aw_added += 1
+            print(f"  + Appended {aw_added} authentic PC Dark Soul/Eclipse weapon icons into icons.bin")
+
     hdr_size = 12
     tbl_size = len(blobs) * 8
     cur_off = hdr_size + tbl_size
@@ -397,6 +421,13 @@ def _format_equip_opts(r: dict, states: dict) -> str:
 def _load_apk_text_asset(z: zipfile.ZipFile, name: str, fast_path: str = None) -> str:
     nb = name.encode("utf-8")
     marker = struct.pack("<I", len(nb)) + nb
+    if fast_path:
+        loose_fp = os.path.join(ROOT, "output", "9dragons_nx", *fast_path.replace("\\", "/").split("/"))
+        if os.path.isfile(loose_fp):
+            with open(loose_fp, "rb") as lf:
+                raw = lf.read()
+            if marker in raw:
+                return extract_text_asset(raw, nb)
     if fast_path and fast_path in z.namelist():
         raw = z.read(fast_path)
         if marker in raw:
@@ -532,6 +563,25 @@ def load_apk_enrichment():
                 sid = int(p[4])
                 sets_W.setdefault(sid, {})[(p[1], int(p[2]))] = int(p[3])
 
+        elixirs = {}
+        el_txt = _load_apk_text_asset(z, "elixir_rt", "assets/bin/Data/dc55b2e305b12c848b05ed4b69af8f45")
+        for ln in el_txt.splitlines()[1:]:
+            if not ln or ln.startswith("#"):
+                continue
+            p = ln.split("\t")
+            if len(p) >= 19 and p[0].isdigit():
+                elixirs[int(p[0])] = (
+                    _parse_int(p[1]),   # kind (0=stat, 1=aux)
+                    _parse_int(p[2]),   # stat (0..4)
+                    _parse_int(p[3]),   # grade (1..10)
+                    _parse_int(p[4]),   # req level
+                    _parse_int(p[5]),   # min bonus
+                    _parse_int(p[6]),   # max bonus
+                    _parse_int(p[16]),  # tox
+                    _parse_int(p[17]),  # aux_type
+                    _parse_int(p[18]),  # aux_value
+                )
+
     return {
         "equip_rules": equip_rules,
         "cloth_b1": cloth_b1,
@@ -540,6 +590,7 @@ def load_apk_enrichment():
         "sets_S": sets_S,
         "sets_M": sets_M,
         "sets_W": sets_W,
+        "elixirs": elixirs,
     }
 
 
@@ -566,7 +617,15 @@ def build_items_tsv(icon_map: dict, enr: dict):
     equip_rules = enr["equip_rules"]
     cloth_b1 = enr["cloth_b1"]
     item_extra = enr["item_extra"]
+    elixirs = enr.get("elixirs", {})
     _, item_to_set, _ = _build_real_set_lookup(enr)
+    elixir_stat_names = {
+        0: "Cân Lực",
+        1: "Chân Khí",
+        2: "Trí Tuệ",
+        3: "Sinh Lực",
+        4: "Mẫn Tiệp",
+    }
 
     new_keys = set()
     if os.path.isfile(SRC_NEW_MANIFEST):
@@ -663,13 +722,42 @@ def build_items_tsv(icon_map: dict, enr: dict):
                 if es and es not in eff_parts:
                     eff_parts.append(es)
             opts_str = sanitize_tsv("; ".join(eff_parts))
-            if len(opts_str) > 360:
-                opts_str = opts_str[:357].rsplit(";", 1)[0].strip() + "..."
+            while len(opts_str.encode("utf-8")) > 480 and "; " in opts_str:
+                opts_str = opts_str.rsplit("; ", 1)[0].strip() + "..."
+            if len(opts_str.encode("utf-8")) > 480:
+                opts_str = opts_str.encode("utf-8")[:477].decode("utf-8", "ignore").rstrip() + "..."
 
         if req_lv == 0 and eq_rlv > 0:
             req_lv = eq_rlv
         if req_lv == 0 and _parse_int(str(ie.get("rlv", 0))) > 0:
             req_lv = _parse_int(str(ie.get("rlv", 0)))
+        if cat == "Elixir" and iid in elixirs:
+            e_kind, e_stat, e_grade, e_req, e_min, e_max, e_tox, e_at, e_av = elixirs[iid]
+            if e_kind == 0:
+                sname = elixir_stat_names.get(e_stat, "Linh Dược")
+                sub_vi = f"{sname} • Cấp {e_grade} (+{e_max})"
+                elix_opt = f"{sname} Linh Dược cấp {e_grade} (tăng tối đa {e_max})"
+                if e_tox > 0:
+                    elix_opt += f"; Độc tính +{e_tox}"
+            else:
+                if e_at == 1:
+                    sub_vi = f"Phụ trợ (Chống tụt ≤{e_av})"
+                    elix_opt = f"Hỗ trợ Linh Dược: giới hạn tụt tối đa {e_av} điểm khi thất bại"
+                elif e_at == 2:
+                    pct = e_av // 100 - 100
+                    sub_vi = f"Phụ trợ (+{pct}% tỉ lệ)"
+                    elix_opt = f"Hỗ trợ Linh Dược: tăng {pct}% tỉ lệ thành công"
+                elif e_at == 3:
+                    pct = e_av // 100
+                    sub_vi = f"Phụ trợ (+{pct}% tối thiểu)"
+                    elix_opt = f"Hỗ trợ Linh Dược: tăng {pct}% mức điểm tối thiểu nhận được"
+                else:
+                    sub_vi = "Đan Dược (Phụ trợ)"
+                    elix_opt = ""
+            if elix_opt:
+                opts_str = sanitize_tsv(f"{elix_opt}; {opts_str}" if (e_kind == 0 and opts_str) else elix_opt)
+            if req_lv == 0 and e_req > 0:
+                req_lv = e_req
         if def_p == 0 and eq_def > 0:
             def_p = eq_def
         if clan == 0 and ie.get("clan"):
@@ -719,6 +807,18 @@ def build_items_tsv(icon_map: dict, enr: dict):
         }
 
         is_new_flag = 1 if key in new_keys else 0
+        if key == "Potion:451":
+            sub_vi = "Linh Thú (Hồn Năng)"
+            desc_vn = "Cho Linh Thú ăn (+600 EXP) hoặc cường hóa Linh Thú. Rơi từ quái/boss và có bán tại NPC."
+            is_new_flag = 1
+        elif key == "Resource:2529":
+            sub_vi = "Linh Thú (Hồn Năng Cầu)"
+            desc_vn = "Cho Linh Thú ăn (+2,500 EXP) hoặc cường hóa Linh Thú (+1 cấp, tối đa +15). Rơi từ quái/boss và có bán tại NPC."
+            is_new_flag = 1
+        elif key == "Life:102":
+            sub_vi = "Đồ Giám (Mở Ô)"
+            desc_vn = "Mở thêm 1 ô Y phục Đồ Giám (từ ô thứ 7 trở đi). Có bán tại NPC."
+            is_new_flag = 1
         lines_out.append(
             f"{cat}\t{iid}\t{grp}\t{is_set}\t{req_lv}\t{icon_idx}\t"
             f"{phys_min}\t{phys_max}\t{chi_min}\t{chi_max}\t"

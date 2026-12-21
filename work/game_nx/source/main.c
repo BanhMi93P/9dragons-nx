@@ -34,6 +34,7 @@
 #include "nd_il2cpp.h"
 #include "nd_input.h"
 #include "nd_patches.h"
+#include "nd_pgo.h"
 #include "nd_boot.h"
 #include "nd_datapack.h"
 #include "nd_vidcal.h"
@@ -269,6 +270,10 @@ static void sweep_case_probes(const char *root) {
 static AppletHookCookie g_applet_cookie;
 static void nx_applet_hook(AppletHookType hook, void *param) {
   (void)param;
+  if (hook == AppletHookType_OnFocusState && appletGetFocusState() != AppletFocusState_InFocus)
+    nd_pgo_dump_now();
+  else if (hook == AppletHookType_OnExitRequest)
+    nd_pgo_dump_now();
   if (hook == AppletHookType_OnFocusState || hook == AppletHookType_OnExitRequest)
     nx_sd_flush();
   if (hook == AppletHookType_OnFocusState)
@@ -640,10 +645,12 @@ int main(int argc, char *argv[]) {
   diag_thread_register(NULL, 1);
   diag_set_name(NULL, "nd-main");
   diag_watchdog_start();
+  nd_pgo_start();
 
   int rc = nd_boot_and_run();
   LOGI("boot", "nd_boot_and_run returned %d", rc);
 
+  nd_pgo_stop();
   nd_patches_shutdown();
   if (psm_inited) psmExit();
   if (nv_inited) nvExit();

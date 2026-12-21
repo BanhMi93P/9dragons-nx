@@ -15,6 +15,10 @@ typedef struct {
   int trace_io;
   int hw_astc;
   int view_distance;
+  float render_scale;
+  int post_fx;
+  float shadow_distance;
+  int shadow_cascades;
 } NdDebugCfg;
 
 typedef struct {

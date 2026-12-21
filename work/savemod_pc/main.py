@@ -20,8 +20,13 @@ def main() -> int:
             assert len(db.items) > 7000, f"Expected >7000 items, got {len(db.items)} (data_dir={db.data_dir})"
             assert len(db.sets) >= 170, f"Expected >=170 sets, got {len(db.sets)}"
             assert db.icons is not None and len(db.icons._tbl) > 3000, "icons.bin not loaded"
+            assert db.previews is not None and len(db.previews._tbl) >= 1000, "previews.bin not loaded"
+            assert db.preview_for("Weapon", 1625) is not None, "Weapon:1625 preview missing"
+            assert db.preview_for("Clothes", 700) is not None, "Clothes:700 preview missing"
+            assert db.preview_for_set(1) is not None, "Set:1 preview missing"
             log_path.write_text(
-                f"SELF_TEST_OK items={len(db.items)} sets={len(db.sets)} titles={len(db.titles)} data={db.data_dir}\n",
+                f"SELF_TEST_OK items={len(db.items)} sets={len(db.sets)} titles={len(db.titles)} "
+                f"previews={len(db.previews._tbl)} data={db.data_dir}\n",
                 encoding="utf-8")
             return 0
         except Exception:

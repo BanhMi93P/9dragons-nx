@@ -16,12 +16,53 @@ from lang import TR
 from save_model import SaveStore
 
 
+_BOOK_SKILL_MAP = {
+    399: 9000, 420: 9000, 421: 9000, 422: 9000, 423: 9000, 424: 9000, 425: 9000,
+    400: 9001, 426: 9001, 427: 9001, 428: 9001, 429: 9001, 430: 9001, 431: 9001,
+    401: 9002, 404: 9003, 484: 9004, 402: 9005, 485: 9006, 403: 9009, 405: 9011,
+    501: 9014, 502: 9015, 503: 9016, 504: 9017, 505: 9018, 506: 8390, 507: 8391,
+    508: 8395, 509: 9020,
+    510: 8392, 511: 8393, 512: 8394,
+    513: 707,  514: 708,  515: 709,  516: 710,  517: 711,
+    518: 712,  519: 713,  520: 714,  521: 715,  522: 716,
+    523: 717,  524: 718,
+    525: 101,  526: 201,  527: 301,  528: 401,  529: 501,
+    530: 701,  531: 702,  532: 703,  533: 704,  534: 705,  535: 706,
+}
+
+
+def _item_status_tag(store: SaveStore, cat: str, item_id: int) -> str:
+    cdoc = getattr(store, "char_doc", None)
+    if not cdoc:
+        return ""
+    bag_cnt = sum(max(1, int(x.get("qty", 1) or 1)) for x in (cdoc.get("bag") or []) if isinstance(x, dict) and x.get("category") == cat and int(x.get("id", 0) or 0) == item_id)
+    worn_cnt = sum(1 for x in (cdoc.get("worn") or []) if isinstance(x, dict) and x.get("category") == cat and int(x.get("id", 0) or 0) == item_id)
+    adoc = getattr(store, "account_doc", None) or {}
+    stor_cnt = sum(max(1, int(x.get("qty", 1) or 1)) for x in (adoc.get("storage") or []) if isinstance(x, dict) and x.get("category") == cat and int(x.get("id", 0) or 0) == item_id)
+    learned = False
+    if cat == "Book":
+        sid = _BOOK_SKILL_MAP.get(item_id, 0)
+        if sid:
+            learned = sid in {int(s) for s in (cdoc.get("skills") or []) if isinstance(s, (int, float))}
+    parts = []
+    if learned:
+        parts.append(TR("Đã học", "Learned"))
+    if worn_cnt > 0:
+        parts.append(TR("Đang mặc", "Worn"))
+    if bag_cnt > 0:
+        parts.append(TR(f"Đã có ×{bag_cnt}", f"In bag ×{bag_cnt}"))
+    if stor_cnt > 0:
+        parts.append(TR(f"Kho ×{stor_cnt}", f"Storage ×{stor_cnt}"))
+    return f" ({' • '.join(parts)})" if parts else ""
+
+
 class CatalogListModel(QAbstractListModel):
     """Virtual list model decoding icons lazily only for visible rows."""
 
-    def __init__(self, db: GameDB, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, db: GameDB, store: SaveStore, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.db = db
+        self.store = store
         self.is_set_mode = False
         self.items: List[DbItem] = []
         self.sets: List[DbSet] = []
@@ -86,9 +127,10 @@ class CatalogListModel(QAbstractListModel):
                 f"{(' • ' + clan_name(it.clan)) if it.clan else ''}"
                 f"{' • [SET]' if it.is_set else ''}"
             )
-            return f"{tag_nick}{it.name}\n{sub}"
+            return f"{tag_nick}{it.name}{_item_status_tag(self.store, it.category, it.id)}\n{sub}"
         if role == Qt.ForegroundRole:
-            return QBrush(QColor(rarity_css(it.color_hex)))
+            st_tag = _item_status_tag(self.store, it.category, it.id)
+            return QBrush(QColor("#2EB25C" if st_tag else rarity_css(it.color_hex)))
         if role == Qt.DecorationRole:
             return self._get_icon(it.icon_idx, it.group)
         return None
@@ -196,7 +238,7 @@ class ItemCatalogDialog(QDialog):
 
         # Main split: Virtual ListView left | Detail right
         split = QSplitter(Qt.Horizontal)
-        self.model = CatalogListModel(self.db, self)
+        self.model = CatalogListModel(self.db, self.store, self)
         self.list_w = QListView()
         self.list_w.setModel(self.model)
         self.list_w.setIconSize(QSize(40, 40))
@@ -228,7 +270,7 @@ class ItemCatalogDialog(QDialog):
         self.qty_spin.setValue(1)
         self.ref_lbl = QLabel(TR("Cường hóa:", "Refine:"))
         self.ref_spin = QSpinBox()
-        self.ref_spin.setRange(0, 20)
+        self.ref_spin.setRange(0, 25)
         self.ref_spin.setPrefix("+")
         self.add_btn = QPushButton(TR("Thêm Vào Save", "Add To Save"))
         self.add_btn.setObjectName("PrimaryBtn")
@@ -310,7 +352,7 @@ class ItemCatalogDialog(QDialog):
             for it in self.db.items:
                 if not item_in_cat(it, self.cat_idx):
                     continue
-                if it.icon_idx < 0 and not self.noicon_cb.isChecked():
+                if it.icon_idx < 0 and not self.noicon_cb.isChecked() and self.cat_idx != 20:
                     continue
                 if 1 <= cflt <= 6 and it.clan != cflt:
                     continue
@@ -376,9 +418,10 @@ class ItemCatalogDialog(QDialog):
         hdr.addWidget(ico)
 
         info = QVBoxLayout()
-        ttl = QLabel(it.name)
+        st_tag = _item_status_tag(self.store, it.category, it.id)
+        ttl = QLabel(it.name + st_tag)
         ttl.setWordWrap(True)
-        ttl.setStyleSheet(f"color: {col}; font-size: 16px; font-weight: 700;")
+        ttl.setStyleSheet(f"color: {'#2EB25C' if st_tag else col}; font-size: 16px; font-weight: 700;")
         info.addWidget(ttl)
         if it.nick:
             nk = QLabel(f"★ {it.nick}")
@@ -415,16 +458,45 @@ class ItemCatalogDialog(QDialog):
         if it.price_buy or it.price_sell:
             stats.append((TR("Giá mua / bán", "Buy / Sell"), f"{it.price_buy:,} / {it.price_sell:,}", "#94A0B2"))
 
-        for k, v, vc in stats:
-            row = QHBoxLayout()
-            lk = QLabel(k + ":")
-            lk.setStyleSheet("color: #94A0B2;")
-            lv = QLabel(v)
-            lv.setStyleSheet(f"color: {vc}; font-weight: 600;")
-            lv.setAlignment(Qt.AlignRight)
-            row.addWidget(lk)
-            row.addWidget(lv)
-            self.detail_lay.addLayout(row)
+        pm = self.db.preview_for(it.category, it.id)
+        if pm is not None:
+            mid = QHBoxLayout()
+            left_col = QVBoxLayout()
+            left_col.setAlignment(Qt.AlignTop)
+            for k, v, vc in stats:
+                row = QHBoxLayout()
+                lk = QLabel(k + ":")
+                lk.setStyleSheet("color: #94A0B2;")
+                lv = QLabel(v)
+                lv.setStyleSheet(f"color: {vc}; font-weight: 600;")
+                lv.setAlignment(Qt.AlignRight)
+                row.addWidget(lk)
+                row.addWidget(lv)
+                left_col.addLayout(row)
+            mid.addLayout(left_col, 1)
+            prev_lbl = QLabel()
+            prev_lbl.setPixmap(pm.scaled(144, 192, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            prev_lbl.setFixedSize(148, 196)
+            prev_lbl.setAlignment(Qt.AlignCenter)
+            prev_lbl.setStyleSheet(f"border: 2px solid {col}; border-radius: 6px; background: #141922;")
+            mid.addWidget(prev_lbl, 0, Qt.AlignTop)
+            self.detail_lay.addLayout(mid)
+        else:
+            for k, v, vc in stats:
+                row = QHBoxLayout()
+                lk = QLabel(k + ":")
+                lk.setStyleSheet("color: #94A0B2;")
+                lv = QLabel(v)
+                lv.setStyleSheet(f"color: {vc}; font-weight: 600;")
+                lv.setAlignment(Qt.AlignRight)
+                row.addWidget(lk)
+                row.addWidget(lv)
+                self.detail_lay.addLayout(row)
+            if it.category in ("Clothes", "Weapon"):
+                nm_lbl = QLabel(TR("(Vật phẩm này không có model 3D riêng trong game)", "(No dedicated 3D model in game)"))
+                nm_lbl.setWordWrap(True)
+                nm_lbl.setStyleSheet("color: #6B778C; font-style: italic; margin-top: 4px;")
+                self.detail_lay.addWidget(nm_lbl)
 
         if it.opts:
             oh = QLabel(TR("Chỉ số / Hiệu ứng trang bị:", "Item Stats / Effects:"))
@@ -482,9 +554,12 @@ class ItemCatalogDialog(QDialog):
         hdr.addLayout(info, 1)
         self.detail_lay.addLayout(hdr)
 
+        set_pm = self.db.preview_for_set(st.id)
+        pieces_lay = QVBoxLayout()
+        pieces_lay.setAlignment(Qt.AlignTop)
         ph = QLabel(TR("Thành phần trong Set (có thể thêm lẻ từng món):", "Pieces in Set:"))
         ph.setStyleSheet("color: #E8BA5C; font-weight: 700; margin-top: 8px;")
-        self.detail_lay.addWidget(ph)
+        pieces_lay.addWidget(ph)
         for pc in st.pieces:
             dbi = self.db.find_item(pc.category, pc.id)
             row = QHBoxLayout()
@@ -500,7 +575,20 @@ class ItemCatalogDialog(QDialog):
                 one_btn.setFixedWidth(40)
                 one_btn.clicked.connect(lambda _chk=False, piece=pc: self._add_single_piece(piece))
                 row.addWidget(one_btn)
-            self.detail_lay.addLayout(row)
+            pieces_lay.addLayout(row)
+
+        if set_pm is not None:
+            mid = QHBoxLayout()
+            mid.addLayout(pieces_lay, 1)
+            prev_lbl = QLabel()
+            prev_lbl.setPixmap(set_pm.scaled(144, 192, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            prev_lbl.setFixedSize(148, 196)
+            prev_lbl.setAlignment(Qt.AlignCenter)
+            prev_lbl.setStyleSheet(f"border: 2px solid {col}; border-radius: 6px; background: #141922;")
+            mid.addWidget(prev_lbl, 0, Qt.AlignTop)
+            self.detail_lay.addLayout(mid)
+        else:
+            self.detail_lay.addLayout(pieces_lay)
 
         bh = QLabel(TR("Cộng hưởng trang bị:", "Set Resonance Bonuses:"))
         bh.setStyleSheet("color: #E8BA5C; font-weight: 700; margin-top: 8px;")

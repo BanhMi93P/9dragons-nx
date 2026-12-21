@@ -72,6 +72,21 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 
 ---
 
+## Thay Đổi Phiên Bản v1.0.7
+
+### Game Client (`9dragons_nx.nro`)
+- **Hệ thống 44 Linh Thú (Pet 3D) offline**: Triệu hồi tối đa **3 Linh Thú cùng lúc** (phím `L` hoặc nút **Linh Thú**), gồm **4 Linh Thú Tuyệt Thế** (*Lãnh Mỹ, Lãnh Mỹ Bikini, Xà Hạt Mỵ Cơ, Bạch Phát Ma Nữ*), tự đánh mục tiêu, tự nhặt đồ, chỉnh kích thước, nâng cấp (`1–99`), cường hóa (`+0..+15`), cộng chỉ số trực tiếp và **6 Kỹ năng Hộ vệ** có icon buff 30 phút. **Hồn năng**, **Hồn Năng Cầu** và **Đồ giám khuếch trương phù** rơi từ quái/boss và bán tại NPC Ngân lượng.
+- **Trang bị, Vũ khí & Võ công 9Dragons Awaken**: Thêm **20 Ngoại Trang Awaken**, **20 Vũ khí Awaken**, **20 Vũ khí Dark Soul & Eclipse** (icon chuẩn PC), **10 tuyệt kỹ vũ khí 12 thành**, **2 đại chiêu AoE**, Khinh công *Vô Ảnh Hưởng Tiễn* và mở cường hóa lên **`+25` (`+20+5`)** kèm hiệu ứng mới cho `+21..+25`.
+- **202 võ công tầng cao 6 môn phái & võ công đặc biệt**: Mở khóa trọn bộ võ công tầng cao học trực tiếp tại NPC Sư phụ 6 phái, cùng **9 võ công đặc biệt**, **11 tuyệt kỹ giang hồ** và bộ bí kíp tương ứng.
+- **Hào quang Ngoại Trang & Đồ Giám offline**: Thêm **15 bộ hào quang** cho hơn **168 ngoại trang**, mở khóa **Đồ Giám** offline và hiển thị cấp thành (`1–12`) ngay trên thanh kỹ năng.
+- **Sửa lỗi (so với v1.0.6)**: Sửa bản đồ hiện icon Boss giả; sửa nút **`A`** tự đánh thường khi đang chọn Chiêu Thức Kỹ; sửa crash **Thanh Long Bảo Rương** / uống Linh Dược lúc bật *Không tăng độc tố*; sửa mất hiệu ứng/kỹ năng vũ khí trên `+20`, **Lọc màn hình** tự tắt khi khởi động lại, khựng lần đầu khi ra chiêu/Khinh Công; khôi phục model 3D, chỉ số, biểu tượng và động tác đánh cho hơn **600 trang phục/ngoại trang** (*Hàn Tích, Hoàng Long Y, Hắc Long Y, Diêm La y, Huyết Tiên y...*) và hàng trăm vũ khí cũ; sửa vòng hào quang dưới chân **Tu La Ma Hậu Y** bị méo, lơ lửng và bị cắt trên địa hình dốc.
+- **Tối ưu hiệu năng**: Build với LTO + PGO (`render_scale=0.85`) giúp chiến đấu và chuyển cảnh mượt hơn.
+
+### Công Cụ Admin (`9d_admin.nro`) & Save Editor PC (`9D_SaveEditor_PC.exe`)
+- Thêm ảnh xem trước 2D, nhãn **(Đã có) / (Đã học)**, thêm nhiều vật phẩm liên tiếp, hỗ trợ cường hóa đến **`+25`**, đồng bộ icon Dark Soul/Eclipse, 26 bí kíp mới, chỉ số trang bị Awaken, mục **Linh Thú & Đồ Giám** và chỉnh trực tiếp **Vải Đồ Giám**.
+
+---
+
 ## Thay Đổi Phiên Bản v1.0.6
 
 ### Game Client (`9dragons_nx.nro` — giữ NACP `1.0.5`)
@@ -169,11 +184,11 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 ## Hướng Dẫn Cài Đặt (Từ Release)
 
 Tải đầy đủ các file nén tại trang [Releases](../../releases) (gói `packs_maps` được chia thành 2 phần để đáp ứng giới hạn `2 GiB` mỗi file của GitHub Releases; gói Save Editor PC là tùy chọn thêm):
-1. `9dragons_nx_v1.0.6_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
-2. `9dragons_nx_v1.0.6_packs_core.zip` — gồm `maps.json` và toàn bộ các gói dữ liệu lõi (giao diện, nhân vật, kỹ năng, âm thanh, vật phẩm...).
-3. `9dragons_nx_v1.0.6_packs_maps_part1.zip` — bộ gói map phần 1.
-4. `9dragons_nx_v1.0.6_packs_maps_part2.zip` — bộ gói map phần 2 (cùng phần 1 tạo thành đủ **39 gói map**, gồm cả map mới **Côn Lôn Sơn**).
-5. `9dragons_nx_v1.0.6_pc_save_editor.zip` *(tùy chọn)* — công cụ **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) dành cho Windows để chỉnh sửa trực tiếp thư mục `saves/` trên máy tính.
+1. `9dragons_nx_v1.0.7_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, dữ liệu Linh Thú/icon mới (`data_pets*`, `data_awaken_icons.bin`), thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
+2. `9dragons_nx_v1.0.7_packs_core.zip` — gồm `maps.json` và toàn bộ các gói dữ liệu lõi (giao diện, nhân vật, kỹ năng, hiệu ứng `data_fxv4_awaken.bundle`, âm thanh, vật phẩm...).
+3. `9dragons_nx_v1.0.7_packs_maps_part1.zip` — bộ gói map phần 1.
+4. `9dragons_nx_v1.0.7_packs_maps_part2.zip` — bộ gói map phần 2 (cùng phần 1 tạo thành đủ **39 gói map**, gồm cả map **Côn Lôn Sơn**).
+5. `9dragons_nx_v1.0.7_pc_save_editor.zip` *(tùy chọn)* — công cụ **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) dành cho Windows để chỉnh sửa trực tiếp thư mục `saves/` trên máy tính.
 
 Giải nén toàn bộ các gói Switch (`base`, `packs_core`, `packs_maps_part1`, `packs_maps_part2`) vào **thư mục gốc của thẻ nhớ Switch (`sdmc:/`)**, chọn ghi đè/gộp thư mục khi được hỏi để có cấu trúc như sau:
 

@@ -130,6 +130,19 @@ def make_starter_char(cid: int, name: str, female: bool, clan: int) -> Dict[str,
             "displayCooldown": 0,
         }),
         "pkRecord": '{"wins":0,"losses":0}',
+        "dress": default_dress_state(),
+    }
+
+
+def default_dress_state() -> Dict[str, Any]:
+    return {
+        "slots": 6,
+        "ids": [],
+        "show": -1,
+        "fabric": 0,
+        "abOpen": 0,
+        "abState": [0, 0, 0, 0, 0],
+        "abStep": [0, 0, 0, 0, 0],
     }
 
 
@@ -330,6 +343,24 @@ class SaveStore:
         self.char_doc["fameBook"] = json.dumps(self.fame_doc, ensure_ascii=False, separators=(",", ":"))
         self.char_doc["titleBook"] = json.dumps(self.title_doc, ensure_ascii=False, separators=(",", ":"))
         self.char_doc["pkRecord"] = json.dumps(self.pk_doc, ensure_ascii=False, separators=(",", ":"))
+
+    def get_dress_fabric(self) -> int:
+        if not self.char_doc:
+            return 0
+        dr = self.char_doc.get("dress")
+        if isinstance(dr, dict):
+            return int(dr.get("fabric", 0) or 0)
+        return 0
+
+    def set_dress_fabric(self, val: int) -> None:
+        if not self.char_doc:
+            return
+        dr = self.char_doc.get("dress")
+        if not isinstance(dr, dict):
+            dr = default_dress_state()
+            self.char_doc["dress"] = dr
+        dr["fabric"] = max(0, min(999999, int(val)))
+        self.dirty_char = True
 
     def select_character(self, idx: int) -> bool:
         chars = self.characters_doc.get("characters", [])
@@ -580,7 +611,7 @@ class SaveStore:
             "id": int(item_id),
             "qty": max(1, int(qty)),
             "rec": max(0, int(rec)),
-            "refine": max(0, min(20, int(refine))),
+            "refine": max(0, min(25, int(refine))),
             "extreme": 0,
             "holes": 0,
             "reduction": 0,

@@ -17,19 +17,76 @@ APP_VERSION := 1.0.5
 APP_ICON    := $(TOPDIR)/icon.jpg
 export APP_TITLE APP_AUTHOR APP_VERSION APP_ICON
 
-BUILD    := build
+# Build optimization modes:
+#   make               -> LTO=1, PGO=none (default)
+#   make LTO=0         -> plain -O2 build (no LTO)
+#   make PGO=generate  -> instrumented NRO (9dragons_nx_pgo_gen.nro) writing pgo/nd_pgo_*.stream
+#   make PGO=use       -> LTO=1 + PGO profile from $(PGO_DIR)/*.gcda
+LTO     ?= 1
+PGO     ?= none
+ifeq ($(origin PGO_DIR), undefined)
+  PGO_DIR := $(CURDIR)/pgo
+endif
+
+ifeq ($(PGO),generate)
+  override LTO := 0
+  BUILD        := build-pgo-gen
+  OUT_TARGET   := $(TARGET)_pgo_gen
+  DEFINES      += -DND_PGO_GENERATE=1
+else ifeq ($(PGO),use)
+  BUILD        := build-pgo-use
+  OUT_TARGET   := $(TARGET)
+else ifeq ($(PGO),none)
+  BUILD        := build
+  OUT_TARGET   := $(TARGET)
+else
+  $(error Invalid PGO=$(PGO); expected none, generate, or use)
+endif
+
 SOURCES  := source
 INCLUDES := source
 
 ARCH := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 
-CFLAGS   := -g -Wall -Wno-unused-function -Wno-format-truncation -Wno-misleading-indentation -Wno-unused-variable -Wno-comment -O2 -ffunction-sections $(ARCH) $(DEFINES) \
+OPT_CFLAGS  :=
+OPT_LDFLAGS :=
+
+ifeq ($(LTO),1)
+  OPT_CFLAGS  += -flto -fno-fat-lto-objects
+  OPT_LDFLAGS += -flto=4 -flto-partition=balanced -fno-strict-aliasing
+endif
+
+ifneq ($(BUILD),$(notdir $(CURDIR)))
+  WIN_PGO_DIR    := $(shell cygpath -w "$(PGO_DIR)")
+  WIN_PGO_PREFIX := $(shell cygpath -w "$(CURDIR)/$(BUILD)")
+  ifeq ($(PGO),use)
+    ifeq ($(wildcard $(PGO_DIR)/*.gcda),)
+      $(error PGO=use requires merged .gcda files in $(PGO_DIR); run tools/pgo_merge.py first)
+    endif
+  endif
+  export PGO_DIR WIN_PGO_DIR WIN_PGO_PREFIX LTO PGO BUILD OUT_TARGET
+endif
+
+ifeq ($(PGO),generate)
+  OPT_CFLAGS  += '-fprofile-generate=$(WIN_PGO_DIR)' '-fprofile-prefix-path=$(WIN_PGO_PREFIX)' \
+                 -fno-profile-values -fprofile-update=single -fprofile-info-section=gcov_info
+  OPT_LDFLAGS += '-fprofile-generate=$(WIN_PGO_DIR)'
+else ifeq ($(PGO),use)
+  OPT_CFLAGS  += '-fprofile-use=$(WIN_PGO_DIR)' '-fprofile-prefix-path=$(WIN_PGO_PREFIX)' \
+                 -fprofile-correction -fno-profile-values -fprofile-partial-training \
+                 -Wno-missing-profile -Wno-coverage-mismatch \
+                 --param=max-inline-insns-auto=64 --param=inline-unit-growth=12
+  OPT_LDFLAGS += '-fprofile-use=$(WIN_PGO_DIR)' -fprofile-correction -fno-profile-values \
+                 -fprofile-partial-training -Wno-missing-profile -Wno-coverage-mismatch
+endif
+
+CFLAGS   := -g -Wall -Wno-unused-function -Wno-format-truncation -Wno-misleading-indentation -Wno-unused-variable -Wno-comment -O2 -ffunction-sections $(OPT_CFLAGS) $(ARCH) $(DEFINES) \
             -DCRASH_LOG_PRINTF=stallPrintf -DLOAD_ADDRESS=0xC0000000 \
             $(INCLUDE) -D__SWITCH__
 CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 ASFLAGS  := -g $(ARCH)
 
-LDFLAGS   = -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map) \
+LDFLAGS   = -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) $(OPT_LDFLAGS) -Wl,-Map,$(notdir $*.map) \
             -Wl,--wrap,malloc -Wl,--wrap,calloc -Wl,--wrap,realloc \
             -Wl,--wrap,memalign -Wl,--wrap,free \
             -Wl,--wrap,nvMapCreate -Wl,--wrap,nvMapClose -Wl,--wrap,nvAddressSpaceMap \
@@ -40,7 +97,7 @@ LIBS := -lSDL2 -lGLESv2 -lEGL -lglapi -ldrm_nouveau -lz -lnx -lm
 LIBDIRS := $(PORTLIBS) $(LIBNX)
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
-export OUTPUT  := $(CURDIR)/$(TARGET)
+export OUTPUT  := $(CURDIR)/$(OUT_TARGET)
 export TOPDIR  := $(CURDIR)
 export VPATH   := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir))
 export DEPSDIR := $(CURDIR)/$(BUILD)
@@ -56,17 +113,25 @@ export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
                   -I$(PORTLIBS)/include/SDL2 -I$(CURDIR)/$(BUILD)
 export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 
-.PHONY: all clean
+.PHONY: all clean clean-pgo
 all: $(BUILD)
 	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
 $(BUILD):
 	@mkdir -p $@
 clean:
-	@rm -fr $(BUILD) $(TARGET).nro $(TARGET).nacp $(TARGET).elf
+	@rm -fr $(BUILD) $(OUT_TARGET).nro $(OUT_TARGET).nacp $(OUT_TARGET).elf $(OUT_TARGET).lst
+clean-pgo:
+	@rm -fr build-pgo-gen build-pgo-use $(TARGET)_pgo_gen.nro $(TARGET)_pgo_gen.nacp $(TARGET)_pgo_gen.elf
 else
 DEPENDS := $(OFILES:.o=.d)
 NROFLAGS := --icon=$(APP_ICON) --nacp=$(OUTPUT).nacp
 all : $(OUTPUT).nro
+# Keep --wrap providers, top-level asm trampolines, and crash backtracing out of LTO
+ifeq ($(LTO),1)
+sd2_gpuarena.o:  CFLAGS += -fno-lto
+nd_patches.o:    CFLAGS += -fno-lto
+crash_handler.o: CFLAGS += -fno-lto
+endif
 $(OUTPUT).nacp : $(MAKEFILE_LIST)
 	@nacptool --create "$(APP_TITLE)" "Banh Mi" "$(APP_VERSION)" $@ $(NACPFLAGS)
 	@for i in 0 1 2 3 4 5 6 7 8 9 10 11; do \

@@ -356,6 +356,65 @@ static void mix_player(Player *p, int32_t *acc, int frames) {
   const int sbytes = p->sbytes > 0 ? p->sbytes : 2;    // bytes per sample
   const int is_float = p->is_float;
   const int bps = stereo ? sbytes * 2 : sbytes;        // bytes per input frame
+
+  /* Fast 1:1 integer path: matching device rate, stereo S16, no fractional phase. */
+  if ((g_dev_rate <= 0 || p->rate == g_dev_rate) && stereo && sbytes == 2 && !is_float &&
+      p->cur_fpos >= 0.0 && p->cur_fpos == (double)(long)p->cur_fpos) {
+    int32_t gain_q15 = (g <= 0.0f) ? 0 : (int32_t)(g * 32768.0f + 0.5f);
+    for (int i = 0; i < frames; ) {
+      if (!p->cur) {
+        SDL_LockMutex(p->lock);
+        const int have = (p->q_head != p->q_tail);
+        BQBuffer b = { NULL, 0 };
+        if (have) {
+          b = p->q[p->q_head];
+          p->q_head = (p->q_head + 1) % BQ_SLOTS;
+        }
+        SDL_UnlockMutex(p->lock);
+        if (!have) {
+          g_st_short++;
+          return;
+        }
+        p->cur = b.data;
+        p->cur_size = b.size;
+        g_st_consumed++;
+      }
+      const long n = (long)(p->cur_size >> 2);
+      const long pos = (long)p->cur_fpos;
+      if (n <= 0 || pos >= n) {
+        p->cur_fpos -= (double)n;
+        if (p->cur_fpos < 0.0) p->cur_fpos = 0.0;
+        p->cur = NULL;
+        if (p->cb) {
+          g_st_cb++;
+          static int once = 0;
+          if (!once) { once = 1; debugPrintf("[fmod] OpenSL buffer-queue callback firing -> FMOD mixer is producing PCM\n"); }
+          p->cb(&p->bq_vt, p->cb_ctx);
+        }
+        continue;
+      }
+      const long avail = n - pos;
+      int take = frames - i;
+      if (avail < (long)take) take = (int)avail;
+      const int16_t *src = (const int16_t *)p->cur + pos * 2;
+      int32_t *dst = acc + i * 2;
+      if (gain_q15 == 32768) {
+        for (int k = 0; k < take; k++) {
+          dst[k * 2 + 0] += (int32_t)src[k * 2 + 0];
+          dst[k * 2 + 1] += (int32_t)src[k * 2 + 1];
+        }
+      } else if (gain_q15 > 0) {
+        for (int k = 0; k < take; k++) {
+          dst[k * 2 + 0] += (int32_t)(((int32_t)src[k * 2 + 0] * gain_q15) >> 15);
+          dst[k * 2 + 1] += (int32_t)(((int32_t)src[k * 2 + 1] * gain_q15) >> 15);
+        }
+      }
+      p->cur_fpos += (double)take;
+      i += take;
+    }
+    return;
+  }
+
   // resample the player's own rate to the device rate (players come in at 22050
   // AND 44100; without this, off-rate voices play at the wrong speed/pitch).
   const double ratio = g_dev_rate > 0 ? (double)p->rate / (double)g_dev_rate : 1.0;

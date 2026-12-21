@@ -16,7 +16,7 @@ OUT_ADMIN = ROOT / "output" / "9d_admin"
 OUT_PC = ROOT / "output" / "9d_admin_pc" / "9D_SaveEditor_PC"
 RELEASE_DIR = ROOT / "release"
 
-DEFAULT_VERSION = "v1.0.6"
+DEFAULT_VERSION = "v1.0.7"
 GITHUB_2GIB_LIMIT = 2 * 1024 * 1024 * 1024
 MAX_GITHUB_PART_BYTES = 1_850_000_000
 
@@ -26,7 +26,7 @@ PACKS_MAPS_PREFIX = f"9dragons_nx_{DEFAULT_VERSION}_packs_maps"
 PC_EDITOR_ZIP = RELEASE_DIR / f"9dragons_nx_{DEFAULT_VERSION}_pc_save_editor.zip"
 
 SKIP_DIR_NAMES = {"logs", "saves", "__pycache__"}
-SKIP_FILE_NAMES = {"prefs.kv", "admin_lang.cfg", "thumbs.db", ".ds_store"}
+SKIP_FILE_NAMES = {"prefs.kv", "admin_lang.cfg", "thumbs.db", ".ds_store", "9dragons_nx_pgo_gen.nro"}
 SKIP_SUFFIXES = (".bak", ".tmp")
 
 

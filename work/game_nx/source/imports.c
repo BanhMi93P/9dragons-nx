@@ -56,6 +56,7 @@ extern int z_strncasecmp(const char *, const char *, unsigned long);  /* NULL-sa
 #include "android_native.h"
 #include "unity_imports.h"
 #include "sd2_config.h"
+#include "nd_config.h"
 
 extern int *__errno(void);              // newlib
 
@@ -868,13 +869,15 @@ void nd_glTexImage2D(unsigned int target, int level, int internalformat,
   glTexImage2D((GLenum)target, (GLint)level, (GLint)internalformat,
                (GLsizei)width, (GLsizei)height, (GLint)border,
                (GLenum)format, (GLenum)type, pixels);
-  GLenum err = glGetError();
-  if (err != GL_NO_ERROR) {
-    static unsigned nfail = 0;
-    if (nfail < 24) {
-      nfail++;
-      debugPrintf("[gfx] glTexImage2D ERR=0x%x tgt=0x%x lv=%d ifmt=0x%x %dx%d fmt=0x%x type=0x%x data=%p\n",
-                  (unsigned)err, target, level, internalformat, width, height, format, type, pixels);
+  if (__builtin_expect(g_nd_debug_cfg.verbose, 0)) {
+    GLenum err = glGetError();
+    if (err != GL_NO_ERROR) {
+      static unsigned nfail = 0;
+      if (nfail < 24) {
+        nfail++;
+        debugPrintf("[gfx] glTexImage2D ERR=0x%x tgt=0x%x lv=%d ifmt=0x%x %dx%d fmt=0x%x type=0x%x data=%p\n",
+                    (unsigned)err, target, level, internalformat, width, height, format, type, pixels);
+      }
     }
   }
 }
@@ -886,13 +889,15 @@ void nd_glTexStorage2D(unsigned int target, int levels, unsigned int internalfor
   if (!real_fn) real_fn = (fn_tex_storage_2d)eglGetProcAddress("glTexStorage2D");
   if (!real_fn) return;
   real_fn((GLenum)target, (GLsizei)levels, (GLenum)internalformat, (GLsizei)width, (GLsizei)height);
-  GLenum err = glGetError();
-  if (err != GL_NO_ERROR) {
-    static unsigned nfail = 0;
-    if (nfail < 24) {
-      nfail++;
-      debugPrintf("[gfx] glTexStorage2D ERR=0x%x tgt=0x%x lv=%d ifmt=0x%x %dx%d\n",
-                  (unsigned)err, target, levels, internalformat, width, height);
+  if (__builtin_expect(g_nd_debug_cfg.verbose, 0)) {
+    GLenum err = glGetError();
+    if (err != GL_NO_ERROR) {
+      static unsigned nfail = 0;
+      if (nfail < 24) {
+        nfail++;
+        debugPrintf("[gfx] glTexStorage2D ERR=0x%x tgt=0x%x lv=%d ifmt=0x%x %dx%d\n",
+                    (unsigned)err, target, levels, internalformat, width, height);
+      }
     }
   }
 }

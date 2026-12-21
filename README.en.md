@@ -72,6 +72,21 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 
 ---
 
+## Changelog — v1.0.7
+
+### Game Client (`9dragons_nx.nro`)
+- **Offline 3D Pet System (44 Pets)**: Summon up to **3 Pets at once** (`L` or **Linh Thú** menu), including **4 exclusive Tuyệt Thế Pets**, with target-attack & auto-loot toggles, sizing, leveling (`1–99`), enhancement (`+0..+15`), direct stat bonuses, and **6 Guardian Skills** with 30-minute buff icons. Pet & Wardrobe consumables now drop from mobs/bosses and are sold in gold NPC shops.
+- **9Dragons Awaken Gear, Weapons & Skills**: Added **20 Awaken Costumes**, **20 Awaken Weapons**, **20 Dark Soul & Eclipse Weapons** (authentic PC icons), **10 rank-12 weapon skills**, **2 AoE ultimates**, *Vô Ảnh Hưởng Tiễn* Lightfoot, and weapon refinement up to **`+25` (`+20+5`)** with new `+21..+25` glow effects.
+- **202 High-Tier Clan Skills & Special Skills**: Unlocked full high-tier skill trees across all 6 clans at Clan Master NPCs, plus **9 special weapon skills**, **11 Jianghu ultimates**, and their skill books.
+- **Costume Auras & Offline Wardrobe**: Added **15 aura sets** for **168+ costumes**, unlocked the offline **Wardrobe (Đồ Giám)**, and added skill rank (`1–12`) badges on the QuickBar.
+- **Bug Fixes (vs v1.0.6)**: Fixed false boss icons on the map; fixed Switch **`A`** reverting to basic attack with an active combo skill; fixed crashes on **Dragon Chest** and elixirs with *No Elixir Toxicity* enabled; fixed weapons above `+20` losing glow/skills, **Bloom Filter** resetting on restart, and initial combat/Lightfoot stutter; restored 3D models, icons, stats, and weapon animations for **600+ costumes/outfits** (*Hàn Tích, Hoàng Long Y, Hắc Long Y, Diêm La y, Huyết Tiên y...*) and hundreds of older weapons; fixed the **Tu La Ma Hậu Y** ground aura ring appearing oval, floating, and clipping on sloped terrain.
+- **Performance**: Rebuilt with LTO + PGO (`render_scale=0.85`) for smoother combat and loading.
+
+### Admin Tool (`9d_admin.nro`) & PC Save Editor (`9D_SaveEditor_PC.exe`)
+- Added 2D previews, **(Owned) / (Learned)** tags, multi-item adding, refinement up to **`+25`**, PC Dark Soul/Eclipse icons, 26 new skill books, full Awaken stats, **Pets & Wardrobe** items, and direct **Dress Fabric** editing.
+
+---
+
 ## Changelog — v1.0.6
 
 ### Game Client (`9dragons_nx.nro` — keeps NACP `1.0.5`)
@@ -169,11 +184,11 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 ## Installation (Release Archives)
 
 Download all archives from the [Releases](../../releases) page (`packs_maps` is split into 2 parts to stay under GitHub Releases' `2 GiB` per-file limit; the PC Save Editor archive is optional):
-1. `9dragons_nx_v1.0.6_base.zip` — `9dragons_nx.nro`, `9d_admin.nro`, runtime `.so` libraries, fonts, configs, and base `assets/`.
-2. `9dragons_nx_v1.0.6_packs_core.zip` — `maps.json` and core game data bundles (UI, characters, skills, audio, items, shared assets).
-3. `9dragons_nx_v1.0.6_packs_maps_part1.zip` — map bundles Part 1.
-4. `9dragons_nx_v1.0.6_packs_maps_part2.zip` — map bundles Part 2 (together with Part 1 providing all **39 map bundles**, including **Kunlun Mountain / Côn Lôn Sơn**).
-5. `9dragons_nx_v1.0.6_pc_save_editor.zip` *(optional)* — **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) for editing your `saves/` folder on Windows.
+1. `9dragons_nx_v1.0.7_base.zip` — `9dragons_nx.nro`, `9d_admin.nro`, Pet & icon data (`data_pets*`, `data_awaken_icons.bin`), runtime `.so` libraries, fonts, configs, and base `assets/`.
+2. `9dragons_nx_v1.0.7_packs_core.zip` — `maps.json` and core game data bundles (UI, characters, skills, `data_fxv4_awaken.bundle`, audio, items, shared assets).
+3. `9dragons_nx_v1.0.7_packs_maps_part1.zip` — map bundles Part 1.
+4. `9dragons_nx_v1.0.7_packs_maps_part2.zip` — map bundles Part 2 (together with Part 1 providing all **39 map bundles**, including **Kunlun Mountain / Côn Lôn Sơn**).
+5. `9dragons_nx_v1.0.7_pc_save_editor.zip` *(optional)* — **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) for editing your `saves/` folder on Windows.
 
 Extract all Switch archives (`base`, `packs_core`, `packs_maps_part1`, `packs_maps_part2`) directly to the root of your Switch microSD card (`sdmc:/`), merging folders when prompted so the final layout is:
 

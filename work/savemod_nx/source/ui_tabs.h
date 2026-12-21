@@ -51,6 +51,7 @@ typedef struct {
   int       m_gender_filter; /* 0=All, 1=Male, 2=Female, 3=Unisex/Chung */
   char      m_search[64];
   ItemPickDest item_dest;
+  int       m_added_cnt;
   int       edit_idx;
 
   /* Mail draft */

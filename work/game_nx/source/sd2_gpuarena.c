@@ -180,7 +180,9 @@ static void *gpua_alloc(size_t sz, size_t align) {
         out = gpua_base + i * GPUA_PAGE;
         break;
       }
-      i = gpua_align_idx(i + run + 1, base_rem, step); /* skip past the blocker, keep align */
+      size_t blk_pos = i + run;
+      size_t skip = (blk_pos < gpua_pages && gpua_runlen[blk_pos] > 0) ? (size_t)gpua_runlen[blk_pos] : 1u;
+      i = gpua_align_idx(blk_pos + skip, base_rem, step); /* skip past the allocated block, keep align */
     }
   }
   mutexUnlock(&gpua_lock);

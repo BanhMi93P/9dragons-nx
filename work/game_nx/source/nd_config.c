@@ -22,6 +22,10 @@ NdDebugCfg g_nd_debug_cfg = {
   .trace_io = 0,
   .hw_astc = 1,
   .view_distance = 150,
+  .render_scale = 0.85f,
+  .post_fx = -1,
+  .shadow_distance = 35.0f,
+  .shadow_cascades = 1,
 };
 
 NdModRates g_nd_mod_rates = {
@@ -156,6 +160,18 @@ static void write_default_debug_cfg(const char *path) {
     "# Max camera view distance in meters (0=original uncapped, default=150)\n"
     "view_distance=150\n"
     "\n"
+    "# Max URP 3D render scale cap (0.50..1.00, 0=unclamped in-game setting; default=0.85)\n"
+    "render_scale=0.85\n"
+    "\n"
+    "# Override URP Post-Processing (-1=use in-game setting, 0=force off, 1=force on; default=-1)\n"
+    "post_fx=-1\n"
+    "\n"
+    "# Max URP shadow distance in meters (0=original uncapped, default=35)\n"
+    "shadow_distance=35\n"
+    "\n"
+    "# Max URP shadow cascade count (0=original uncapped, 1..4=cap, default=1)\n"
+    "shadow_cascades=1\n"
+    "\n"
     "# Legacy sd2-nx compatibility options\n"
     "log=1\n"
     "fps=60\n",
@@ -194,6 +210,10 @@ void nd_debug_cfg_load(const char *root) {
     else if (!strcmp(k, "trace_io")) g_nd_debug_cfg.trace_io = atoi(v) != 0;
     else if (!strcmp(k, "hw_astc")) g_nd_debug_cfg.hw_astc = atoi(v) != 0;
     else if (!strcmp(k, "view_distance")) g_nd_debug_cfg.view_distance = atoi(v);
+    else if (!strcmp(k, "render_scale")) g_nd_debug_cfg.render_scale = strtof(v, NULL);
+    else if (!strcmp(k, "post_fx")) g_nd_debug_cfg.post_fx = atoi(v);
+    else if (!strcmp(k, "shadow_distance")) g_nd_debug_cfg.shadow_distance = strtof(v, NULL);
+    else if (!strcmp(k, "shadow_cascades")) g_nd_debug_cfg.shadow_cascades = atoi(v);
     else if (!strcmp(k, "log")) sd2_config.log = atoi(v) != 0;
     else if (!strcmp(k, "fps")) sd2_config.fps = atoi(v) > 0 ? atoi(v) : 60;
   }

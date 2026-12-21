@@ -77,35 +77,45 @@ static uint64_t mono_ns_shim(void) {
 void nd_glCompressedTexImage2D(uint32_t target, int32_t level, uint32_t internalformat,
                                int32_t width, int32_t height, int32_t border,
                                int32_t imageSize, const void *data) {
-  uint64_t t0 = mono_ns_shim();
-  glCompressedTexImage2D((GLenum)target, (GLint)level, (GLenum)internalformat,
-                         (GLsizei)width, (GLsizei)height, (GLint)border,
-                         (GLsizei)imageSize, data);
-  GLenum err = glGetError();
-  if (err != GL_NO_ERROR) {
-    static unsigned nfail = 0;
-    if (nfail < 24) {
-      nfail++;
-      debugPrintf("[gfx] glCompressedTexImage2D ERR=0x%x tgt=0x%x lv=%d ifmt=0x%x %dx%d sz=%d\n",
-                  (unsigned)err, target, level, internalformat, width, height, imageSize);
+  if (__builtin_expect(g_nd_debug_cfg.verbose, 0)) {
+    uint64_t t0 = mono_ns_shim();
+    glCompressedTexImage2D((GLenum)target, (GLint)level, (GLenum)internalformat,
+                           (GLsizei)width, (GLsizei)height, (GLint)border,
+                           (GLsizei)imageSize, data);
+    GLenum err = glGetError();
+    if (err != GL_NO_ERROR) {
+      static unsigned nfail = 0;
+      if (nfail < 24) {
+        nfail++;
+        debugPrintf("[gfx] glCompressedTexImage2D ERR=0x%x tgt=0x%x lv=%d ifmt=0x%x %dx%d sz=%d\n",
+                    (unsigned)err, target, level, internalformat, width, height, imageSize);
+      }
     }
+    g_astc_ns += (mono_ns_shim() - t0);
+  } else {
+    glCompressedTexImage2D((GLenum)target, (GLint)level, (GLenum)internalformat,
+                           (GLsizei)width, (GLsizei)height, (GLint)border,
+                           (GLsizei)imageSize, data);
   }
-  uint64_t dt = mono_ns_shim() - t0;
   g_astc_calls++;
-  g_astc_ns += dt;
   if (imageSize > 0) g_astc_bytes += (uint64_t)imageSize;
 }
 
 void nd_glCompressedTexSubImage2D(uint32_t target, int32_t level, int32_t xoffset,
                                   int32_t yoffset, int32_t width, int32_t height,
                                   uint32_t format, int32_t imageSize, const void *data) {
-  uint64_t t0 = mono_ns_shim();
-  glCompressedTexSubImage2D((GLenum)target, (GLint)level, (GLint)xoffset, (GLint)yoffset,
-                            (GLsizei)width, (GLsizei)height, (GLenum)format,
-                            (GLsizei)imageSize, data);
-  uint64_t dt = mono_ns_shim() - t0;
+  if (__builtin_expect(g_nd_debug_cfg.verbose, 0)) {
+    uint64_t t0 = mono_ns_shim();
+    glCompressedTexSubImage2D((GLenum)target, (GLint)level, (GLint)xoffset, (GLint)yoffset,
+                              (GLsizei)width, (GLsizei)height, (GLenum)format,
+                              (GLsizei)imageSize, data);
+    g_astc_ns += (mono_ns_shim() - t0);
+  } else {
+    glCompressedTexSubImage2D((GLenum)target, (GLint)level, (GLint)xoffset, (GLint)yoffset,
+                              (GLsizei)width, (GLsizei)height, (GLenum)format,
+                              (GLsizei)imageSize, data);
+  }
   g_astc_calls++;
-  g_astc_ns += dt;
   if (imageSize > 0) g_astc_bytes += (uint64_t)imageSize;
 }
 
@@ -1125,7 +1135,8 @@ static size_t ra_reclaim_caches(size_t target_bytes) {
   if (target_bytes > 0 && freed < target_bytes) {
     extern void *__real_realloc(void *, size_t);
     ra_prefetch_stop();
-    for (int g = 1; g >= 0 && freed < target_bytes; g--) {
+    int min_g = (target_bytes == (size_t)-1) ? 0 : 1;
+    for (int g = 1; g >= min_g && freed < target_bytes; g--) {
       unsigned char *slab_ptr = NULL;
       size_t slab_sz = 0, keep_sz = 0;
       mutexLock(&g_ra_lock);
