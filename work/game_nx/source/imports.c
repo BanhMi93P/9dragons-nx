@@ -462,7 +462,12 @@ int pthread_create_fake(pthread_t *thread, const void *bionic_attr, void *entry,
   extern void  __real_free(void *);
   void *stk = __real_memalign(0x1000, stack);
   int r = 0;
-  for (int attempt = 0; attempt < 4; attempt++) {
+  for (int attempt = 0; attempt < 16; attempt++) {
+    if (attempt >= 8 && r == 12 && stack > (1u << 20) && !ts->is_main) {
+      if (stk) { __real_free(stk); stk = NULL; }
+      stack = 1u << 20;
+      stk = __real_memalign(0x1000, stack);
+    }
     pthread_attr_t attr; pthread_attr_init(&attr);
     if (stk) pthread_attr_setstack(&attr, stk, stack);
     else     pthread_attr_setstacksize(&attr, stack);

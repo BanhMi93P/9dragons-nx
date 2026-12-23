@@ -72,6 +72,16 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 
 ---
 
+## Thay Đổi Phiên Bản v1.0.8
+
+### Game Client (`9dragons_nx.nro` — giữ NACP `1.0.7`)
+- **Sửa lỗi cường hóa tại NPC thợ rèn (Mạc Thái Lan...)**: Khắc phục lỗi *"Chưa kết nối máy chủ."* khi **Tinh Luyện Vũ Khí**, **Tinh Luyện Y Phục** và **Mở / Đổi Ẩn Thuộc Tính (Khảm Ấn)** — hoạt động đầy đủ offline kèm thanh chạy tinh luyện, hiệu ứng và tự động lưu nhân vật.
+- **Sửa lỗi kẹt cầu thang Bá Vương Động (Tầng 3 → Tầng 4)**: Đi qua cổng từ tầng 3 xuống tầng 4 sẽ đặt nhân vật ngay nền hành lang thoáng ở chân cầu thang tầng 4, không còn bị kẹt dưới gầm cầu thang.
+- **Sửa lỗi icon Boss trên Minimap (Bá Vương Động & các map khác)**: Loại bỏ các icon Boss đỏ hiển thị nhầm cho quái ảnh/miniboss và spawner chưa xuất hiện, chỉ giữ lại đúng các Boss thực sự (như *Vệ Tướng Quân* tầng 4 và các Boss dã ngoại lớn).
+- **Sửa lỗi thỉnh thoảng mở game bị đen màn hình**: Tăng vùng nhớ khởi tạo luồng khi khởi động, khắc phục tình trạng thỉnh thoảng mở game bị treo màn hình đen và văng khi nhấn nút HOME.
+
+---
+
 ## Thay Đổi Phiên Bản v1.0.7
 
 ### Game Client (`9dragons_nx.nro`)
@@ -183,12 +193,12 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 
 ## Hướng Dẫn Cài Đặt (Từ Release)
 
-Tải đầy đủ các file nén tại trang [Releases](../../releases) (gói `packs_maps` được chia thành 2 phần để đáp ứng giới hạn `2 GiB` mỗi file của GitHub Releases; gói Save Editor PC là tùy chọn thêm):
-1. `9dragons_nx_v1.0.7_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, dữ liệu Linh Thú/icon mới (`data_pets*`, `data_awaken_icons.bin`), thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
-2. `9dragons_nx_v1.0.7_packs_core.zip` — gồm `maps.json` và toàn bộ các gói dữ liệu lõi (giao diện, nhân vật, kỹ năng, hiệu ứng `data_fxv4_awaken.bundle`, âm thanh, vật phẩm...).
-3. `9dragons_nx_v1.0.7_packs_maps_part1.zip` — bộ gói map phần 1.
-4. `9dragons_nx_v1.0.7_packs_maps_part2.zip` — bộ gói map phần 2 (cùng phần 1 tạo thành đủ **39 gói map**, gồm cả map **Côn Lôn Sơn**).
-5. `9dragons_nx_v1.0.7_pc_save_editor.zip` *(tùy chọn)* — công cụ **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) dành cho Windows để chỉnh sửa trực tiếp thư mục `saves/` trên máy tính.
+Tải đầy đủ các file nén tại trang [Releases](../../releases) (gói `packs_maps` được chia thành 2 phần để đáp ứng giới hạn `2 GiB` mỗi file của GitHub Releases; nếu đang dùng sẵn **v1.0.7** bạn chỉ cần tải gói cập nhật nhỏ `9dragons_nx_v1.0.8_update_from_v1.0.7.zip`):
+1. `9dragons_nx_v1.0.8_base.zip` — gồm `9dragons_nx.nro`, `9d_admin.nro`, dữ liệu Linh Thú/icon mới (`data_pets*`, `data_awaken_icons.bin`), thư viện `.so`, font chữ, file cấu hình và dữ liệu `assets/` cơ bản.
+2. `9dragons_nx_v1.0.8_packs_core.zip` — gồm `maps.json` và toàn bộ các gói dữ liệu lõi (giao diện, nhân vật, kỹ năng, hiệu ứng `data_fxv4_awaken.bundle`, âm thanh, vật phẩm...).
+3. `9dragons_nx_v1.0.8_packs_maps_part1.zip` — bộ gói map phần 1.
+4. `9dragons_nx_v1.0.8_packs_maps_part2.zip` — bộ gói map phần 2 (cùng phần 1 tạo thành đủ **39 gói map**, gồm cả map **Côn Lôn Sơn**).
+5. `9dragons_nx_v1.0.8_pc_save_editor.zip` *(tùy chọn)* — công cụ **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) dành cho Windows để chỉnh sửa trực tiếp thư mục `saves/` trên máy tính.
 
 Giải nén toàn bộ các gói Switch (`base`, `packs_core`, `packs_maps_part1`, `packs_maps_part2`) vào **thư mục gốc của thẻ nhớ Switch (`sdmc:/`)**, chọn ghi đè/gộp thư mục khi được hỏi để có cấu trúc như sau:
 

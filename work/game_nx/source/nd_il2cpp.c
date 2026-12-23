@@ -5971,6 +5971,387 @@ static void hk_npc_donate_submit(void *disp, void *mi) {
     g_orig_npc_donate_submit(disp, mi);
 }
 
+/* -- 3J. BaVuongDong Floor 3->4 WarpDoor Dest Fix + Offline Blacksmith Refine (Weapon/Cloth/Seal) -- */
+typedef void    (*fn_warpdoor_use)(void *self, void *player, void *mi);
+static fn_warpdoor_use g_orig_warpdoor_use = NULL;
+static size_t g_wd_off_inside  = 0;
+static size_t g_wd_off_outside = 0;
+static size_t g_wd_off_iyaw    = 0;
+static size_t g_wd_off_oyaw    = 0;
+
+static void hk_warpdoor_use(void *self, void *player, void *mi) {
+  if (self && g_wd_off_inside && g_wd_off_outside) {
+    float *in_d  = (float *)((uint8_t *)self + g_wd_off_inside);
+    float *out_d = (float *)((uint8_t *)self + g_wd_off_outside);
+    if (fabsf(in_d[0] - 159.81f) < 1.5f &&
+        fabsf(in_d[1] - 53.23f)  < 2.0f &&
+        fabsf(in_d[2] - (-62.37f)) < 1.5f) {
+      in_d[0] = 155.5f;  in_d[1] = 50.2f;  in_d[2] = -47.0f;
+      out_d[0] = 155.5f; out_d[1] = 50.2f; out_d[2] = -47.0f;
+      if (g_wd_off_iyaw) *(float *)((uint8_t *)self + g_wd_off_iyaw) = 0.0f;
+      if (g_wd_off_oyaw) *(float *)((uint8_t *)self + g_wd_off_oyaw) = 0.0f;
+      LOGI("warp", "Patched BaVuongDong 3F->4F WarpDoor dest -> (155.5, 50.2, -47.0)");
+    }
+  }
+  if (g_orig_warpdoor_use)
+    g_orig_warpdoor_use(self, player, mi);
+}
+
+typedef void   *(*fn_p_p_mi)(void *self, void *mi);
+typedef void    (*fn_v_p_mi)(void *self, void *mi);
+typedef void   *(*fn_ndw_refine_gauge)(void *self, int32_t res, void *msg, void *apply_cb, void *mi);
+typedef void   *(*fn_ndw_cloth_gauge)(void *self, int32_t res, void *msg, void *apply_cb, int32_t blood, void *mi);
+typedef void   *(*fn_ndw_fmte)(int32_t eod, int32_t d, void *s, void *mi);
+typedef void    (*fn_ndw_seal_done)(void *self, uint8_t expand, void *it, int32_t slots_before, void *mi);
+typedef void    (*fn_ndw_cloth_run)(void *self, void *row, int32_t branch, void *mi);
+typedef void    (*fn_ndw_seal_run)(void *self, uint8_t expand, int32_t price, void *mi);
+typedef int32_t (*fn_rs_refine)(void *pi, int32_t wslot, int32_t mslot, void **out_msg, void *mi);
+typedef uint8_t (*fn_bi_empty)(void *it, void *mi);
+typedef void   *(*fn_bi_clone)(void *it, void *mi);
+typedef void    (*fn_inv_remove_at)(void *inv, int32_t slot, int32_t qty, void *mi);
+typedef void    (*fn_inv_touch)(void *inv, void *mi);
+typedef uint8_t (*fn_wallet_spend)(void *w, int64_t cost, void *mi);
+typedef void   *(*fn_svc_item_name1)(void *it, void *mi);
+typedef void   *(*fn_sr_run)(void *job, void *mi);
+typedef int32_t (*fn_seal_i32_1)(void *it, void *mi);
+typedef uint8_t (*fn_seal_expand)(void *rng, void *it, int32_t kind, void **out_err, void *mi);
+typedef uint8_t (*fn_seal_roll)(void *rng, void *it, int32_t slot, int32_t tier, void *mi);
+typedef void    (*fn_ndw_fail)(void *self, void *msg, void *mi);
+typedef void    (*fn_rfok_b1)(void *disp, void *mi);
+
+static fn_rfok_b1          g_orig_ndw_rfok_b1      = NULL;
+static fn_ndw_cloth_run    g_orig_ndw_cloth_run    = NULL;
+static fn_ndw_seal_run     g_orig_ndw_seal_run     = NULL;
+
+static fn_p_p_mi           g_fn_ndw_get_items      = NULL;
+static fn_v_p_mi           g_fn_ndw_draw_refine    = NULL;
+static fn_v_p_mi           g_fn_ndw_draw_inv       = NULL;
+static fn_ndw_fail         g_fn_ndw_fail           = NULL;
+static fn_ndw_refine_gauge g_fn_ndw_refine_gauge   = NULL;
+static fn_ndw_cloth_gauge  g_fn_ndw_cloth_gauge    = NULL;
+static fn_ndw_fmte         g_fn_ndw_fmte           = NULL;
+static fn_ndw_seal_done    g_fn_ndw_seal_done      = NULL;
+static fn_rs_refine        g_fn_rs_refine          = NULL;
+static fn_cloth_roll       g_fn_cloth_roll_entry   = NULL;
+static fn_bi_empty         g_fn_bi_is_empty        = NULL;
+static fn_bi_clone         g_fn_bi_clone           = NULL;
+static fn_inv_remove_at    g_fn_inv_remove_at      = NULL;
+static fn_inv_touch        g_fn_inv_touch          = NULL;
+static fn_wallet_spend     g_fn_wallet_try_spend   = NULL;
+static fn_svc_item_name1   g_fn_svc_item_name1     = NULL;
+static fn_sr_run           g_fn_sr_run             = NULL;
+static fn_seal_i32_1       g_fn_seal_slots         = NULL;
+static fn_seal_i32_1       g_fn_seal_jade_tier     = NULL;
+static fn_seal_i32_1       g_fn_seal_stone_kind    = NULL;
+static fn_seal_expand      g_fn_seal_expand        = NULL;
+static fn_seal_roll        g_fn_seal_roll          = NULL;
+
+static void  *g_cloth_refine_cls   = NULL;
+static void  *g_cloth_lost_fld     = NULL;
+static void  *g_rf_random_cls      = NULL;
+static void  *g_rf_random_ctor     = NULL;
+
+static size_t g_dc140_off_this     = 0;
+static size_t g_dc140_off_w        = 0;
+static size_t g_ndw_off_rf_weapon  = 0;
+static size_t g_ndw_off_rf_mat     = 0;
+static size_t g_ndw_off_rf_mode    = 0;
+static size_t g_ndw_off_rf_frozen  = 0;
+static size_t g_ndw_off_cr_item    = 0;
+static size_t g_ndw_off_cr_mat     = 0;
+static size_t g_ndw_off_cr_prot    = 0;
+static size_t g_ndw_off_cr_busy    = 0;
+static size_t g_ndw_off_cr_rng     = 0;
+static size_t g_ndw_off_sl_item    = 0;
+static size_t g_ndw_off_sl_mat     = 0;
+static size_t g_ndw_off_sl_slot    = 0;
+static size_t g_ndw_off_sl_busy    = 0;
+static size_t g_rf_pi_off_bag      = 0;
+static size_t g_rf_pi_off_purse    = 0;
+static size_t g_rf_inv_off_slots   = 0;
+static size_t g_rf_wallet_off_gold = 0;
+static size_t g_rf_bi_off_qty      = 0;
+static size_t g_crow_off_level     = 0;
+static size_t g_crow_off_succ      = 0;
+static size_t g_crow_off_price     = 0;
+static size_t g_crow_off_blood     = 0;
+
+static void *nd_rf_ensure_rng(void *ndw) {
+  if (!ndw || !g_ndw_off_cr_rng) return NULL;
+  void *rng = *(void **)((uint8_t *)ndw + g_ndw_off_cr_rng);
+  if (rng) return rng;
+  if (!g_rf_random_cls || !g_rf_random_ctor || !g_il2cpp.object_new || !g_il2cpp.runtime_invoke)
+    return NULL;
+  rng = g_il2cpp.object_new(g_rf_random_cls);
+  if (!rng) return NULL;
+  void *exc = NULL;
+  g_il2cpp.runtime_invoke(g_rf_random_ctor, rng, NULL, &exc);
+  if (exc) return NULL;
+  *(void **)((uint8_t *)ndw + g_ndw_off_cr_rng) = rng;
+  if (g_il2cpp.gc_wbarrier_set_field)
+    g_il2cpp.gc_wbarrier_set_field(ndw, (void **)((uint8_t *)ndw + g_ndw_off_cr_rng), rng);
+  return rng;
+}
+
+static void *nd_rf_slot_item(void *bag, int32_t slot) {
+  if (!bag || !g_rf_inv_off_slots || slot < 0) return NULL;
+  void *arr = *(void **)((uint8_t *)bag + g_rf_inv_off_slots);
+  if (!arr) return NULL;
+  int32_t len = *(const int32_t *)((const uint8_t *)arr + 24);
+  if (slot >= len) return NULL;
+  return *(void **)((uint8_t *)arr + 32 + (size_t)slot * 8);
+}
+
+static void *nd_rf_fmt_int(void *tmpl_str, int32_t val) {
+  if (!tmpl_str || !g_il2cpp.string_new) return tmpl_str;
+  char src[512];
+  src[0] = '\0';
+  il2cpp_str_to_utf8(tmpl_str, src, sizeof(src));
+  if (!src[0]) return tmpl_str;
+  char vbuf[32];
+  snprintf(vbuf, sizeof(vbuf), "%d", val);
+  char out[640];
+  size_t oi = 0;
+  for (size_t i = 0; src[i] && oi + 1 < sizeof(out); ) {
+    if (src[i] == '{' && src[i + 1] == '0' && src[i + 2] == '}') {
+      for (size_t k = 0; vbuf[k] && oi + 1 < sizeof(out); k++) out[oi++] = vbuf[k];
+      i += 3;
+    } else if (src[i] == '%' && src[i + 1] == 'd') {
+      for (size_t k = 0; vbuf[k] && oi + 1 < sizeof(out); k++) out[oi++] = vbuf[k];
+      i += 2;
+    } else {
+      out[oi++] = src[i++];
+    }
+  }
+  out[oi] = '\0';
+  return g_il2cpp.string_new(out);
+}
+
+static void *nd_rf_concat_nl(void *a, void *b) {
+  if (!a || !g_il2cpp.string_new) return b ? b : a;
+  if (!b) return a;
+  char sa[512], sb[512], out[1040];
+  sa[0] = '\0'; sb[0] = '\0';
+  il2cpp_str_to_utf8(a, sa, sizeof(sa));
+  il2cpp_str_to_utf8(b, sb, sizeof(sb));
+  snprintf(out, sizeof(out), "%s\n%s", sa, sb);
+  return g_il2cpp.string_new(out);
+}
+
+static void hk_ndw_rfok_b1(void *disp, void *mi) {
+  (void)mi;
+  if (!disp || !g_dc140_off_this || !g_dc140_off_w) return;
+  void *self = *(void **)((uint8_t *)disp + g_dc140_off_this);
+  void *w    = *(void **)((uint8_t *)disp + g_dc140_off_w);
+  if (!self || !w || !g_fn_rs_refine || !g_fn_ndw_get_items) return;
+
+  if (g_fn_bi_clone && g_ndw_off_rf_frozen) {
+    void *cloned = g_fn_bi_clone(w, NULL);
+    *(void **)((uint8_t *)self + g_ndw_off_rf_frozen) = cloned;
+    if (g_il2cpp.gc_wbarrier_set_field)
+      g_il2cpp.gc_wbarrier_set_field(self, (void **)((uint8_t *)self + g_ndw_off_rf_frozen), cloned);
+  }
+  if (g_ndw_off_rf_mode)
+    *(int32_t *)((uint8_t *)self + g_ndw_off_rf_mode) = 5;
+  if (g_fn_ndw_draw_refine)
+    g_fn_ndw_draw_refine(self, NULL);
+
+  void *pi = g_fn_ndw_get_items(self, NULL);
+  int32_t wslot = g_ndw_off_rf_weapon ? *(const int32_t *)((const uint8_t *)self + g_ndw_off_rf_weapon) : -1;
+  int32_t mslot = g_ndw_off_rf_mat    ? *(const int32_t *)((const uint8_t *)self + g_ndw_off_rf_mat)    : -1;
+
+  void *msg = NULL;
+  int32_t res = g_fn_rs_refine(pi, wslot, mslot, &msg, NULL);
+  if (res == 0) {
+    if (g_fn_gs_error) g_fn_gs_error(NULL);
+    if (msg && il2cpp_str_len(msg) > 0 && g_fn_ndw_msg)
+      g_fn_ndw_msg(msg, NULL);
+    if (g_ndw_off_rf_frozen)
+      *(void **)((uint8_t *)self + g_ndw_off_rf_frozen) = NULL;
+    if (g_ndw_off_rf_mode)
+      *(int32_t *)((uint8_t *)self + g_ndw_off_rf_mode) = 0;
+    if (g_ndw_off_rf_weapon)
+      *(int32_t *)((uint8_t *)self + g_ndw_off_rf_weapon) = -1;
+    if (g_ndw_off_rf_mat)
+      *(int32_t *)((uint8_t *)self + g_ndw_off_rf_mat) = -1;
+    if (g_fn_ndw_draw_refine) g_fn_ndw_draw_refine(self, NULL);
+    if (g_fn_ndw_draw_inv)    g_fn_ndw_draw_inv(self, NULL);
+    LOGI("refine", "Weapon offline failed (res=0) wslot=%d mslot=%d", wslot, mslot);
+    return;
+  }
+
+  if (g_fn_roster_save_soon) g_fn_roster_save_soon(NULL);
+  if (g_fn_ndw_refine_gauge && g_fn_sr_run) {
+    void *job = g_fn_ndw_refine_gauge(self, res, msg, NULL, NULL);
+    if (job) g_fn_sr_run(job, NULL);
+  } else {
+    if (g_ndw_off_rf_frozen) *(void **)((uint8_t *)self + g_ndw_off_rf_frozen) = NULL;
+    if (g_ndw_off_rf_mode)   *(int32_t *)((uint8_t *)self + g_ndw_off_rf_mode) = 1;
+    if (g_ndw_off_rf_mat)    *(int32_t *)((uint8_t *)self + g_ndw_off_rf_mat) = -1;
+    if (res == 3 && g_ndw_off_rf_weapon)
+      *(int32_t *)((uint8_t *)self + g_ndw_off_rf_weapon) = -1;
+    if (msg && il2cpp_str_len(msg) > 0 && g_fn_ndw_msg) g_fn_ndw_msg(msg, NULL);
+    if (g_fn_ndw_draw_refine) g_fn_ndw_draw_refine(self, NULL);
+    if (g_fn_ndw_draw_inv)    g_fn_ndw_draw_inv(self, NULL);
+  }
+  LOGI("refine", "Weapon offline res=%d wslot=%d mslot=%d", res, wslot, mslot);
+}
+
+static void hk_ndw_cloth_run(void *self, void *row, int32_t branch, void *mi) {
+  (void)mi;
+  if (!self || !row || !g_fn_ndw_get_items || !g_fn_cloth_roll_entry) return;
+  void *pi = g_fn_ndw_get_items(self, NULL);
+  void *bag   = (pi && g_rf_pi_off_bag)   ? *(void **)((uint8_t *)pi + g_rf_pi_off_bag)   : NULL;
+  void *purse = (pi && g_rf_pi_off_purse) ? *(void **)((uint8_t *)pi + g_rf_pi_off_purse) : NULL;
+  int32_t islot = g_ndw_off_cr_item ? *(const int32_t *)((const uint8_t *)self + g_ndw_off_cr_item) : -1;
+  int32_t mslot = g_ndw_off_cr_mat  ? *(const int32_t *)((const uint8_t *)self + g_ndw_off_cr_mat)  : -1;
+  int32_t pslot = g_ndw_off_cr_prot ? *(const int32_t *)((const uint8_t *)self + g_ndw_off_cr_prot) : -1;
+
+  void *it  = nd_rf_slot_item(bag, islot);
+  void *mat = nd_rf_slot_item(bag, mslot);
+  if (!it || (g_fn_bi_is_empty && g_fn_bi_is_empty(it, NULL)) ||
+      !mat || (g_fn_bi_is_empty && g_fn_bi_is_empty(mat, NULL))) {
+    void *err = g_fn_orig_ui_eod ? g_fn_orig_ui_eod(4791, NULL) : NULL;
+    if (g_fn_ndw_fail) g_fn_ndw_fail(self, err, NULL);
+    return;
+  }
+
+  if (g_ndw_off_cr_busy) *(uint8_t *)((uint8_t *)self + g_ndw_off_cr_busy) = 1;
+  if (g_fn_ndw_draw_refine) g_fn_ndw_draw_refine(self, NULL);
+
+  int32_t level = g_crow_off_level ? *(const int32_t *)((const uint8_t *)row + g_crow_off_level) : 0;
+  int32_t succ  = g_crow_off_succ  ? *(const int32_t *)((const uint8_t *)row + g_crow_off_succ)  : 0;
+  int32_t price = g_crow_off_price ? *(const int32_t *)((const uint8_t *)row + g_crow_off_price) : 0;
+  int32_t blood = g_crow_off_blood ? *(const int32_t *)((const uint8_t *)row + g_crow_off_blood) : 0;
+
+  int64_t gold = (purse && g_rf_wallet_off_gold) ? *(const int64_t *)((const uint8_t *)purse + g_rf_wallet_off_gold) : 0;
+  if (!purse || gold < (int64_t)price) {
+    void *err = g_fn_orig_ui_eod ? g_fn_orig_ui_eod(1761, NULL) : NULL;
+    if (g_fn_ndw_fail) g_fn_ndw_fail(self, err, NULL);
+    return;
+  }
+
+  if (g_fn_wallet_try_spend && price > 0) g_fn_wallet_try_spend(purse, (int64_t)price, NULL);
+  if (g_fn_inv_remove_at) g_fn_inv_remove_at(bag, mslot, 1, NULL);
+
+  uint8_t use_prot = (pslot >= 0 && succ <= 999999) ? 1u : 0u;
+  if (use_prot && g_fn_inv_remove_at)
+    g_fn_inv_remove_at(bag, pslot, 1, NULL);
+
+  void *rng = nd_rf_ensure_rng(self);
+  int32_t res = g_fn_cloth_roll_entry(rng, it, branch, use_prot, NULL);
+  if (res == 0) {
+    void *err = g_fn_orig_ui_eod ? g_fn_orig_ui_eod(4791, NULL) : NULL;
+    if (g_fn_ndw_fail) g_fn_ndw_fail(self, err, NULL);
+    return;
+  }
+
+  void *msg = NULL;
+  if (res == 1) {
+    void *t = g_fn_orig_ui_eod ? g_fn_orig_ui_eod(1764, NULL) : NULL;
+    msg = nd_rf_fmt_int(t, level);
+  } else if (res == 2) {
+    void *t = g_fn_orig_ui_eod ? g_fn_orig_ui_eod(4762, NULL) : NULL;
+    msg = nd_rf_fmt_int(t, level);
+  } else if (res == 3) {
+    void *t = g_fn_orig_ui_eod ? g_fn_orig_ui_eod(4763, NULL) : NULL;
+    msg = nd_rf_fmt_int(t, level);
+  } else if (res == 4) {
+    if (g_fn_bi_clone && g_cloth_lost_fld && g_il2cpp.field_static_set_value) {
+      void *lost = g_fn_bi_clone(it, NULL);
+      if (lost && g_rf_bi_off_qty) *(int32_t *)((uint8_t *)lost + g_rf_bi_off_qty) = 1;
+      if (g_cloth_refine_cls && g_il2cpp.runtime_class_init)
+        g_il2cpp.runtime_class_init(g_cloth_refine_cls);
+      g_il2cpp.field_static_set_value(g_cloth_lost_fld, lost);
+    }
+    void *iname = g_fn_svc_item_name1 ? g_fn_svc_item_name1(it, NULL) : NULL;
+    if (g_fn_ndw_fmte) msg = g_fn_ndw_fmte(1765, level, iname, NULL);
+    if (blood > 0 && g_fn_inv_add5 && g_il2cpp.string_new) {
+      g_fn_inv_add5(bag, g_il2cpp.string_new("Resource"), 19, blood, 0, -1, NULL);
+      void *bt = g_fn_orig_ui_eod ? g_fn_orig_ui_eod(1766, NULL) : NULL;
+      msg = nd_rf_concat_nl(msg, nd_rf_fmt_int(bt, blood));
+    }
+    int32_t cnt = g_rf_bi_off_qty ? *(const int32_t *)((const uint8_t *)it + g_rf_bi_off_qty) : 1;
+    if (cnt < 1) cnt = 1;
+    if (g_fn_inv_remove_at) g_fn_inv_remove_at(bag, islot, cnt, NULL);
+  }
+
+  if (g_fn_inv_touch) g_fn_inv_touch(bag, NULL);
+  if (g_fn_roster_save_soon) g_fn_roster_save_soon(NULL);
+
+  if (g_fn_ndw_cloth_gauge && g_fn_sr_run) {
+    void *job = g_fn_ndw_cloth_gauge(self, res, msg, NULL, blood, NULL);
+    if (job) g_fn_sr_run(job, NULL);
+  } else {
+    if (g_ndw_off_cr_busy) *(uint8_t *)((uint8_t *)self + g_ndw_off_cr_busy) = 0;
+    if (msg && il2cpp_str_len(msg) > 0 && g_fn_ndw_msg) g_fn_ndw_msg(msg, NULL);
+    if (g_fn_ndw_draw_refine) g_fn_ndw_draw_refine(self, NULL);
+    if (g_fn_ndw_draw_inv)    g_fn_ndw_draw_inv(self, NULL);
+  }
+  LOGI("refine", "Cloth offline res=%d level=%d branch=%d prot=%u", res, level, branch, use_prot);
+}
+
+static void hk_ndw_seal_run(void *self, uint8_t expand, int32_t price, void *mi) {
+  (void)mi;
+  if (!self || !g_fn_ndw_get_items) return;
+  void *pi = g_fn_ndw_get_items(self, NULL);
+  void *bag   = (pi && g_rf_pi_off_bag)   ? *(void **)((uint8_t *)pi + g_rf_pi_off_bag)   : NULL;
+  void *purse = (pi && g_rf_pi_off_purse) ? *(void **)((uint8_t *)pi + g_rf_pi_off_purse) : NULL;
+  int32_t islot = g_ndw_off_sl_item ? *(const int32_t *)((const uint8_t *)self + g_ndw_off_sl_item) : -1;
+  int32_t mslot = g_ndw_off_sl_mat  ? *(const int32_t *)((const uint8_t *)self + g_ndw_off_sl_mat)  : -1;
+  int32_t sslot = g_ndw_off_sl_slot ? *(const int32_t *)((const uint8_t *)self + g_ndw_off_sl_slot) : 0;
+
+  void *it  = nd_rf_slot_item(bag, islot);
+  void *mat = nd_rf_slot_item(bag, mslot);
+  if (!it || (g_fn_bi_is_empty && g_fn_bi_is_empty(it, NULL)) ||
+      !mat || (g_fn_bi_is_empty && g_fn_bi_is_empty(mat, NULL))) {
+    if (g_ndw_off_sl_busy) *(uint8_t *)((uint8_t *)self + g_ndw_off_sl_busy) = 0;
+    if (g_fn_gs_error) g_fn_gs_error(NULL);
+    if (g_fn_ndw_draw_refine) g_fn_ndw_draw_refine(self, NULL);
+    return;
+  }
+
+  if (g_ndw_off_sl_busy) *(uint8_t *)((uint8_t *)self + g_ndw_off_sl_busy) = 1;
+  if (g_fn_ndw_draw_refine) g_fn_ndw_draw_refine(self, NULL);
+
+  int64_t gold = (purse && g_rf_wallet_off_gold) ? *(const int64_t *)((const uint8_t *)purse + g_rf_wallet_off_gold) : 0;
+  if (!purse || gold < (int64_t)price) {
+    if (g_ndw_off_sl_busy) *(uint8_t *)((uint8_t *)self + g_ndw_off_sl_busy) = 0;
+    if (g_fn_gs_error) g_fn_gs_error(NULL);
+    void *err = g_fn_orig_ui_eod ? g_fn_orig_ui_eod(1761, NULL) : NULL;
+    if (err && g_fn_ndw_msg) g_fn_ndw_msg(err, NULL);
+    if (g_fn_ndw_draw_refine) g_fn_ndw_draw_refine(self, NULL);
+    return;
+  }
+
+  int32_t slots_before = g_fn_seal_slots ? g_fn_seal_slots(it, NULL) : 0;
+  void *rng = nd_rf_ensure_rng(self);
+
+  if (expand) {
+    int32_t kind = g_fn_seal_stone_kind ? g_fn_seal_stone_kind(mat, NULL) : 0;
+    if (g_fn_wallet_try_spend && price > 0) g_fn_wallet_try_spend(purse, (int64_t)price, NULL);
+    if (g_fn_inv_remove_at) g_fn_inv_remove_at(bag, mslot, 1, NULL);
+    void *err = NULL;
+    if (g_fn_seal_expand) g_fn_seal_expand(rng, it, kind, &err, NULL);
+    if (err && il2cpp_str_len(err) > 0 && g_fn_ndw_msg) g_fn_ndw_msg(err, NULL);
+  } else {
+    int32_t tier = g_fn_seal_jade_tier ? g_fn_seal_jade_tier(mat, NULL) : 0;
+    if (g_fn_wallet_try_spend && price > 0) g_fn_wallet_try_spend(purse, (int64_t)price, NULL);
+    if (g_fn_inv_remove_at) g_fn_inv_remove_at(bag, mslot, 1, NULL);
+    if (g_fn_seal_roll) g_fn_seal_roll(rng, it, sslot, tier, NULL);
+  }
+
+  if (g_fn_inv_touch) g_fn_inv_touch(bag, NULL);
+  if (g_fn_roster_save_soon) g_fn_roster_save_soon(NULL);
+
+  if (g_ndw_off_sl_busy) *(uint8_t *)((uint8_t *)self + g_ndw_off_sl_busy) = 0;
+  if (g_ndw_off_sl_mat)  *(int32_t *)((uint8_t *)self + g_ndw_off_sl_mat) = -1;
+  if (g_fn_ndw_seal_done)   g_fn_ndw_seal_done(self, expand, it, slots_before, NULL);
+  if (g_fn_ndw_draw_refine) g_fn_ndw_draw_refine(self, NULL);
+  if (g_fn_ndw_draw_inv)    g_fn_ndw_draw_inv(self, NULL);
+  LOGI("refine", "Seal offline expand=%u price=%d slotsBefore=%d", expand, price, slots_before);
+}
+
 /* -- 3G. Missing WeaponAttach/ClassPoints Entries (IDs 452, 1654..1680) + NPC Heal/Repair SFX -- */
 typedef struct {
   int32_t     id;
@@ -7466,7 +7847,13 @@ static int nd_mobrec_is_real_boss(void *rec, void *sp, int32_t alive_cnt) {
   if (rank < 2 || rank > 9) return 0;
   if (g_mobrec_off_hp) {
     int32_t hp = *(const int32_t *)((const uint8_t *)rec + g_mobrec_off_hp);
-    if (hp < 50000) return 0;
+    /* Rank 2 includes shadow/mini-bosses (e.g. 4773..4779, hp < 700k);
+     * only genuine named Field Bosses (hp >= 1M) and Rank 3+ World Bosses show skull pins. */
+    if (rank == 2) {
+      if (hp < 1000000) return 0;
+    } else {
+      if (hp < 50000) return 0;
+    }
   }
   if (g_mobrec_off_level) {
     int32_t lv = *(const int32_t *)((const uint8_t *)rec + g_mobrec_off_level);
@@ -7580,14 +7967,21 @@ static void nd_refresh_minimap_bosses(void *rt_native) {
         if (m_cnt > 0 && h_cnt >= m_cnt) continue; /* All members currently dead & waiting for respawn */
 
         int has_started = 0;
-        if (g_mob_off_spawner) {
-          for (int32_t k = 0; k < m_cnt; k++) {
-            void *m = m_arr[k];
-            if (!nd_unity_obj_alive(m)) continue;
-            if (*(void **)((uint8_t *)m + g_mob_off_spawner) == sp) {
-              has_started = 1;
-              break;
+        if (m_cnt > 0) {
+          if (g_mob_off_spawner) {
+            for (int32_t k = 0; k < m_cnt; k++) {
+              void *m = m_arr[k];
+              if (!nd_unity_obj_alive(m)) continue;
+              if (*(void **)((uint8_t *)m + g_mob_off_spawner) == sp) {
+                has_started = 1;
+                break;
+              }
             }
+          }
+          if (!has_started && g_fn_comp_get_go && g_fn_go_active_self) {
+            void *sgo = g_fn_comp_get_go(sp, NULL);
+            if (sgo && g_fn_go_active_self(sgo, NULL))
+              has_started = 1;
           }
         }
 
@@ -7605,7 +7999,7 @@ static void nd_refresh_minimap_bosses(void *rt_native) {
             NdVec3 pos = g_fn_tf_get_pos(tf, NULL);
             if (nd_boss_cache_add(&cnt, mid, pos.x, pos.z)) sp_boss_cnt++;
           }
-        } else {
+        } else if (m_cnt == 0) {
           /* Spawner was culled >250m before Start() ran -> boss is alive & waiting at its spawn point */
           void *points = g_mgs_off_points ? *(void **)((uint8_t *)sp + g_mgs_off_points) : NULL;
           int32_t plen = points ? *(const int32_t *)((const uint8_t *)points + 24) : 0;
@@ -11354,6 +11748,161 @@ void nd_il2cpp_try_install_runtime_hooks(void) {
     }
   }
   LOGI("il2cpp", "Hooked %d/10 offline/backend/hud/camera/mob/warp Assembly-CSharp methods", game_hooked);
+
+  /* 3J. BaVuongDong 3F->4F WarpDoor Dest Fix + Offline Blacksmith Refine (Weapon/Cloth/Seal) */
+  {
+    void *wd_cls = g_il2cpp.class_from_name(acs_img, "NineD.Interact", "WarpDoor");
+    if (wd_cls && g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset) {
+      void *f;
+      f = g_il2cpp.class_get_field_from_name(wd_cls, "insideDest");  if (f) g_wd_off_inside  = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(wd_cls, "outsideDest"); if (f) g_wd_off_outside = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(wd_cls, "insideYaw");   if (f) g_wd_off_iyaw    = g_il2cpp.field_get_offset(f);
+      f = g_il2cpp.class_get_field_from_name(wd_cls, "outsideYaw");  if (f) g_wd_off_oyaw    = g_il2cpp.field_get_offset(f);
+    }
+    uintptr_t fn_wdu = resolve_method_ptr(acs_img, "NineD.Interact", "WarpDoor", "Use", 1);
+    if (fn_wdu && g_wd_off_inside && g_wd_off_outside) {
+      g_orig_warpdoor_use = (fn_warpdoor_use)hook_arm64_trampoline(fn_wdu, (uintptr_t)hk_warpdoor_use);
+    }
+
+    int rf_h = 0;
+    void *ndw_cls_r = g_il2cpp.class_from_name(acs_img, "NineD.Npc", "NpcDialogWindow");
+    g_fn_ndw_get_items    = (fn_p_p_mi)resolve_method_ptr(acs_img, "NineD.Npc", "NpcDialogWindow", "get_Items", 0);
+    g_fn_ndw_draw_refine  = (fn_v_p_mi)resolve_method_ptr(acs_img, "NineD.Npc", "NpcDialogWindow", "DrawRefine", 0);
+    g_fn_ndw_draw_inv     = (fn_v_p_mi)resolve_method_ptr(acs_img, "NineD.Npc", "NpcDialogWindow", "DrawInventory", 0);
+    g_fn_ndw_fail         = (fn_ndw_fail)resolve_method_ptr(acs_img, "NineD.Npc", "NpcDialogWindow", "Fail", 1);
+    g_fn_ndw_refine_gauge = (fn_ndw_refine_gauge)resolve_method_ptr(acs_img, "NineD.Npc", "NpcDialogWindow", "RefineGauge", 3);
+    g_fn_ndw_cloth_gauge  = (fn_ndw_cloth_gauge)resolve_method_ptr(acs_img, "NineD.Npc", "NpcDialogWindow", "ClothGauge", 4);
+    g_fn_ndw_fmte         = (fn_ndw_fmte)resolve_method_ptr(acs_img, "NineD.Npc", "NpcDialogWindow", "FmtE", 3);
+    g_fn_ndw_seal_done    = (fn_ndw_seal_done)resolve_method_ptr(acs_img, "NineD.Npc", "NpcDialogWindow", "SealDone", 3);
+    g_fn_rs_refine        = (fn_rs_refine)resolve_method_ptr(acs_img, "NineD.Items", "RefineSystem", "Refine", 4);
+    g_fn_cloth_roll_entry = (fn_cloth_roll)resolve_method_ptr(acs_img, "NineD.Items", "ClothRefine", "Roll", 4);
+    g_fn_bi_is_empty      = (fn_bi_empty)resolve_method_ptr(acs_img, "NineD.Items", "BagItem", "get_IsEmpty", 0);
+    g_fn_bi_clone         = (fn_bi_clone)resolve_method_ptr(acs_img, "NineD.Items", "BagItem", "Clone", 0);
+    g_fn_inv_remove_at    = (fn_inv_remove_at)resolve_method_ptr(acs_img, "NineD.Items", "Inventory", "RemoveAt", 2);
+    if (!g_fn_inv_add5)
+      g_fn_inv_add5       = (fn_inv_add_5)resolve_method_ptr(acs_img, "NineD.Items", "Inventory", "Add", 5);
+    g_fn_inv_touch        = (fn_inv_touch)resolve_method_ptr(acs_img, "NineD.Items", "Inventory", "Touch", 0);
+    g_fn_wallet_try_spend = (fn_wallet_spend)resolve_method_ptr(acs_img, "NineD.Items", "Wallet", "TrySpend", 1);
+    g_fn_svc_item_name1   = (fn_svc_item_name1)resolve_method_ptr(acs_img, "NineD.Npc", "NpcServices", "ItemName", 1);
+    g_fn_sr_run           = (fn_sr_run)resolve_method_ptr(acs_img, "NineD.Service", "ServiceRunner", "Run", 1);
+    g_fn_seal_slots       = (fn_seal_i32_1)resolve_method_ptr(acs_img, "NineD.Items", "SealOption", "Slots", 1);
+    g_fn_seal_jade_tier   = (fn_seal_i32_1)resolve_method_ptr(acs_img, "NineD.Items", "SealOption", "JadeTier", 1);
+    g_fn_seal_stone_kind  = (fn_seal_i32_1)resolve_method_ptr(acs_img, "NineD.Items", "SealOption", "StoneKind", 1);
+    g_fn_seal_expand      = (fn_seal_expand)resolve_method_ptr(acs_img, "NineD.Items", "SealOption", "Expand", 4);
+    g_fn_seal_roll        = (fn_seal_roll)resolve_method_ptr(acs_img, "NineD.Items", "SealOption", "Roll", 4);
+    if (!g_fn_orig_ui_eod)
+      g_fn_orig_ui_eod = (fn_str_i32)resolve_method_ptr(acs_img, "NineD.UI9D", "OriginalUi", "Eod", 1);
+
+    if (g_il2cpp.get_corlib) {
+      void *mscor = g_il2cpp.get_corlib();
+      if (mscor) {
+        g_rf_random_cls = g_il2cpp.class_from_name(mscor, "System", "Random");
+        if (g_rf_random_cls && g_il2cpp.class_get_method_from_name)
+          g_rf_random_ctor = g_il2cpp.class_get_method_from_name(g_rf_random_cls, ".ctor", 0);
+      }
+    }
+
+    if (g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset) {
+      void *f;
+      if (ndw_cls_r) {
+        f = g_il2cpp.class_get_field_from_name(ndw_cls_r, "_rfWeapon"); if (f) g_ndw_off_rf_weapon = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(ndw_cls_r, "_rfMat");    if (f) g_ndw_off_rf_mat    = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(ndw_cls_r, "_rfMode");   if (f) g_ndw_off_rf_mode   = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(ndw_cls_r, "_rfFrozen"); if (f) g_ndw_off_rf_frozen = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(ndw_cls_r, "_crItem");   if (f) g_ndw_off_cr_item   = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(ndw_cls_r, "_crMat");    if (f) g_ndw_off_cr_mat    = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(ndw_cls_r, "_crProt");   if (f) g_ndw_off_cr_prot   = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(ndw_cls_r, "_crBusy");   if (f) g_ndw_off_cr_busy   = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(ndw_cls_r, "_crRng");    if (f) g_ndw_off_cr_rng    = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(ndw_cls_r, "_slItem");   if (f) g_ndw_off_sl_item   = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(ndw_cls_r, "_slMat");    if (f) g_ndw_off_sl_mat    = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(ndw_cls_r, "_slSlot");   if (f) g_ndw_off_sl_slot   = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(ndw_cls_r, "_slBusy");   if (f) g_ndw_off_sl_busy   = g_il2cpp.field_get_offset(f);
+      }
+      void *pi_cls = g_il2cpp.class_from_name(acs_img, "NineD.Items", "PlayerItems");
+      if (pi_cls) {
+        f = g_il2cpp.class_get_field_from_name(pi_cls, "<Bag>k__BackingField");   if (f) g_rf_pi_off_bag   = g_il2cpp.field_get_offset(f);
+        f = g_il2cpp.class_get_field_from_name(pi_cls, "<Purse>k__BackingField"); if (f) g_rf_pi_off_purse = g_il2cpp.field_get_offset(f);
+      }
+      void *inv_cls = g_il2cpp.class_from_name(acs_img, "NineD.Items", "Inventory");
+      if (inv_cls) {
+        f = g_il2cpp.class_get_field_from_name(inv_cls, "Slots"); if (f) g_rf_inv_off_slots = g_il2cpp.field_get_offset(f);
+      }
+      void *wal_cls = g_il2cpp.class_from_name(acs_img, "NineD.Items", "Wallet");
+      if (wal_cls) {
+        f = g_il2cpp.class_get_field_from_name(wal_cls, "<Gold>k__BackingField"); if (f) g_rf_wallet_off_gold = g_il2cpp.field_get_offset(f);
+      }
+      void *bi_cls = g_il2cpp.class_from_name(acs_img, "NineD.Items", "BagItem");
+      if (bi_cls) {
+        f = g_il2cpp.class_get_field_from_name(bi_cls, "qty"); if (f) g_rf_bi_off_qty = g_il2cpp.field_get_offset(f);
+      }
+      g_cloth_refine_cls = g_il2cpp.class_from_name(acs_img, "NineD.Items", "ClothRefine");
+      if (g_cloth_refine_cls) {
+        g_cloth_lost_fld = g_il2cpp.class_get_field_from_name(g_cloth_refine_cls, "LostCloth");
+        if (g_il2cpp.class_get_nested_types && g_il2cpp.class_get_name) {
+          void *it = NULL, *nc = NULL;
+          while ((nc = g_il2cpp.class_get_nested_types(g_cloth_refine_cls, &it)) != NULL) {
+            const char *nn = g_il2cpp.class_get_name(nc);
+            if (nn && strcmp(nn, "Row") == 0) {
+              f = g_il2cpp.class_get_field_from_name(nc, "level"); if (f) g_crow_off_level = g_il2cpp.field_get_offset(f);
+              f = g_il2cpp.class_get_field_from_name(nc, "succ");  if (f) g_crow_off_succ  = g_il2cpp.field_get_offset(f);
+              f = g_il2cpp.class_get_field_from_name(nc, "price"); if (f) g_crow_off_price = g_il2cpp.field_get_offset(f);
+              f = g_il2cpp.class_get_field_from_name(nc, "blood"); if (f) g_crow_off_blood = g_il2cpp.field_get_offset(f);
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    if (ndw_cls_r && g_fn_rs_refine && g_fn_ndw_get_items &&
+        g_il2cpp.class_get_nested_types && g_il2cpp.class_get_method_from_name) {
+      void *iter = NULL, *nc = NULL;
+      while ((nc = g_il2cpp.class_get_nested_types(ndw_cls_r, &iter)) != NULL) {
+        void *mi_b1 = g_il2cpp.class_get_method_from_name(nc, "<RefineOk>b__1", 0);
+        if (!mi_b1) continue;
+        uintptr_t fn_b1 = *(uintptr_t *)mi_b1;
+        if (fn_b1 && g_il2cpp_base && g_il2cpp_size &&
+            fn_b1 >= g_il2cpp_base && fn_b1 + 16 <= g_il2cpp_base + g_il2cpp_size) {
+          if (g_il2cpp.class_get_field_from_name && g_il2cpp.field_get_offset) {
+            void *ft = g_il2cpp.class_get_field_from_name(nc, "<>4__this");
+            void *fw = g_il2cpp.class_get_field_from_name(nc, "w");
+            if (ft) g_dc140_off_this = g_il2cpp.field_get_offset(ft);
+            if (fw) g_dc140_off_w    = g_il2cpp.field_get_offset(fw);
+          }
+          if (g_dc140_off_this && g_dc140_off_w) {
+            g_orig_ndw_rfok_b1 = (fn_rfok_b1)hook_arm64_trampoline(fn_b1, (uintptr_t)hk_ndw_rfok_b1);
+            if (g_orig_ndw_rfok_b1) rf_h++;
+          }
+          break;
+        }
+      }
+    }
+
+    if (g_fn_cloth_roll_entry && g_rf_pi_off_bag && g_rf_pi_off_purse && g_rf_inv_off_slots && g_rf_wallet_off_gold && g_crow_off_level) {
+      uintptr_t fn_cr = resolve_method_ptr(acs_img, "NineD.Npc", "NpcDialogWindow", "ClothRun", 2);
+      if (fn_cr && g_il2cpp_base && g_il2cpp_size &&
+          fn_cr >= g_il2cpp_base && fn_cr + 16 <= g_il2cpp_base + g_il2cpp_size) {
+        g_orig_ndw_cloth_run = (fn_ndw_cloth_run)hook_arm64_trampoline(fn_cr, (uintptr_t)hk_ndw_cloth_run);
+        if (g_orig_ndw_cloth_run) rf_h++;
+      }
+    }
+
+    if (g_rf_pi_off_bag && g_rf_pi_off_purse && g_rf_inv_off_slots && g_rf_wallet_off_gold && g_fn_seal_expand && g_fn_seal_roll) {
+      uintptr_t fn_sr = resolve_method_ptr(acs_img, "NineD.Npc", "NpcDialogWindow", "SealRun", 2);
+      if (fn_sr && g_il2cpp_base && g_il2cpp_size &&
+          fn_sr >= g_il2cpp_base && fn_sr + 16 <= g_il2cpp_base + g_il2cpp_size) {
+        g_orig_ndw_seal_run = (fn_ndw_seal_run)hook_arm64_trampoline(fn_sr, (uintptr_t)hk_ndw_seal_run);
+        if (g_orig_ndw_seal_run) rf_h++;
+      }
+    }
+
+    LOGI("il2cpp", "3J hooks: WarpDoor=%d (in=%zu out=%zu) OfflineRefine=%d/3 (wpn=%d cloth=%d seal=%d dc=%zu/%zu pi=%zu/%zu inv=%zu wal=%zu crow=%zu/%zu/%zu/%zu)",
+         g_orig_warpdoor_use != NULL, g_wd_off_inside, g_wd_off_outside, rf_h,
+         g_orig_ndw_rfok_b1 != NULL, g_orig_ndw_cloth_run != NULL, g_orig_ndw_seal_run != NULL,
+         g_dc140_off_this, g_dc140_off_w, g_rf_pi_off_bag, g_rf_pi_off_purse, g_rf_inv_off_slots, g_rf_wallet_off_gold,
+         g_crow_off_level, g_crow_off_succ, g_crow_off_price, g_crow_off_blood);
+  }
 
   nd_pet_wire_init(domain, core_img, ui_img, acs_img);
 

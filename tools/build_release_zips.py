@@ -16,7 +16,7 @@ OUT_ADMIN = ROOT / "output" / "9d_admin"
 OUT_PC = ROOT / "output" / "9d_admin_pc" / "9D_SaveEditor_PC"
 RELEASE_DIR = ROOT / "release"
 
-DEFAULT_VERSION = "v1.0.7"
+DEFAULT_VERSION = "v1.0.8"
 GITHUB_2GIB_LIMIT = 2 * 1024 * 1024 * 1024
 MAX_GITHUB_PART_BYTES = 1_850_000_000
 

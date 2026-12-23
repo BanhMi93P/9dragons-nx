@@ -402,7 +402,7 @@ static void *oc_find_stack_window(size_t want, size_t *out_size) {
   u64 end = sbase + ssize, a = sbase;
   u64 aligned = (sbase + (MMAP_ARENA_ALIGN - 1)) & ~(MMAP_ARENA_ALIGN - 1);
   u64 aligned_end = end & ~(MMAP_ARENA_ALIGN - 1);
-  const u64 stack_headroom = (u64)64 * 1024 * 1024;
+  const u64 stack_headroom = (u64)256 * 1024 * 1024;
   if (aligned_end <= aligned) return NULL;
   if (aligned_end - aligned > stack_headroom + ((u64)512 << 20))
     aligned_end -= stack_headroom;

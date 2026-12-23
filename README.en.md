@@ -72,6 +72,16 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 
 ---
 
+## Changelog — v1.0.8
+
+### Game Client (`9dragons_nx.nro` — keeps NACP `1.0.7`)
+- **Fixed Blacksmith NPC Refinement (*Mạc Thái Lan*, etc.)**: Resolved *"No server connection."* errors for **Weapon Refinement**, **Clothes Refinement**, and **Seal Option Expand / Reroll** — all three now work offline with full gauge animations, effects, and autosave.
+- **Fixed Bá Vương Động Floor 3 → Floor 4 Stair Trap**: Passing through the Floor 3 gate now places the character safely on the open corridor floor at the base of the Floor 4 stairs instead of getting trapped underneath the staircase.
+- **Fixed Minimap Boss Icons (Bá Vương Động & Other Maps)**: Filtered out false red Boss icons caused by shadow mini-bosses and unspawned multi-point spawners while preserving genuine World and Field Bosses (such as Floor 4 *Vệ Tướng Quân* and major field bosses).
+- **Fixed Intermittent Black Screen on Launch**: Increased thread-stack headroom on startup to eliminate occasional frame-0 black-screen hangs and crashes when pressing HOME.
+
+---
+
 ## Changelog — v1.0.7
 
 ### Game Client (`9dragons_nx.nro`)
@@ -183,12 +193,12 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 
 ## Installation (Release Archives)
 
-Download all archives from the [Releases](../../releases) page (`packs_maps` is split into 2 parts to stay under GitHub Releases' `2 GiB` per-file limit; the PC Save Editor archive is optional):
-1. `9dragons_nx_v1.0.7_base.zip` — `9dragons_nx.nro`, `9d_admin.nro`, Pet & icon data (`data_pets*`, `data_awaken_icons.bin`), runtime `.so` libraries, fonts, configs, and base `assets/`.
-2. `9dragons_nx_v1.0.7_packs_core.zip` — `maps.json` and core game data bundles (UI, characters, skills, `data_fxv4_awaken.bundle`, audio, items, shared assets).
-3. `9dragons_nx_v1.0.7_packs_maps_part1.zip` — map bundles Part 1.
-4. `9dragons_nx_v1.0.7_packs_maps_part2.zip` — map bundles Part 2 (together with Part 1 providing all **39 map bundles**, including **Kunlun Mountain / Côn Lôn Sơn**).
-5. `9dragons_nx_v1.0.7_pc_save_editor.zip` *(optional)* — **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) for editing your `saves/` folder on Windows.
+Download all archives from the [Releases](../../releases) page (`packs_maps` is split into 2 parts to stay under GitHub Releases' `2 GiB` per-file limit; if you are already on **v1.0.7**, you only need the small `9dragons_nx_v1.0.8_update_from_v1.0.7.zip` patch):
+1. `9dragons_nx_v1.0.8_base.zip` — `9dragons_nx.nro`, `9d_admin.nro`, Pet & icon data (`data_pets*`, `data_awaken_icons.bin`), runtime `.so` libraries, fonts, configs, and base `assets/`.
+2. `9dragons_nx_v1.0.8_packs_core.zip` — `maps.json` and core game data bundles (UI, characters, skills, `data_fxv4_awaken.bundle`, audio, items, shared assets).
+3. `9dragons_nx_v1.0.8_packs_maps_part1.zip` — map bundles Part 1.
+4. `9dragons_nx_v1.0.8_packs_maps_part2.zip` — map bundles Part 2 (together with Part 1 providing all **39 map bundles**, including **Kunlun Mountain / Côn Lôn Sơn**).
+5. `9dragons_nx_v1.0.8_pc_save_editor.zip` *(optional)* — **9D Save Editor PC** (`9D_SaveEditor_PC.exe`) for editing your `saves/` folder on Windows.
 
 Extract all Switch archives (`base`, `packs_core`, `packs_maps_part1`, `packs_maps_part2`) directly to the root of your Switch microSD card (`sdmc:/`), merging folders when prompted so the final layout is:
 
