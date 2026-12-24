@@ -213,6 +213,22 @@ static int load_so_staged(so_module *mod, const char *name, int *out_missing) {
   int missing = so_last_missing_count();
   if (out_missing) *out_missing = missing;
 
+#ifdef ND_BACKEND_DEKO3D
+  /* Force Unity 6000.3 SkinnedMeshRenderer onto CPU/Burst skinning on deko3d
+   * while keeping GLES 3.2 enabled for URP Constant Buffers (UnityPerDraw/Material).
+   * Target: UseGPUSkinning() @ libunity.so + 0xd0e714 -> mov w0, #0; ret. */
+  if (strcmp(name, "libunity.so") == 0 && mod->load_base && mod->load_size > 0xd0e71cu) {
+    uint32_t *fn = (uint32_t *)((uintptr_t)mod->load_base + 0xd0e714u);
+    if (fn[0] == 0xa9bf4ffeu && fn[1] == 0x9408840cu) {
+      fn[0] = 0x52800000u; /* mov w0, #0 */
+      fn[1] = 0xd65f03c0u; /* ret */
+      LOGI("gfx", "Patched libunity.so UseGPUSkinning @ +0xd0e714 -> CPU skinning");
+    } else {
+      LOGW("gfx", "libunity.so +0xd0e714 signature mismatch: %08x %08x", fn[0], fn[1]);
+    }
+  }
+#endif
+
   so_finalize(mod);
   so_flush_caches(mod);
 
@@ -230,23 +246,40 @@ static void patch_boot_config_single_thread(const char *root) {
     return;
   }
   char buf[2048];
-  size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+  size_t n = fread(buf, 1, sizeof(buf) - 64, f);
   fclose(f);
   buf[n] = '\0';
 
+  int dirty = 0;
   char *hit = strstr(buf, "gfx-threading-mode=4");
-  if (!hit) {
-    LOGI("gfx", "boot.config: gfx-threading-mode already non-4");
-    return;
-  }
-  hit[strlen("gfx-threading-mode=")] = '0';
-  f = fopen(bc, "w");
-  if (f) {
-    fwrite(buf, 1, n, f);
-    fclose(f);
+  if (hit) {
+    hit[strlen("gfx-threading-mode=")] = '0';
+    dirty = 1;
     LOGI("gfx", "boot.config: gfx-threading-mode 4 -> 0 (single-threaded rendering)");
   } else {
-    LOGW("gfx", "Could not rewrite %s for single-threaded rendering", bc);
+    LOGI("gfx", "boot.config: gfx-threading-mode already non-4");
+  }
+
+  /* Clean up legacy disable-gpu-skinning=1 line if present from older test build */
+  {
+    char *dgs = strstr(buf, "disable-gpu-skinning=1");
+    if (dgs) {
+      char *eol = strchr(dgs, '\n');
+      size_t rm = eol ? (size_t)(eol - dgs + 1) : strlen(dgs);
+      memmove(dgs, dgs + rm, strlen(dgs + rm) + 1);
+      n = strlen(buf);
+      dirty = 1;
+    }
+  }
+
+  if (dirty) {
+    f = fopen(bc, "w");
+    if (f) {
+      fwrite(buf, 1, n, f);
+      fclose(f);
+    } else {
+      LOGW("gfx", "Could not rewrite %s", bc);
+    }
   }
 }
 
@@ -267,13 +300,104 @@ static void sweep_case_probes(const char *root) {
   if (swept) LOGI("boot", "Swept %d case-sensitivity probe file(s)", swept);
 }
 
+/* ---- Built-in safe Switch overclock (CPU 1224 MHz / GPU 460.8 MHz) ---- */
+#define ND_OC_TARGET_CPU_HZ 1224000000u
+#define ND_OC_TARGET_GPU_HZ  460800000u
+
+static int           g_oc_inited = 0;
+static ClkrstSession g_oc_cpu_sess;
+static ClkrstSession g_oc_gpu_sess;
+static int           g_oc_cpu_ok = 0;
+static int           g_oc_gpu_ok = 0;
+static u32           g_oc_cpu_orig = 0;
+static u32           g_oc_gpu_orig = 0;
+static int           g_oc_cpu_boosted = 0;
+static int           g_oc_gpu_boosted = 0;
+
+static void nd_oc_apply(void) {
+  if (!g_oc_inited) return;
+  if (g_oc_cpu_ok) {
+    u32 cur = 0;
+    if (R_SUCCEEDED(clkrstGetClockRate(&g_oc_cpu_sess, &cur)) && cur < ND_OC_TARGET_CPU_HZ) {
+      if (R_SUCCEEDED(clkrstSetClockRate(&g_oc_cpu_sess, ND_OC_TARGET_CPU_HZ))) {
+        g_oc_cpu_boosted = 1;
+        LOGI("oc", "CPU boosted %u -> %u MHz", cur / 1000000u, ND_OC_TARGET_CPU_HZ / 1000000u);
+      } else {
+        LOGW("oc", "CPU clkrstSetClockRate(%u) failed (cur=%u MHz)", ND_OC_TARGET_CPU_HZ / 1000000u, cur / 1000000u);
+      }
+    } else {
+      LOGI("oc", "CPU kept at %u MHz", cur / 1000000u);
+    }
+  }
+  if (g_oc_gpu_ok) {
+    u32 cur = 0;
+    if (R_SUCCEEDED(clkrstGetClockRate(&g_oc_gpu_sess, &cur)) && cur < ND_OC_TARGET_GPU_HZ) {
+      if (R_SUCCEEDED(clkrstSetClockRate(&g_oc_gpu_sess, ND_OC_TARGET_GPU_HZ))) {
+        g_oc_gpu_boosted = 1;
+        LOGI("oc", "GPU boosted %u -> %u MHz", cur / 1000000u, ND_OC_TARGET_GPU_HZ / 1000000u);
+      } else {
+        LOGW("oc", "GPU clkrstSetClockRate(%u) failed (cur=%u MHz)", ND_OC_TARGET_GPU_HZ / 1000000u, cur / 1000000u);
+      }
+    } else {
+      LOGI("oc", "GPU kept at %u MHz", cur / 1000000u);
+    }
+  }
+}
+
+static void nd_oc_restore(void) {
+  if (!g_oc_inited) return;
+  if (g_oc_cpu_ok && g_oc_cpu_boosted && g_oc_cpu_orig > 0) {
+    clkrstSetClockRate(&g_oc_cpu_sess, g_oc_cpu_orig);
+    g_oc_cpu_boosted = 0;
+  }
+  if (g_oc_gpu_ok && g_oc_gpu_boosted && g_oc_gpu_orig > 0) {
+    clkrstSetClockRate(&g_oc_gpu_sess, g_oc_gpu_orig);
+    g_oc_gpu_boosted = 0;
+  }
+}
+
+static void nd_oc_init_and_apply(void) {
+  if (g_oc_inited || !hosversionAtLeast(8, 0, 0)) return;
+  Result rc = clkrstInitialize();
+  if (R_FAILED(rc)) {
+    LOGW("oc", "clkrstInitialize failed rc=0x%x (skipping OC)", (unsigned)rc);
+    return;
+  }
+  g_oc_inited = 1;
+  if (R_SUCCEEDED(clkrstOpenSession(&g_oc_cpu_sess, PcvModuleId_CpuBus, 3))) {
+    g_oc_cpu_ok = 1;
+    clkrstGetClockRate(&g_oc_cpu_sess, &g_oc_cpu_orig);
+  }
+  if (R_SUCCEEDED(clkrstOpenSession(&g_oc_gpu_sess, PcvModuleId_GPU, 3))) {
+    g_oc_gpu_ok = 1;
+    clkrstGetClockRate(&g_oc_gpu_sess, &g_oc_gpu_orig);
+  }
+  LOGI("oc", "clkrst ready: orig CPU=%u MHz (ok=%d), GPU=%u MHz (ok=%d)",
+       g_oc_cpu_orig / 1000000u, g_oc_cpu_ok, g_oc_gpu_orig / 1000000u, g_oc_gpu_ok);
+  nd_oc_apply();
+}
+
+static void nd_oc_shutdown(void) {
+  if (!g_oc_inited) return;
+  nd_oc_restore();
+  if (g_oc_cpu_ok) { clkrstCloseSession(&g_oc_cpu_sess); g_oc_cpu_ok = 0; }
+  if (g_oc_gpu_ok) { clkrstCloseSession(&g_oc_gpu_sess); g_oc_gpu_ok = 0; }
+  clkrstExit();
+  g_oc_inited = 0;
+}
+
 static AppletHookCookie g_applet_cookie;
 static void nx_applet_hook(AppletHookType hook, void *param) {
   (void)param;
-  if (hook == AppletHookType_OnFocusState && appletGetFocusState() != AppletFocusState_InFocus)
+  if (hook == AppletHookType_OnFocusState && appletGetFocusState() != AppletFocusState_InFocus) {
     nd_pgo_dump_now();
-  else if (hook == AppletHookType_OnExitRequest)
+    nd_oc_restore();
+  } else if (hook == AppletHookType_OnFocusState && appletGetFocusState() == AppletFocusState_InFocus) {
+    nd_oc_apply();
+  } else if (hook == AppletHookType_OnExitRequest) {
     nd_pgo_dump_now();
+    nd_oc_restore();
+  }
   if (hook == AppletHookType_OnFocusState || hook == AppletHookType_OnExitRequest)
     nx_sd_flush();
   if (hook == AppletHookType_OnFocusState)
@@ -480,8 +604,9 @@ int main(int argc, char *argv[]) {
   svcGetInfo(&mem_used,  InfoType_UsedMemorySize,  CUR_PROCESS_HANDLE, 0);
   extern char *fake_heap_start, *fake_heap_end;
 
-  LOGI("boot", "=== 9dragons_nx v1.0.5 (9D Origin %s, Unity 6000.3.27f1, built %s %s) ===",
+  LOGI("boot", "=== 9dragons_nx v1.0.9 (9D Origin %s, Unity 6000.3.27f1, built %s %s) ===",
        CS_VERSION_NAME, __DATE__, __TIME__);
+  nd_oc_init_and_apply();
   cp_root_report(argc, argv);
   LOGI("boot", "chdir(%s)=%d, HOS=%u.%u.%u, Mode=%s (%dx%d), Applet=%s",
        root, chdir_rc, HOSVER_MAJOR(hos_ver), HOSVER_MINOR(hos_ver), HOSVER_MICRO(hos_ver),
@@ -496,8 +621,30 @@ int main(int argc, char *argv[]) {
   nd_mod_rates_load(root);
   nd_dpk_init(root);
 
-  int svc_ok = envIsSyscallHinted(0x77) && envIsSyscallHinted(0x78) &&
-               envIsSyscallHinted(0x73) && (envGetOwnProcessHandle() != INVALID_HANDLE);
+  int has_proc_cm = envIsSyscallHinted(0x77) && envIsSyscallHinted(0x78) &&
+                    envIsSyscallHinted(0x73) && (envGetOwnProcessHandle() != INVALID_HANDLE);
+  int has_cm = 0;
+  if (!has_proc_cm) {
+    if (envIsSyscallHinted(0x4B) && envIsSyscallHinted(0x4C)) {
+      has_cm = 1;
+    } else if (envGetOwnProcessHandle() == INVALID_HANDLE) {
+      /* Ryujinx direct-NRO fallback: live-probe 4 KB svcCreateCodeMemory (0x4B) */
+      void *probe = memalign(0x1000, 0x1000);
+      if (probe) {
+        Handle ph = INVALID_HANDLE;
+        if (R_SUCCEEDED(svcCreateCodeMemory(&ph, probe, 0x1000))) {
+          svcCloseHandle(ph);
+          has_cm = 1;
+        }
+        free(probe);
+      }
+    }
+  }
+  int svc_ok = has_proc_cm || has_cm;
+  if (has_proc_cm)
+    LOGI("boot", "code mapping: svcMapProcessCodeMemory (real process handle)");
+  else if (has_cm)
+    LOGI("boot", "code mapping: CodeMemory 0x4B/0x4C (Ryujinx/fallback)");
 
   const char *req_files[] = {
     "libmain.so", "libc++_shared.so", "lib_burst_generated.so",
@@ -640,7 +787,11 @@ int main(int argc, char *argv[]) {
   }
 
   /* Arm GPU arena only now right before Unity allocates GL/nouveau surfaces */
+#ifdef ND_BACKEND_DEKO3D
+  LOGI("gfx", "backend: deko3d (native Maxwell dkgles3)");
+#else
   cp_gpua_enable();
+#endif
 
   diag_thread_register(NULL, 1);
   diag_set_name(NULL, "nd-main");
@@ -652,9 +803,13 @@ int main(int argc, char *argv[]) {
 
   nd_pgo_stop();
   nd_patches_shutdown();
+#ifdef ND_BACKEND_DEKO3D
+  { extern void dkgles_shutdown(void); dkgles_shutdown(); }
+#endif
   if (psm_inited) psmExit();
   if (nv_inited) nvExit();
   appletUnhook(&g_applet_cookie);
+  nd_oc_shutdown();
   nx_sd_flush();
   opensles_shutdown();
   SDL_Quit();

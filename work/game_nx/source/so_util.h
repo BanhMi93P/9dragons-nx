@@ -16,6 +16,14 @@
 #define ALIGN_MEM(x, align) (((x) + ((align) - 1)) & ~((align) - 1))
 
 #define SO_MAX_SEGMENTS 8
+#define SO_MAX_CM_RUNS  16
+
+typedef struct {
+  uint32_t  handle;
+  uintptr_t vaddr;
+  size_t    size;
+  int       is_rx;
+} SoCodeMemRun;
 
 typedef struct {
   char *symbol;
@@ -47,6 +55,11 @@ typedef struct so_module {
   int num_syms;
   char *shstrtab;
   char *dynstrtab;
+
+  // Path B (Ryujinx / no-KProcess-handle) CodeMemory runs
+  int          used_codemem;
+  int          num_cm_runs;
+  SoCodeMemRun cm_runs[SO_MAX_CM_RUNS];
 } so_module;
 
 void hook_arm64(uintptr_t addr, uintptr_t dst);

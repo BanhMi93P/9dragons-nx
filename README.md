@@ -18,7 +18,7 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
   - Hiển thị animation đếm ngược hồi dược phẩm đồng bộ trên toàn bộ các ô thuốc cùng loại trong ba lô.
   - Hiển thị đếm ngược hồi chiêu võ công và đồng bộ điểm kinh nghiệm võ công (`SkillExp.ExpRate`).
   - Bổ sung đồng bộ điểm Huyết (`BloodPointHud`), Nộ khí (`Fury`), cơ chế `HoaHauDan`, thẻ đổi tên/vé (`ChangeTickets`, `RenameCard`) và fix khung hiển thị ô quà (`GameWindows.TryPearl`).
-- **Thiết Lập Đồ Họa Mặc Định Tối Ưu**: Tự động áp dụng cấu hình đồ họa tối ưu cho Switch (`Độ phân giải Cao`, `Chất lượng địa hình Trung`, `Chất lượng hiệu ứng Cao`, `Khử răng cưa Tắt`, `30 FPS`, `Hậu kỳ / Bloom`, `Bóng nhân vật`) ngay lần chạy đầu tiên (`prefs.kv`).
+- **Thiết Lập Đồ Họa Mặc Định & Ép Xung An Toàn**: Chuyển sang trình dựng hình **deko3d Maxwell native** (`dkgles3` + `shaders.dkpack`, không dùng Mesa/Nouveau), tích hợp ép xung an toàn (`CPU 1224 MHz / GPU 460 MHz` ở chế độ cầm tay, tự trả về mặc định khi thoát/sleep/HOME) và cấu hình đồ họa mặc định chất lượng cao 60 FPS (`Độ phân giải Gốc`, `Địa hình & Hiệu ứng Rất cao`, `MSAA 4x`, `60 FPS`, `Phản chiếu`, `Hậu kỳ / Bloom`, `Lọc màn hình 100`, `Loá sáng`, `Bóng nhân vật`, `Đồ họa mới`, `Cỏ 69 + lay động`, `Độ sáng 47`).
 - **Màn Hình Khởi Động 3 Giây Mã Hóa**: Hiển thị ảnh khởi động 3 giây trước khi nạp Unity runtime.
 
 ### Công Cụ Admin (`9d_admin.nro`)
@@ -69,6 +69,19 @@ Bản port offline dành cho máy Nintendo Switch đã hack của tựa game ki�
 | **`+` (Plus)** | Lưu toàn bộ thay đổi xuống thẻ nhớ (`saves/`) |
 | **`-` (Minus)** | Thoát công cụ Admin (hoặc xóa nhân vật khi đang ở hộp thoại Quản Lý Nhân Vật) |
 | **Màn hình cảm ứng** | Chạm để chọn/mở dòng, chạm các nút chức năng trên thanh tiêu đề/chân trang, vuốt danh sách hoặc kéo thanh cuộn bên phải |
+
+---
+
+## Thay Đổi Phiên Bản v1.0.9
+
+### Game Client (`9dragons_nx.nro` — NACP `1.0.9`)
+- **Chính thức chuyển sang trình dựng hình `deko3d` native (`dkgles3`)**: Thay thế hoàn toàn `switch-mesa` bằng `deko3d` + gói shader biên dịch sẵn `shaders.dkpack` (0 symbol Mesa/Nouveau), tăng mạnh FPS và độ ổn định.
+- **Tích hợp ép xung an toàn (`clkrst`)**: Tự động boost **CPU `1224 MHz` / GPU `460 MHz`** (giữ nguyên GPU 768 MHz khi Dock), tự động hoàn trả xung gốc khi mất focus / sleep / nhấn HOME / thoát game.
+- **Thiết lập đồ họa mặc định mới (60 FPS chất lượng cao)**: `Độ phân giải Gốc`, `Địa hình & Hiệu ứng Rất cao`, `MSAA 4x`, `60 FPS`, `Phản chiếu`, `Hậu kỳ / Bloom`, `Lọc màn hình 100 (k 0.750)`, `Hiệu ứng loá sáng`, `Bóng nhân vật`, `Đồ họa mới`, `Số lượng cỏ 69 (tầm 80 m) + Cỏ lay động`, `Độ sáng 47 (gamma 1.21)`.
+- **Sửa triệt để lỗi đồ họa `deko3d`**: Xóa bỏ hoàn toàn sọc xanh nhấp nháy 4×8 trên Switch thật (biên dịch shader bằng `uam` đã vá lỗi dual-issue/barrier), khắc phục sai texture địa hình (Thạch Gia Trang) và nâng bảng FBO lên `1024` slot giúp sửa lỗi bóng nhân vật/quái bị sọc/khối đen ở các map đông quái (Đại Đồng...).
+- **Dọn log chẩn đoán tạm thời**: Gỡ bỏ toàn bộ log debug 1 lần (`GF#0`, `TF#0`, `FRAME`, `UP`) cho bản phát hành sạch.
+
+> **Lưu ý khi nâng cấp từ v1.0.7 / v1.0.8:** Phiên bản v1.0.9 **bắt buộc** cần cả `9dragons_nx.nro` và file `shaders.dkpack` đi kèm trong `base.zip` hoặc `update_from_v1.0.7_v1.0.8.zip`.
 
 ---
 

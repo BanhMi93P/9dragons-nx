@@ -134,26 +134,26 @@ static char *unesc(char*s){ char*o=s,*w=s; for(;*o;o++){ if(*o=='\\'&&o[1]){o++;
 static void prefs_flush(void);
 
 static void prefs_seed_default_graphics(void) {
-  if (kv_get("9d_nx_gfx_def_v3")) return;
+  if (kv_get("9d_nx_gfx_def_v4")) return;
   kv_set('I', "9d_res",                        "3");
-  kv_set('I', "_xkern_terrainlod",             "75");
-  kv_set('I', "_xkern_effectquality",          "75");
-  kv_set('I', "9d_msaa",                       "1");
-  kv_set('I', "9d_fps",                        "30");
+  kv_set('I', "_xkern_terrainlod",             "100");
+  kv_set('I', "_xkern_effectquality",          "100");
+  kv_set('I', "9d_msaa",                       "4");
+  kv_set('I', "9d_fps",                        "60");
   kv_set('I', "_xkern_reflection",             "1");
-  kv_set('I', "9d_postfx",                     "0");
+  kv_set('I', "9d_postfx",                     "1");
   kv_set('I', "_xkern_gamma",                  "47");
   kv_set('I', "_xkern_realtimegeneratecount",  "69");
   kv_set('I', "_xkern_userealtimeobjectani",   "1");
   kv_set('I', "_xkern_charshadow",             "1");
   kv_set('I', "_xkern_usebloomfilter",         "1");
-  kv_set('F', "_xkern_bloomfilterpowerfactor", "0.687");
-  kv_set('I', "_xkern_lensflare",              "0");
+  kv_set('F', "_xkern_bloomfilterpowerfactor", "0.75");
+  kv_set('I', "_xkern_lensflare",              "1");
   kv_set('I', "9d_look",                       "1");
   kv_set('I', "9d_gfx",                        "0");
-  kv_set('I', "9d_nx_gfx_def_v3",              "1");
+  kv_set('I', "9d_nx_gfx_def_v4",              "1");
   prefs_flush();
-  debugPrintf("[prefs] seeded default graphics preset v3\n");
+  debugPrintf("[prefs] seeded default graphics preset v4\n");
 }
 
 static void prefs_load(void){

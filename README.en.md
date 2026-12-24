@@ -18,7 +18,7 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
   - Potion/medicine cooldown countdown synced across all matching bag slots.
   - Active martial-arts skill cooldown sweep and per-skill EXP rate synchronization (`SkillExp.ExpRate`).
   - Blood Point HUD counter (`BloodPointHud`), Fury gauge (`Fury`), `HoaHauDan` item flow, ticket/rename cards (`ChangeTickets`, `RenameCard`), and item-slot tooltip sizing (`GameWindows.TryPearl`).
-- **Pre-configured Default Graphics**: Optimized Switch preset (`High` resolution, `Medium` terrain, `High` effects, `Off` MSAA, `30 FPS`, bloom/post-processing, real-time character shadows) seeded automatically on first launch (`prefs.kv`).
+- **Default High-Quality Graphics & Safe Overclock**: Switches to the native **deko3d Maxwell renderer** (`dkgles3` + offline `shaders.dkpack`, zero Mesa/Nouveau), includes built-in safe Switch overclocking (`CPU 1224 MHz / GPU 460 MHz` handheld, auto-restored on sleep/HOME/exit), and seeds a high-detail 60 FPS preset (`Native` resolution, `Very High` terrain & effects, `4x MSAA`, `60 FPS`, `Reflections`, `Post-FX/Bloom`, `Screen Filter 100`, `Lens Flare`, `Character Shadows`, `New Graphics`, `Grass 69 + Sway`, `Brightness 47`).
 - **Protected 3-Second Startup Splash**: Displays an obfuscated built-in startup splash screen for 3 seconds on launch before loading the Unity runtime.
 
 ### Admin & Save Editor Tool (`9d_admin.nro`)
@@ -69,6 +69,19 @@ An offline-playable Nintendo Switch homebrew port of the classic martial arts MM
 | **`+` (Plus)** | Save all pending changes to SD card (`saves/`) |
 | **`-` (Minus)** | Exit Admin Tool (or delete selected character in Character Manager) |
 | **Touchscreen** | Tap rows/header/footer buttons, drag to scroll lists, or drag the right-side scrollbar |
+
+---
+
+## Changelog — v1.0.9
+
+### Game Client (`9dragons_nx.nro` — NACP `1.0.9`)
+- **Native `deko3d` Maxwell Renderer (`dkgles3`) Promoted to Main**: Replaces `switch-mesa` with native `deko3d` + offline `shaders.dkpack` (zero Mesa/Nouveau symbols) for significantly higher FPS and stability.
+- **Built-in Safe Switch Overclock (`clkrst`)**: Automatically boosts **CPU `1224 MHz` / GPU `460 MHz`** (preserves Docked GPU `768 MHz`), cleanly restoring original clocks on focus loss / sleep / HOME / exit.
+- **New Default Graphics Preset (60 FPS High Quality)**: `Native` resolution, `Very High` terrain & effects, `4x MSAA`, `60 FPS`, `Reflections`, `Post-FX/Bloom`, `Screen Filter 100 (k 0.750)`, `Lens Flare`, `Character Shadows`, `New Graphics`, `Grass 69 (80 m) + Sway`, `Brightness 47 (gamma 1.21)`.
+- **Complete `deko3d` Visual Fixes**: Eliminated Switch-only 4×8 green warp flicker (via patched `uam` shader compiler disabling experimental dual-issue), fixed terrain texture splatting (e.g., Thạch Gia Trang), and expanded the FBO table to `1024` slots to fix corrupted black striped/blocky character & mob shadows in dense 200+ mob maps.
+- **Clean Release Build**: Removed temporary one-shot diagnostic trace logs (`GF#0`, `TF#0`, `FRAME`, `UP`).
+
+> **Upgrade Note (from v1.0.7 / v1.0.8):** v1.0.9 **requires both** `9dragons_nx.nro` and `shaders.dkpack` from `base.zip` or `update_from_v1.0.7_v1.0.8.zip`.
 
 ---
 

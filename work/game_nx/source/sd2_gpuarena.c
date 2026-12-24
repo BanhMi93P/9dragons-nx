@@ -37,7 +37,9 @@
 #include <string.h>
 #include <malloc.h>
 #include <switch.h>
+#ifndef ND_BACKEND_DEKO3D
 #include <nouveau.h>
+#endif
 
 #include "nd_config.h"
 #include "util.h"
@@ -91,9 +93,13 @@ unsigned cp_gpua_peak_mb(void);
 unsigned cp_gpua_live_mb(void);
 
 void cp_gpua_enable(void) {
+#ifdef ND_BACKEND_DEKO3D
+  debugPrintf("[gpua] bypassed on native deko3d backend (RAM reserved for deko3d pools)\n");
+#else
   gpua_enabled = 1;
   debugPrintf("[gpua] arena enabled (routing %uKB..%uMB page-aligned allocations)\n",
               (unsigned)(GPUA_MIN >> 10), (unsigned)(GPUA_MAX >> 20));
+#endif
 }
 
 static void gpua_init(void) {
@@ -286,6 +292,14 @@ void *__wrap_realloc(void *p, size_t size) {
 void *__wrap_malloc(size_t size)          { return __real_malloc(size); }
 void *__wrap_calloc(size_t n, size_t sz)  { return __real_calloc(n, sz); }
 
+#ifdef ND_BACKEND_DEKO3D
+void cp_nvmap_stats(unsigned *live_bo, unsigned *peak_bo, unsigned *live_mb) {
+  extern uint32_t dkgles_img_used_bytes(void);
+  if (live_bo) *live_bo = 0;
+  if (peak_bo) *peak_bo = 0;
+  if (live_mb) *live_mb = (unsigned)(dkgles_img_used_bytes() >> 20);
+}
+#else
 /* ---- libnx nvMap / nvAddressSpace wrappers (telemetry + exact failure log) ---- */
 extern Result __real_nvMapCreate(NvMap *m, void *cpu_addr, u32 size, u32 align, NvKind kind, bool is_cpu_cacheable);
 extern void   __real_nvMapClose(NvMap *m);
@@ -391,3 +405,4 @@ int __wrap_nouveau_device_new(struct nouveau_object *parent, int32_t oclass,
   }
   return rc;
 }
+#endif /* !ND_BACKEND_DEKO3D */

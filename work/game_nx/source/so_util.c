@@ -54,8 +54,9 @@ void hook_arm64(uintptr_t addr, uintptr_t dst) {
 #define TRAMP_SLOT_SIZE 96u
 #define TRAMP_MAX_SLOTS (TRAMP_PAGE_SIZE / TRAMP_SLOT_SIZE)
 
-static uint8_t *g_tramp_rx   = NULL;
-static size_t   g_tramp_used = 0;
+static uint8_t *g_tramp_rx        = NULL;
+static size_t   g_tramp_used      = 0;
+static Handle   g_tramp_cm_handle = INVALID_HANDLE;
 
 static int is_arm64_adrp(uint32_t w) {
   return (w & 0x9F000000u) == 0x90000000u; /* ADRP Xd, #page */
@@ -97,19 +98,39 @@ void *hook_arm64_trampoline(uintptr_t addr, uintptr_t dst) {
       return NULL;
     }
 
-    Result rc = svcMapProcessCodeMemory(envGetOwnProcessHandle(),
-                                        (u64)virt, (u64)backing, TRAMP_PAGE_SIZE);
-    if (R_FAILED(rc)) {
-      virtmemLock(); virtmemRemoveReservation(rv); virtmemUnlock();
-      free(backing);
-      debugPrintf("[hook] trampoline svcMapProcessCodeMemory failed rc=%08x\n", rc);
-      return NULL;
-    }
-    rc = svcSetProcessMemoryPermission(envGetOwnProcessHandle(),
-                                       (u64)virt, TRAMP_PAGE_SIZE, Perm_Rx);
-    if (R_FAILED(rc)) {
-      debugPrintf("[hook] trampoline Perm_Rx failed rc=%08x\n", rc);
-      return NULL;
+    if (envGetOwnProcessHandle() == INVALID_HANDLE) {
+      Handle h = INVALID_HANDLE;
+      Result rc = svcCreateCodeMemory(&h, backing, TRAMP_PAGE_SIZE);
+      if (R_FAILED(rc)) {
+        virtmemLock(); virtmemRemoveReservation(rv); virtmemUnlock();
+        free(backing);
+        debugPrintf("[hook] trampoline svcCreateCodeMemory failed rc=%08x\n", rc);
+        return NULL;
+      }
+      rc = svcControlCodeMemory(h, CodeMapOperation_MapSlave, virt, TRAMP_PAGE_SIZE, Perm_Rx);
+      if (R_FAILED(rc)) {
+        svcCloseHandle(h);
+        virtmemLock(); virtmemRemoveReservation(rv); virtmemUnlock();
+        free(backing);
+        debugPrintf("[hook] trampoline MapSlave Perm_Rx failed rc=%08x\n", rc);
+        return NULL;
+      }
+      g_tramp_cm_handle = h;
+    } else {
+      Result rc = svcMapProcessCodeMemory(envGetOwnProcessHandle(),
+                                          (u64)virt, (u64)backing, TRAMP_PAGE_SIZE);
+      if (R_FAILED(rc)) {
+        virtmemLock(); virtmemRemoveReservation(rv); virtmemUnlock();
+        free(backing);
+        debugPrintf("[hook] trampoline svcMapProcessCodeMemory failed rc=%08x\n", rc);
+        return NULL;
+      }
+      rc = svcSetProcessMemoryPermission(envGetOwnProcessHandle(),
+                                         (u64)virt, TRAMP_PAGE_SIZE, Perm_Rx);
+      if (R_FAILED(rc)) {
+        debugPrintf("[hook] trampoline Perm_Rx failed rc=%08x\n", rc);
+        return NULL;
+      }
     }
     g_tramp_rx = (uint8_t *)virt;
   }
@@ -169,15 +190,6 @@ void so_free_temp(so_module *mod) {
 void so_finalize(so_module *mod) {
   Result rc = 0;
 
-  // map the entire thing as code memory
-  rc = svcMapProcessCodeMemory(envGetOwnProcessHandle(), (u64)mod->load_virtbase, (u64)mod->load_base, mod->load_size);
-  if (R_FAILED(rc)) fatal_error("Error: svcMapProcessCodeMemory failed:\n%08x", rc);
-
-  // the kernel never allows W -> X transitions on code memory, so the RX
-  // segments must be set first, straight from the freshly-mapped state;
-  // everything else (data segments AND the alignment gaps lld leaves
-  // between segments) becomes RW afterwards. build a page map to emit
-  // each permission exactly once per page.
   const size_t num_pages = mod->load_size / 0x1000;
   uint8_t *is_x_page = calloc(num_pages, 1);
   if (!is_x_page) fatal_error("Error: out of memory in so_finalize");
@@ -192,34 +204,113 @@ void so_finalize(so_module *mod) {
       is_x_page[pg] = 1;
   }
 
-  // pass 0 sets the executable runs to RX, pass 1 sets the rest to RW
-  for (int want_x = 1; want_x >= 0; want_x--) {
+  if (envGetOwnProcessHandle() == INVALID_HANDLE) {
+    /* Path B: Ryujinx / no-KProcess-handle fallback using CodeMemory SVCs (0x4B/0x4C). */
+    mod->used_codemem = 1;
+    mod->num_cm_runs = 0;
     size_t pg = 0;
     while (pg < num_pages) {
-      if (is_x_page[pg] != want_x) {
-        pg++;
-        continue;
-      }
+      int want_x = is_x_page[pg];
       size_t run_end = pg;
       while (run_end < num_pages && is_x_page[run_end] == want_x)
         run_end++;
-      const u64 addr = (u64)mod->load_virtbase + pg * 0x1000;
-      const u64 size = (run_end - pg) * 0x1000;
-      rc = svcSetProcessMemoryPermission(envGetOwnProcessHandle(), addr, size, want_x ? Perm_Rx : Perm_Rw);
-      if (R_FAILED(rc)) fatal_error("Error: could not map %u bytes of %s memory at %p:\n%08x", (u32)size, want_x ? "RX" : "RW", (void *)addr, rc);
+      if (mod->num_cm_runs >= SO_MAX_CM_RUNS) {
+        free(is_x_page);
+        fatal_error("Error: too many CodeMemory runs in %s", mod->name);
+      }
+      void *src = (uint8_t *)mod->load_base + pg * 0x1000;
+      void *dst = (uint8_t *)mod->load_virtbase + pg * 0x1000;
+      u64 sz = (u64)(run_end - pg) * 0x1000;
+      void *saved = malloc((size_t)sz);
+      if (saved) {
+        memcpy(saved, src, (size_t)sz);
+        if (want_x) {
+          /* Path B (Ryujinx) only: ARMeilleure throws NotImplementedException on
+           * MRS Rt, ID_AA64* (op0=3, op1=0, CRn=0, CRm=4..7, e.g. libc++_shared.so
+           * __init_cpu_features). Rewrite strictly those ID reads to MOV Xrt, #0. */
+          uint32_t *insns = (uint32_t *)saved;
+          size_t nwords = (size_t)sz / 4u;
+          int n_mrs = 0;
+          for (size_t wi = 0; wi < nwords; wi++) {
+            uint32_t w = insns[wi];
+            if ((w & 0xFFFFFC00u) == 0xD5380400u) {
+              insns[wi] = 0xD2800000u | (w & 0x1Fu); /* mov xRt, #0 */
+              n_mrs++;
+            }
+          }
+          if (n_mrs > 0)
+            debugPrintf("[so-cm] %s: neutralized %d ID_AA64* MRS insns for Ryujinx\n",
+                        mod->name, n_mrs);
+        }
+      }
+      Handle h = INVALID_HANDLE;
+      rc = svcCreateCodeMemory(&h, src, sz);
+      if (R_FAILED(rc)) {
+        free(saved); free(is_x_page);
+        fatal_error("Error: svcCreateCodeMemory failed (%s):\n%08x", mod->name, rc);
+      }
+      if (want_x) {
+        if (saved) {
+          virtmemLock();
+          void *rw_alias = virtmemFindAslr((size_t)sz, 0x1000);
+          VirtmemReservation *rrv = rw_alias ? virtmemAddReservation(rw_alias, (size_t)sz) : NULL;
+          virtmemUnlock();
+          if (rw_alias && R_SUCCEEDED(svcControlCodeMemory(h, CodeMapOperation_MapOwner, rw_alias, sz, Perm_Rw))) {
+            memcpy(rw_alias, saved, (size_t)sz);
+            armDCacheFlush(rw_alias, (size_t)sz);
+            svcControlCodeMemory(h, CodeMapOperation_UnmapOwner, rw_alias, sz, 0);
+          }
+          virtmemLock(); if (rrv) virtmemRemoveReservation(rrv); virtmemUnlock();
+        }
+        rc = svcControlCodeMemory(h, CodeMapOperation_MapSlave, dst, sz, Perm_Rx);
+      } else {
+        rc = svcControlCodeMemory(h, CodeMapOperation_MapOwner, dst, sz, Perm_Rw);
+        if (R_SUCCEEDED(rc) && saved) {
+          memcpy(dst, saved, (size_t)sz);
+          armDCacheFlush(dst, (size_t)sz);
+        }
+      }
+      free(saved);
+      if (R_FAILED(rc)) {
+        svcCloseHandle(h);
+        free(is_x_page);
+        fatal_error("Error: svcControlCodeMemory failed (%s x=%d):\n%08x", mod->name, want_x, rc);
+      }
+      mod->cm_runs[mod->num_cm_runs].handle = (uint32_t)h;
+      mod->cm_runs[mod->num_cm_runs].vaddr  = (uintptr_t)dst;
+      mod->cm_runs[mod->num_cm_runs].size   = (size_t)sz;
+      mod->cm_runs[mod->num_cm_runs].is_rx  = want_x;
+      mod->num_cm_runs++;
       pg = run_end;
     }
+    free(is_x_page);
+    debugPrintf("[so] %s finalized via CodeMemory (%d runs)\n", mod->name, mod->num_cm_runs);
+  } else {
+    // Path A: real Switch hardware (svcMapProcessCodeMemory)
+    rc = svcMapProcessCodeMemory(envGetOwnProcessHandle(), (u64)mod->load_virtbase, (u64)mod->load_base, mod->load_size);
+    if (R_FAILED(rc)) fatal_error("Error: svcMapProcessCodeMemory failed:\n%08x", rc);
+
+    // pass 0 sets the executable runs to RX, pass 1 sets the rest to RW
+    for (int want_x = 1; want_x >= 0; want_x--) {
+      size_t pg = 0;
+      while (pg < num_pages) {
+        if (is_x_page[pg] != want_x) {
+          pg++;
+          continue;
+        }
+        size_t run_end = pg;
+        while (run_end < num_pages && is_x_page[run_end] == want_x)
+          run_end++;
+        const u64 addr = (u64)mod->load_virtbase + pg * 0x1000;
+        const u64 size = (run_end - pg) * 0x1000;
+        rc = svcSetProcessMemoryPermission(envGetOwnProcessHandle(), addr, size, want_x ? Perm_Rx : Perm_Rw);
+        if (R_FAILED(rc)) fatal_error("Error: could not map %u bytes of %s memory at %p:\n%08x", (u32)size, want_x ? "RX" : "RW", (void *)addr, rc);
+        pg = run_end;
+      }
+    }
+    free(is_x_page);
   }
 
-  free(is_x_page);
-
-  // svcMapProcessCodeMemory donates the source pages (load_base) to the code
-  // mapping; afterwards load_base is in CodeMemory state and faults on access --
-  // the image is readable only via load_virtbase. mod->syms/dynstrtab were set to
-  // load_base for pre-finalize import resolution (when load_virtbase isn't mapped
-  // yet). Rebase them to load_virtbase now so post-finalize lookups (dlsym ->
-  // so_lookup_export, e.g. libunity resolving il2cpp_init) read the live mapped
-  // .dynsym/.dynstr instead of faulting on the donated source range.
   const uintptr_t delta = (uintptr_t)mod->load_virtbase - (uintptr_t)mod->load_base;
   if (mod->syms)      mod->syms      = (Elf64_Sym *)((uintptr_t)mod->syms + delta);
   if (mod->dynstrtab) mod->dynstrtab = (char *)((uintptr_t)mod->dynstrtab + delta);
@@ -637,17 +728,29 @@ int so_unload(so_module *mod) {
     so_free_temp(mod);
   }
 
-  // remap everything as RW
-  for (int i = 0; i < mod->phnum; i++) {
-    const Elf64_Phdr *p = &mod->phdr[i];
-    if (p->p_type != PT_LOAD || !(p->p_flags & PF_X))
-      continue;
-    const u64 seg_start = ((u64)mod->load_virtbase + p->p_vaddr) & ~0xFFFull;
-    const u64 seg_end = ALIGN_MEM((u64)mod->load_virtbase + p->p_vaddr + p->p_memsz, 0x1000);
-    svcSetProcessMemoryPermission(envGetOwnProcessHandle(), seg_start, seg_end - seg_start, Perm_Rw);
+  if (mod->used_codemem) {
+    for (int i = 0; i < mod->num_cm_runs; i++) {
+      SoCodeMemRun *r = &mod->cm_runs[i];
+      if (r->is_rx)
+        svcControlCodeMemory((Handle)r->handle, CodeMapOperation_UnmapSlave, (void *)r->vaddr, (u64)r->size, 0);
+      else
+        svcControlCodeMemory((Handle)r->handle, CodeMapOperation_UnmapOwner, (void *)r->vaddr, (u64)r->size, 0);
+      svcCloseHandle((Handle)r->handle);
+    }
+    mod->num_cm_runs = 0;
+  } else {
+    // remap everything as RW
+    for (int i = 0; i < mod->phnum; i++) {
+      const Elf64_Phdr *p = &mod->phdr[i];
+      if (p->p_type != PT_LOAD || !(p->p_flags & PF_X))
+        continue;
+      const u64 seg_start = ((u64)mod->load_virtbase + p->p_vaddr) & ~0xFFFull;
+      const u64 seg_end = ALIGN_MEM((u64)mod->load_virtbase + p->p_vaddr + p->p_memsz, 0x1000);
+      svcSetProcessMemoryPermission(envGetOwnProcessHandle(), seg_start, seg_end - seg_start, Perm_Rw);
+    }
+    // unmap everything
+    svcUnmapProcessCodeMemory(envGetOwnProcessHandle(), (u64)mod->load_virtbase, (u64)mod->load_base, mod->load_size);
   }
-  // unmap everything
-  svcUnmapProcessCodeMemory(envGetOwnProcessHandle(), (u64)mod->load_virtbase, (u64)mod->load_base, mod->load_size);
 
   // release virtual address range
   virtmemLock();
@@ -773,6 +876,65 @@ void so_patch_stack_canaries(so_module *mod) {
 // unmap, and flush caches. Returns 0 on success. Used to hook/replace specific
 // il2cpp methods that gate boot (no source recompilation available).
 int so_patch_code(void *dst, const void *src, size_t len) {
+  if (envGetOwnProcessHandle() == INVALID_HANDLE) {
+    uintptr_t daddr = (uintptr_t)dst;
+    Handle cm_h = INVALID_HANDLE;
+    uintptr_t cm_vaddr = 0;
+    size_t cm_size = 0;
+    int cm_is_rx = 1;
+    if (g_tramp_rx && g_tramp_cm_handle != INVALID_HANDLE &&
+        daddr >= (uintptr_t)g_tramp_rx && daddr + len <= (uintptr_t)g_tramp_rx + TRAMP_PAGE_SIZE) {
+      cm_h = g_tramp_cm_handle;
+      cm_vaddr = (uintptr_t)g_tramp_rx;
+      cm_size = TRAMP_PAGE_SIZE;
+      cm_is_rx = 1;
+    } else {
+      for (so_module *m = so_list; m; m = m->next) {
+        if (!m->used_codemem) continue;
+        for (int i = 0; i < m->num_cm_runs; i++) {
+          SoCodeMemRun *r = &m->cm_runs[i];
+          if (daddr >= r->vaddr && daddr + len <= r->vaddr + r->size) {
+            cm_h = (Handle)r->handle;
+            cm_vaddr = r->vaddr;
+            cm_size = r->size;
+            cm_is_rx = r->is_rx;
+            break;
+          }
+        }
+        if (cm_h != INVALID_HANDLE) break;
+      }
+    }
+    if (cm_h == INVALID_HANDLE) {
+      debugPrintf("[patch] cm run not found for %p\n", dst);
+      return -3;
+    }
+    if (!cm_is_rx) {
+      memcpy(dst, src, len);
+      armDCacheFlush(dst, len);
+      return 0;
+    }
+    virtmemLock();
+    void *alias = virtmemFindAslr(cm_size, 0x1000);
+    VirtmemReservation *rv = alias ? virtmemAddReservation(alias, cm_size) : NULL;
+    virtmemUnlock();
+    if (!alias) { debugPrintf("[patch] cm no aslr slot (sz=0x%zx)\n", cm_size); return -1; }
+    Result rc = svcControlCodeMemory(cm_h, CodeMapOperation_MapOwner, alias, (u64)cm_size, Perm_Rw);
+    if (R_FAILED(rc)) {
+      virtmemLock(); if (rv) virtmemRemoveReservation(rv); virtmemUnlock();
+      debugPrintf("[patch] svcControlCodeMemory(MapOwner) failed rc=0x%08x\n", rc);
+      return -2;
+    }
+    uint8_t *wptr = (uint8_t *)alias + (daddr - cm_vaddr);
+    memcpy(wptr, src, len);
+    armDCacheFlush(wptr, len);
+    svcControlCodeMemory(cm_h, CodeMapOperation_UnmapOwner, alias, (u64)cm_size, 0);
+    virtmemLock(); if (rv) virtmemRemoveReservation(rv); virtmemUnlock();
+    armDCacheFlush(dst, len);
+    armICacheInvalidate(dst, len);
+    debugPrintf("[patch] ok(cm) %p (%zu bytes)\n", dst, len);
+    return 0;
+  }
+
   uintptr_t start = (uintptr_t)dst & ~0xFFFull;
   size_t maplen = ((((uintptr_t)dst + len) - start) + 0xFFF) & ~0xFFFull;
   size_t off = (uintptr_t)dst - start;

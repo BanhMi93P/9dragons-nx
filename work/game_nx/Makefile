@@ -13,9 +13,19 @@ include $(DEVKITPRO)/libnx/switch_rules
 TARGET      := 9dragons_nx
 APP_TITLE   := 9Dragons NX
 APP_AUTHOR  := Bánh Mì
-APP_VERSION := 1.0.5
+APP_VERSION := 1.0.9
 APP_ICON    := $(TOPDIR)/icon.jpg
 export APP_TITLE APP_AUTHOR APP_VERSION APP_ICON
+
+# Rendering backend:
+#   make               / make BACKEND=deko3d  -> native deko3d dkgles3 (9dragons_nx.nro, default)
+#   make BACKEND=mesa                         -> legacy switch-mesa GLES3 (9dragons_nx_mesa.nro, rollback)
+BACKEND ?= deko3d
+ifneq ($(BACKEND),mesa)
+  ifneq ($(BACKEND),deko3d)
+    $(error Invalid BACKEND=$(BACKEND); expected mesa or deko3d)
+  endif
+endif
 
 # Build optimization modes:
 #   make               -> LTO=1, PGO=none (default)
@@ -28,23 +38,32 @@ ifeq ($(origin PGO_DIR), undefined)
   PGO_DIR := $(CURDIR)/pgo
 endif
 
-ifeq ($(PGO),generate)
+ifeq ($(BACKEND),deko3d)
+  BUILD        := build-deko3d
+  OUT_TARGET   := $(TARGET)
+  DEFINES      += -DND_BACKEND_DEKO3D=1
+  SOURCES      := source source/dkgles3
+  INCLUDES     := source source/dkgles3
+else ifeq ($(PGO),generate)
   override LTO := 0
   BUILD        := build-pgo-gen
   OUT_TARGET   := $(TARGET)_pgo_gen
   DEFINES      += -DND_PGO_GENERATE=1
+  SOURCES      := source
+  INCLUDES     := source
 else ifeq ($(PGO),use)
   BUILD        := build-pgo-use
-  OUT_TARGET   := $(TARGET)
+  OUT_TARGET   := $(TARGET)_mesa
+  SOURCES      := source
+  INCLUDES     := source
 else ifeq ($(PGO),none)
-  BUILD        := build
-  OUT_TARGET   := $(TARGET)
+  BUILD        := build-mesa
+  OUT_TARGET   := $(TARGET)_mesa
+  SOURCES      := source
+  INCLUDES     := source
 else
   $(error Invalid PGO=$(PGO); expected none, generate, or use)
 endif
-
-SOURCES  := source
-INCLUDES := source
 
 ARCH := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 
@@ -86,6 +105,13 @@ CFLAGS   := -g -Wall -Wno-unused-function -Wno-format-truncation -Wno-misleading
 CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 ASFLAGS  := -g $(ARCH)
 
+ifeq ($(BACKEND),deko3d)
+LDFLAGS   = -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) $(OPT_LDFLAGS) -Wl,-Map,$(notdir $*.map) \
+            -Wl,--wrap,malloc -Wl,--wrap,calloc -Wl,--wrap,realloc \
+            -Wl,--wrap,memalign -Wl,--wrap,free
+
+LIBS := -lSDL2 -ldeko3d -lz -lnx -lm
+else
 LDFLAGS   = -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) $(OPT_LDFLAGS) -Wl,-Map,$(notdir $*.map) \
             -Wl,--wrap,malloc -Wl,--wrap,calloc -Wl,--wrap,realloc \
             -Wl,--wrap,memalign -Wl,--wrap,free \
@@ -93,6 +119,7 @@ LDFLAGS   = -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) $(OPT_LDFLAGS) -Wl
             -Wl,--wrap,nouveau_device_new
 
 LIBS := -lSDL2 -lGLESv2 -lEGL -lglapi -ldrm_nouveau -lz -lnx -lm
+endif
 
 LIBDIRS := $(PORTLIBS) $(LIBNX)
 

@@ -22,8 +22,12 @@ work/game_nx/source/nd_vidcal_lut.inc
 # Build artifacts (devkitA64 / libnx / Make)
 build/
 **/build/
+build-deko3d/
+build-mesa/
 build-pgo-*/
 **/build-pgo-*/
+tools/bin/
+\!chuyển mesa-vulkan sang deko3d.md
 work/game_nx/pgo/
 *.gcda
 *.stream

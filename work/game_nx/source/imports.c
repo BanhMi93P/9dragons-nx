@@ -35,8 +35,12 @@ extern int z_strncasecmp(const char *, const char *, unsigned long);  /* NULL-sa
 #include <sys/time.h>
 #include <sys/stat.h>
 #include <dirent.h>
+#ifdef ND_BACKEND_DEKO3D
+#include "dkgles3/dk_gl_aliases.h"
+#else
 #include <EGL/egl.h>
 #include <GLES2/gl2.h>
+#endif
 #include "nx_pointer.h"
 #include "sd2_video.h"
 #include <switch.h>
@@ -816,6 +820,10 @@ static char *shader_fixups(const char *src) {
   return NULL;
 }
 static void gl_ShaderSource_log(GLuint sh, GLsizei count, const GLchar *const *strs, const GLint *lens) {
+#ifdef ND_BACKEND_DEKO3D
+  /* CRITICAL: hash exact raw Unity GLSL so FNV-1a matches offline shaders.dkpack! */
+  dk_glShaderSource(sh, count, strs, lens);
+#else
   size_t total = 0;
   for (GLsizei i = 0; i < count; i++)
     total += (lens && lens[i] >= 0) ? (size_t)lens[i] : strlen(strs[i]);
@@ -832,6 +840,7 @@ static void gl_ShaderSource_log(GLuint sh, GLsizei count, const GLchar *const *s
   glShaderSource(sh, 1, &final_src, NULL);
   free(buf);
   free(fixed);
+#endif
 }
 
 void nd_glCompileShader(unsigned int sh) {
@@ -929,18 +938,24 @@ static EGLBoolean egl_QuerySurface_log(EGLDisplay d, EGLSurface s, EGLint attr, 
 // faults the vi compositor. So create it once and hand the same EGLSurface back; no-op destroy.
 static EGLSurface g_win_surface = NULL;
 static void      *g_win_native  = NULL;
+#ifndef ND_BACKEND_DEKO3D
 extern EGLSurface eglCreateWindowSurface(EGLDisplay, EGLConfig, void *, const EGLint *);
+#endif
 static EGLSurface egl_CreateWindowSurface_log(EGLDisplay d, EGLConfig cfg, void *win, const EGLint *al) {
   if (g_win_surface && g_win_native == win) return g_win_surface;
   EGLSurface sfc = eglCreateWindowSurface(d, cfg, win, al);
   if (sfc && sfc != (EGLSurface)0) { g_win_surface = sfc; g_win_native = win; }
   { extern void nx_window_report(const char *); (void)0; }
+#ifndef ND_BACKEND_DEKO3D
   nx_window_reassert();   /* mesa may reset the nwindow crop/transform when it builds its swapchain */
   { extern void nx_window_report(const char *);
     nx_window_report("after eglCreateWindowSurface"); }
+#endif
   return sfc;
 }
+#ifndef ND_BACKEND_DEKO3D
 extern EGLBoolean eglDestroySurface(EGLDisplay, EGLSurface);
+#endif
 static EGLBoolean egl_DestroySurface_keep(EGLDisplay d, EGLSurface s) {
   if (s && s == g_win_surface) return EGL_TRUE;   /* keep the one swapchain alive */
   return eglDestroySurface(d, s);
@@ -949,8 +964,10 @@ static EGLBoolean egl_DestroySurface_keep(EGLDisplay d, EGLSurface s) {
 
 static EGLBoolean egl_SwapBuffers_log(EGLDisplay d, EGLSurface s) {
   /* Re-assert the nwindow transform for the first few frames while mesa settles its swapchain. */
+#ifndef ND_BACKEND_DEKO3D
   static unsigned frame = 0;
   if (frame < 5) { frame++; nx_window_reassert(); }
+#endif
 #if CP_ENABLE_POINTER_INPUT
   if (!sd2_config.game_cursor)
     nxp_draw(); /* on-screen cursor overlay; saves/restores all GL state */
@@ -974,7 +991,9 @@ static EGLBoolean egl_SwapBuffers_log(EGLDisplay d, EGLSurface s) {
     if (verbose) {
       EGLint e = eglGetError();
       debugPrintf("[gfx] swap %lu %s (egl=0x%04x)\n", n, r ? "ok" : "FAILED", e);
+#ifndef ND_BACKEND_DEKO3D
       if (n >= 20 && n <= 32) nx_window_report("post-swap");
+#endif
     }
     return r;
   }

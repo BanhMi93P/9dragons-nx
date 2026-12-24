@@ -31,8 +31,12 @@
 #include <time.h>
 #include <sys/stat.h>
 #include <switch.h>
+#ifdef ND_BACKEND_DEKO3D
+#include "dkgles3/dk_gl_aliases.h"
+#else
 #include <EGL/egl.h>     /* eglGetProcAddress: resolve the full GLES API for dlsym */
 #include <GLES3/gl3.h>
+#endif
 
 #include "config.h"
 #include "sd2_root.h"
